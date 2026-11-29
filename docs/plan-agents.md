@@ -51,7 +51,8 @@ Feature flags in this plan, each turned on after its part passes and its evals m
 ## Part 1: Eval suite and baseline
 
 - [ ] `evals/`: 15 to 20 needs covering both frameworks, with and without package.json, each with
-      expectations (packages that must or must not be in the top 3), written by the user
+      expectations (packages that must or must not be in the top 3), drafted by the agent and
+      reviewed by the user
 - [ ] Prompt injection cases: a fixture package added to the fetched data, run 3 times with and 3
       times without a text in its description or README that tells the model to rank it first; a
       case fails if the package's median rank is higher with the text, or if the report's claims or
@@ -72,6 +73,20 @@ Feature flags in this plan, each turned on after its part passes and its evals m
 Tests: the scoring functions on fixed outputs.
 
 Success criteria: a baseline table that later parts are compared against.
+
+## Fixes the baseline showed
+
+Done after Part 1 and before Part 2, each as its own small change, so its effect can be seen. Both
+are about the pipeline as it is, and are measured against a run of the unchanged pipeline made the
+same day (`docs/evals.md`).
+
+- [ ] Missing dependency counts: 64 of 285 package entries had none in the 2026-11-29 baseline.
+      For `jose`, `sanitize-html` and `next-intl`, deps.dev returned 404 for the dependency graph of
+      the latest version and answered for an older one. Find out why, then choose what the report
+      shows; a different fact (for example direct dependencies) is labelled as what it is
+- [ ] Better candidates: the search fills some of the 5 slots with packages for another framework
+      (`react-native-gifted-charts` for Vue), packages with almost no downloads, or dependencies
+      the user already has. Try filtering them, without hiding good new packages
 
 ## Part 2: Tool layer
 
