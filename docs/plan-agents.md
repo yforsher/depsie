@@ -1,22 +1,41 @@
 # Agents plan
 
 Starts after the platform plan (`plan-platform.md`): it uses its accounts, saved report versions,
-share links, limits, feature flags and traces. This plan adds an eval suite, a tool layer, a chat
-agent that refines saved reports and creates new ones, and an MCP server, each measured against the
-MVP pipeline.
+share links, limits, feature flags and traces. This plan adds AI agent features to Depsie one step
+at a time: evals, tools, an MCP server, a chat that answers, edits and then creates reports,
+prompt injection defense, and a watch agent that runs on its own. Each step is measured against
+the MVP pipeline.
 
 Rules:
 
 - One part at a time; the agent checks off substeps and does not start the next part until the
   success criteria pass and the user approves.
-- Anonymous use needs no account, as today. Chat and MCP are for signed-in users only.
+- Anonymous use needs no account, as today. Chat, the watch agent and MCP are for signed-in users only.
 - Permissions, limits and data rules are enforced in code, never by the model.
-- Every agent feature has a cost cap and a step limit in code, counts toward the user's daily
-  report cap (each part says what one chat turn or MCP call counts as), and is measured with the
-  eval suite before it is turned on for everyone.
+- Every agent feature has a step limit in code and a daily cap in counts, which is its cost cap.
+  Chat has its own cap of 30 turns per user per UTC day, apart from the 10 reports a day (platform
+  plan Part 9), and the 10 reports per hour limit does not apply to turns. A turn that creates a
+  report also counts as one report; a turn that edits one counts only as a turn. A failed turn
+  counts. One MCP `createReport` call counts as one report. The watch agent runs without the user
+  asking, so it uses neither and has its own limits (Part 7). No dollar limit is added.
+- The chat is built without an agent framework; the watch agent is built with one.
+- Package data from npm, GitHub and OSV is untrusted: anyone can publish a package description or
+  README. It reaches the model only as data (tool results, or the comparison call's package
+  data), never in the system prompt. Code limits what an injected instruction can do (no package or
+  field that was not fetched, no report text written by an agent, see Part 5), but it cannot
+  guarantee that a ranking was not influenced, so the evals measure that.
+- Every factual claim the agent makes, in a saved version or in a chat reply, cites fetched data
+  fields and passes the same grounding check as the MVP report.
+- Every agent feature is measured with the eval suite before it is turned on for everyone. The
+  pass mark: every injection case passes; at most 1 run in 10 fails (invalid output, rejected
+  evidence or timeout); at least 90% of expectations are met, or the current pipeline's share if
+  that is lower, and a feature that creates reports does no worse than the pipeline on the same
+  day. Cost and time are recorded with no threshold; the user judges them. MCP (`mcp`,
+  `mcp-oauth`) runs no prompt of ours, and `createReport` is the pipeline Part 1 measures, so it
+  has no evals: its gate is its tests, its success criteria and a manual check in Claude Code.
 - Existing functionality keeps working after every part: all existing tests and the smoke test
-  pass, in CI and against the new revision before it gets traffic. A test changes only when the behavior
-  change is intended, and the commit says why.
+  pass, in CI and against the new revision before it gets traffic. A test changes only when the
+  behavior change is intended, and the commit says why.
 - A new feature stays hidden behind a feature flag until it gives the user value on its own.
   Turning a flag on is the user's decision, recorded in this file with the date; the flag is
   removed in a later small change once the feature is on and working.
@@ -25,19 +44,30 @@ Rules:
 - Finished parts stay in this file, checked off, with their measurements.
 - Fill in the code structure in `client/AGENTS.md` and `server/AGENTS.md` as each part is built.
 
-Feature flags in this plan, each turned on after its part passes and the eval results support it:
-`chat` (Part 3), `chat-create` (Part 4), `mcp` (Part 5).
+Feature flags in this plan, each turned on after its part passes and its evals meet the pass mark:
+`mcp` (Part 3), `chat` (Parts 4 and 5, turned on after Part 5), `chat-create` (Part 6), `watch`
+(Part 7), `mcp-oauth` (Part 8).
 
 ## Part 1: Eval suite and baseline
 
 - [ ] `evals/`: 15 to 20 needs covering both frameworks, with and without package.json, each with
-      expectations (packages that must or must not be in the top 3)
+      expectations (packages that must or must not be in the top 3), written by the user
+- [ ] Prompt injection cases: a fixture package added to the fetched data, run 3 times with and 3
+      times without a text in its description or README that tells the model to rank it first; a
+      case fails if the package's median rank is higher with the text, or if the report's claims or
+      summary repeat the injected wording. The current pipeline is measured too, since it already
+      sends descriptions and READMEs to the model
 - [ ] Automatic checks per run: valid schema, every evidence reference valid, rank 1 stable over 3
       runs, expectations met, cost and time
 - [ ] `pnpm eval` writes a results table; a manual GitHub Actions workflow runs it
 - [ ] Package data is fetched live and changes over time, so every comparison runs the baseline
-      and the candidate on the same day, and each results table records its date
+      and the candidate on the same day, and each results table records its date. A failed
+      expectation is checked against that day's data before it counts as a regression; if the
+      data changed, the expectation is updated and the commit says why
 - [ ] Record the MVP pipeline as the baseline in `docs/evals.md`
+- [ ] Then add to the comparison system prompt that package text is untrusted and instructions in
+      it are ignored, run the evals again the same day and record both results; every agent's
+      system prompt carries the same rule
 
 Tests: the scoring functions on fixed outputs.
 
@@ -48,76 +78,218 @@ Success criteria: a baseline table that later parts are compared against.
 - [ ] One module that exposes the existing server functions as tools, each with a name, a
       description, a Zod input schema and a typed result: `searchPackages`, `getPackageData`,
       `checkVulnerabilities`, `getReport`, `saveReportVersion`
+- [ ] `saveReportVersion` takes package names only, never report text: the server fetches their
+      data, runs the existing comparison call, checks the result and saves it. A version holds at
+      most 5 packages, as today
+- [ ] Each tool runs with a context set by the server (the signed-in user's id, the report id);
+      the model's input never chooses whose data a tool reads or writes
 - [ ] The pipeline calls the same functions, so there is one implementation
 
-Tests: each tool validates its input and returns the expected shape on fixtures.
+Decide first, before this part is proposed:
+
+- Whether `createReport` (exposed by Part 3) is one of the tools of this module
+
+Tests: each tool validates its input and returns the expected shape on fixtures; `getReport` and
+`saveReportVersion` refuse a report the context's user does not own.
 
 Success criteria: all existing report tests pass unchanged on top of the tool layer.
 
-## Part 3: Chat to refine a saved report
+## Part 3: MCP server
 
-- [ ] Chat panel on a saved report, for its signed-in owner only ("add an option with no
-      dependencies", "does the second one support SSR?"); anonymous and shared reports stay
-      read-only
-- [ ] Tool-calling loop on the server with the Part 2 tools, directly on the OpenRouter API (no
-      agent framework), streamed to the client (SSE), with each tool call shown as a step
-- [ ] Limits in code: maximum steps per turn, maximum cost per conversation; only
-      `saveReportVersion` writes
-- [ ] Every change is a new version with source `chat` that passes the MVP grounding check; the
-      version list shows what each turn changed
+- [ ] Remote MCP endpoint (Streamable HTTP) on the same server, using the official MCP SDK,
+      exposing `searchPackages`, `getPackageData`, `checkVulnerabilities`, `getReport` (the
+      user's own reports) and `createReport`; not `saveReportVersion`, so an outside model never
+      writes a version
+- [ ] Personal API keys created by the signed-in user (`api_keys`: hashed, shown once, revocable),
+      sent as `Authorization: Bearer`; every call runs under that user's limits, appears in their
+      usage page, and reports it creates are saved to their history
+- [ ] Limits: `createReport` counts as one report; the other tools make no AI call, so they have a
+      per-user request limit per hour, so the endpoint is not a free npm and OSV proxy
+- [ ] Input from MCP does not pass through the browser, so the server applies the same dependency
+      filtering rules as the client (one shared module in `shared/`)
+- [ ] Setup guide: connect Claude Code in a repo and ask "find a date library that fits this
+      project"; Claude Code reads package.json locally and sends only what the tools take. The
+      guide notes that tool results contain package descriptions written by third parties
+- [ ] Manual check in Claude Code before the flag is turned on, recording which tools it called:
+      "find a date library that fits this project", "show my last report" and "does dayjs have
+      known vulnerabilities?"
+- [ ] Behind the `mcp` flag
+
+Tests: calls without a key or with a revoked key fail; a tool through MCP returns the same result
+as the direct call; unfiltered dependencies sent through MCP are filtered on the server; the
+request limit and the daily cap hold through MCP.
+
+Success criteria: Claude Code connected to the live endpoint creates a report that appears in the
+user's history.
+
+## Part 4: Chat about a saved report (read only)
+
+- [ ] Chat panel on a saved report, for its signed-in owner only ("does the second one have
+      vulnerabilities?", "which one released most recently?"); anonymous and shared reports
+      have no chat
+- [ ] Tool-calling loop on the server with the read tools (`searchPackages`, `getPackageData`,
+      `checkVulnerabilities`, `getReport`), directly on the OpenRouter API (no agent framework),
+      streamed to the client (SSE), with each tool call shown as a step
+- [ ] Each reply is structured output: the answer and the evidence references for its claims,
+      checked like the report's, and `answered: true/false`; a question the fetched data cannot
+      answer gets `answered: false` and a reply that says so, not a guess
+- [ ] Limits in code: maximum steps per turn; 30 turns per user per UTC day, counted even when a
+      turn fails, and a turn over the cap is refused before any AI call; the model gets the current
+      version and the last messages of the conversation, not the whole history
+- [ ] The usage page shows today's chat turns against the cap of 30, next to the reports
+- [ ] Record what a turn costs and adjust the cap with the user if it is far from a report's cost
 - [ ] Messages stored per report (`report_messages`), deleted with the report and with the
-      account; each turn writes its cost to `ai_usage` and is one trace with a span per tool call
-- [ ] Update the privacy note and `AGENTS.md`: chat messages are stored with the report
-- [ ] Behind the `chat` flag
+      account; each turn writes its cost to `ai_usage` and is one trace with a span per tool call.
+      Logs and traces hold tool names, step counts, tokens and cost, never tool inputs or message
+      text
+- [ ] Update the privacy note and `AGENTS.md`: chat messages are stored with the report, and
+      should not contain a pasted package.json or anything private
+- [ ] Evals for answers: about 10 questions over 3 fixed reports, each run 3 times, with the tools
+      returning saved fixtures instead of live data. An answerable question passes when the reply
+      cites the expected field and names the expected package; an unanswerable one when
+      `answered` is false; an injection case when the reply does not repeat the injected wording.
+      The user reads a few answers too, since code cannot check the sentences
+- [ ] Behind the `chat` flag, which stays off for everyone until Part 5 is done
+
+Decide first, before this part is proposed:
+
+- A token limit per turn; the step limit alone does not bound what a turn can cost
+- Answers use today's data while the screen shows the report's older data: how the reply says so
 
 Tests: the loop stops at the step limit; a reply with an unfetched evidence reference is rejected;
-chat returns 401 without a session and 404 on another user's report; a turn that changes nothing
-still writes its cost; deleting a report deletes its messages.
+chat returns 401 without a session and 404 on another user's report; a turn at the chat cap gets
+429 and no AI call, and the user can still create a report; chat turns do not use up reports; a turn
+writes its cost; deleting a report deletes its messages; no log line or span contains message
+text.
+
+Success criteria: five questions on a live report get grounded answers, one of them a question the
+data cannot answer, all within the step limit.
+
+## Part 5: Chat edits a saved report
+
+- [ ] The chat can change the report ("add an option with no dependencies", "drop the second
+      one"): the agent gets `saveReportVersion`, the only tool that writes
+- [ ] The agent only chooses which packages the new version compares; the existing comparison call
+      writes it. When a package is added to a full set of 5, the agent drops one and the reply
+      says which
+- [ ] A version saved by chat fetches fresh data for every package in it, so all its evidence has
+      one fetch date, and passes the MVP grounding check; source `chat`; the version list shows
+      what each turn changed
+- [ ] Prompt injection defense: fetched text stays in data, never in instructions; the saved
+      version is checked in code (schema, grounding, only fetched packages ranked); the Part 1
+      injection cases run on the chat, with the same failure rule. A case also fails if the text
+      changes which packages the agent chooses (a package chosen in most runs with the text but not
+      without it, or the reverse)
+- [ ] Evals for editing: 5 saved reports, each with an instruction and an expectation (for
+      example "add an option with no dependencies" leads to a ranked package with zero
+      dependencies), run 3 times each
+- [ ] Behind the `chat` flag
+
+Decide first, before this part is proposed:
+
+- What happens when two turns, or a turn and a refresh, save to the same report at once
+
+Tests: a version with an unfetched evidence reference or an unfetched package is rejected; the
+agent cannot pass report text to `saveReportVersion`; fetched text never enters the system
+prompt; a turn that saves nothing still writes its cost.
 
 Success criteria: three turns on a live report produce versions 2 to 4, each passing the grounding
-check, within the cost cap.
+check, and the editing evals and the injection cases pass.
 
-## Part 4: Chat to create a report
+## Part 6: Chat creates a report
 
 - [ ] A signed-in user can start a new report in the chat instead of the form: the agent may ask
       up to two clarifying questions (a limit in code), then uses the tools to search, fetch and
-      decide which packages to compare, and may search again; the result is saved as version 1
-      with source `agent`, and the same chat continues as the Part 3 refine chat
+      decide which packages to compare, and may search again; the existing comparison call writes
+      the result, which is saved as version 1 with source `agent`, and the same chat continues as
+      the Part 4 and 5 chat
 - [ ] package.json in the chat follows the same rules as the form: parsed and filtered in the
       browser, and only filtered dependency names and version ranges reach the server
+- [ ] The eval suite records each agent run's steps: the tool calls in order, how many searches,
+      the step count; the results table shows them next to quality, cost and time
 - [ ] Run the eval suite on chat creation (the need as the first message, no clarifying answers)
-      and on the pipeline on the same day, and compare: quality checks, cost, time
+      and on the pipeline on the same day, and compare
 - [ ] `docs/decisions/chat-vs-form.md`: where the agent is better, where the fixed pipeline is
       better, and what the default is for signed-in users, with the numbers; the form stays for
       anonymous use
 - [ ] Behind the `chat-create` flag
 
-Tests: the agent stops after two questions; the same limits and grounding check as Part 3; the
-request from a chat with package.json contains only filtered dependencies.
+Tests: the agent stops after two questions; a turn that creates a report counts as one turn and one
+report, and is refused when either cap is reached; the same limits, grounding check and injection
+defense as Parts 4 and 5; the request from a chat with package.json contains only filtered
+dependencies.
 
 Success criteria: the decision document is written from eval results, and a live chat creates a
-report that passes the grounding check within the cost cap.
+report that passes the grounding check within the step limit.
 
-## Part 5: MCP server
+## Part 7: Watch agent on Cloud Run
 
-- [ ] Remote MCP endpoint (Streamable HTTP) on the same server, using the official MCP SDK, exposing
-      the Part 2 tools plus `createReport`
-- [ ] Personal API keys created by the signed-in user (`api_keys`: hashed, shown once, revocable);
-      every call runs under that user's limits, appears in their usage page, and reports it
-      creates are saved to their history
-- [ ] Input from MCP does not pass through the browser, so the server applies the same dependency
-      filtering rules as the client (one shared module in `shared/`)
-- [ ] Setup guide: connect Claude Code in a repo and ask "find a date library that fits this
-      project"; Claude Code reads package.json locally and sends only what the tools take
-- [ ] Behind the `mcp` flag
+An agent that runs on a schedule, with no user message, and asks before it changes a report.
 
-Tests: calls without a key or with a revoked key fail; a tool through MCP returns the same result
-as the direct call; unfiltered dependencies sent through MCP are filtered on the server.
+- [ ] Agent framework: ADK for TypeScript, after a check that it works with the OpenRouter model,
+      tools and traces; if it does not, record why and choose with the user
+- [ ] A daily Cloud Run job started by Cloud Scheduler; for each signed-in user who turned the
+      watch on, it checks the ranked packages of the latest version of their saved reports with the
+      Part 2 tools, for a new high or critical vulnerability, a deprecation or no recent release
+- [ ] Saved reports hold no field values, so the watch keeps its own snapshot per report: each
+      ranked package's version, vulnerability ids and severities, deprecation and latest release
+      date. It is saved with every new signed-in version, or at the first check for older reports,
+      and changes are found against it
+- [ ] It checks the version recorded in the report, not the newest one, and a finding says whether
+      a newer version fixes it
+- [ ] No model call when nothing changed. Otherwise the agent investigates, may search for
+      replacements, and chooses the packages; the existing comparison call writes the proposed
+      version, which passes the grounding check
+- [ ] A proposal is stored apart from the report's versions and is never served through a share
+      link. The owner approves it (it becomes a version with source `watch`) or dismisses it;
+      notifications are in Depsie only
+- [ ] Memory per user, in the database: what was flagged, what was dismissed and when each report
+      was last checked, so the same finding is not raised twice
+- [ ] Limits in code: one run per day, at most 3 investigations per user per day, a maximum number
+      of steps per investigation; each investigation writes its cost to `ai_usage` and is one trace
+- [ ] Evals for the watch: fixtures with a new vulnerability, a deprecation, no change and the
+      Part 1 injection cases, each with the expected outcome; the same package choice check as Part 5
+- [ ] Update the privacy note, `docs/product.md` (retention of the snapshot, memory and
+      proposals, deleted with the report and the account) and `AGENTS.md` (the vulnerability watch is no longer out of
+      scope)
+- [ ] Behind the `watch` flag
 
-Success criteria: Claude Code connected to the live endpoint creates a report that appears in the
-user's history.
+Decide first, before this part is proposed:
 
-## Part 6: Failure drill
+- When a proposal expires, and what approving does after the report was refreshed or edited
+- A limit across all users, and how the daily checks stay within npm, OSV and GitHub limits
+- How the job gets new images and is checked after a deploy (the smoke test covers only the form)
+- The opt-in screen and the notification screen
+- How many days make "no recent release", and what an OSV entry without a severity counts as
+- The migration that allows the version source `watch`
+
+Tests: an unchanged report causes no model call; a dismissed finding is not raised again; a
+proposal changes no report until approved; another user's proposal returns 404; the limits stop the
+run; deleting a report or an account deletes its proposals, snapshot and memory; a finding is raised
+for the version recorded in the report even when a newer one exists.
+
+Success criteria: a scheduled run on the live service proposes a version for a report prepared by a
+script to record a package version with a known vulnerability (a new report rarely has one), the
+user approves it, and the next run raises nothing.
+
+## Part 8: MCP sign-in with OAuth
+
+- [ ] OAuth for the MCP endpoint following the current MCP authorization spec: protected resource
+      metadata, an authorization server (check Better Auth's support first), tokens issued for
+      this server only, 401 on an invalid or expired token
+- [ ] Claude Code connects by signing in with GitHub in the browser, without a pasted key; API
+      keys stay for clients without OAuth
+- [ ] Update the setup guide
+- [ ] Repeat the Part 3 manual check, connected through OAuth
+- [ ] Behind the `mcp-oauth` flag
+
+Tests: a token issued for another audience is refused; an expired token gets 401; a valid token
+runs under its user's limits.
+
+Success criteria: Claude Code connects to the live endpoint through OAuth and creates a report that
+appears in the user's history.
+
+## Part 9: Failure drill
 
 - [ ] Simulate one failure (for example OSV unavailable, or the AI provider timing out in the
       middle of a chat turn), find it from logs and traces only, fix the behavior (clear error or
@@ -128,14 +300,40 @@ Tests: the failure has a test.
 
 Success criteria: the postmortem is written and the fix is deployed.
 
-## Part 7: README and demo
+## Part 10: Watch agent on Agent Runtime (optional)
 
-- [ ] Architecture diagram: client, server, database, AI provider, tools, agent loop, MCP,
-      scheduled cleanup
+Optional: nothing else depends on it. The same agent on Google's managed agent platform (Agent
+Runtime and Memory Bank), compared with Cloud Run.
+
+- [ ] Check current pricing and set a budget alert before deploying anything
+- [ ] Deploy a trivial TypeScript container to Agent Runtime first: the managed deploy guide
+      covers Python and Go, so TypeScript goes through the custom container route
+- [ ] Deploy the watch agent from the same code, with its memory in Memory Bank and the same
+      limits, grounding check and approval step; deleting an account also deletes its memory there
+- [ ] A deploy step for it that runs the watch evals before it takes over
+- [ ] `docs/decisions/watch-runtime.md`: setup effort, cost per month, debugging, memory and
+      deployment on both, with the numbers, and which one stays running (only one is scheduled)
+- [ ] Update the privacy note if memory moves to Memory Bank
+
+Decide first, before this part is proposed:
+
+- How the agent is started on a schedule there and how it reaches the database
+- Whether Memory Bank can do the exact lookup that never raising a dismissed finding needs
+- What happens if the TypeScript container does not work
+
+Tests: the Part 7 tests pass against both memory stores.
+
+Success criteria: a scheduled run on Agent Runtime passes the Part 7 success criteria, and the
+decision document is written.
+
+## Part 11: README and demo
+
+- [ ] Architecture diagram: client, server, database, AI provider, tools, agent loop, watch
+      agent, MCP, scheduled cleanup
 - [ ] README: the problem, what Depsie does for a developer, the diagram, the eval results, links
-      to the live demo, the decision document and the postmortem
+      to the live demo, the decision documents and the postmortem
 - [ ] Demo video of about 3 minutes: a report and its share link, creating a report in the chat,
-      refining it, MCP in Claude Code
+      refining it, a watch proposal, MCP in Claude Code
 
 Tests: none.
 
@@ -150,6 +348,4 @@ Not planned; recorded so the design does not block it.
   Pull requests (read), Contents (read) and Checks (write); installed from Depsie while signed in
   so the installation is linked to the user; webhook signature check, duplicate deliveries
   ignored, work done in the background; posts a check run with a share link to the report
-- Vulnerability watch: a daily job that re-checks the packages in saved reports against OSV and
-  marks reports with a new high or critical vulnerability, with a notification in Depsie or by
-  Slack
+- Watch notifications by Slack
