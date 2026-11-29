@@ -290,6 +290,13 @@ failing the request.
 - `src/e2e.ts`: the server for the Playwright smoke test (`e2e/` at the repo root). It replaces
   `fetch` with `fakeFetch()` and starts `index.ts`, so the real server runs with no keys and no
   outside calls. `pnpm --filter server e2e` runs it on `PORT`; excluded from the build.
+- `src/evals/`: the eval suite (`pnpm eval`, or the manual Eval workflow), excluded from the
+  build; cases in `evals/` at the repo root, results in `evals/results/<time>/` (gitignored). It
+  needs `OPENROUTER_API_KEY` and `GITHUB_TOKEN`, makes real AI calls and sets
+  `DATABASE_URL=memory`, so no usage row is stored. `run.ts` runs the whole pipeline 3 times per
+  need, and for each injection case compares the same fetched candidates plus an invented package
+  (`inventedPackage.ts`) with and without the injected text; `score.ts` scores by code and
+  `table.ts` writes `results.md`. Cost is read from the AI calls' spans.
 - The request schema (`reportRequestSchema`) lives in `shared/` and is used by both client and
   server.
 - `.env` is loaded from the repo root with Node's `--env-file-if-exists` flag (see `package.json`

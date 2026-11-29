@@ -18,11 +18,14 @@ const MAX_TOKENS = 8000;
 export class AiError extends Error {
   step: string;
   modelOutput?: string;
+  // Set when OpenRouter refused the request (bad key, no credit, rate limit, outage).
+  status?: number;
 
-  constructor(step: string, message: string, modelOutput?: string) {
+  constructor(step: string, message: string, modelOutput?: string, status?: number) {
     super(message);
     this.step = step;
     this.modelOutput = modelOutput;
+    this.status = status;
   }
 }
 
@@ -96,6 +99,8 @@ async function callModel<T extends z.ZodType>(
     throw new AiError(
       name,
       `OpenRouter request failed with status ${res.status}: ${await res.text()}`,
+      undefined,
+      res.status,
     );
   }
 

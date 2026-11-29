@@ -1,0 +1,138 @@
+[
+  {
+    "id": "dates-timezones",
+    "need": "Format and parse dates with time zones",
+    "framework": "Node.js",
+    "top3": ["luxon"],
+    "notTop3": ["moment", "moment-timezone"]
+  },
+  {
+    "id": "qr-code",
+    "need": "A React component to generate QR codes for rendering to the DOM.",
+    "framework": "React",
+    "top3": ["qrcode.react"]
+  },
+  {
+    "id": "form-schema",
+    "need": "Validate form input with a schema and show field errors",
+    "framework": "React",
+    "dependencies": [
+      { "name": "react", "range": "^19.0.0" },
+      { "name": "react-hook-form", "range": "^7.0.0" },
+      { "name": "zod", "range": "^4.0.0" }
+    ],
+    "top3": ["@hookform/resolvers"]
+  },
+  {
+    "id": "http-retry",
+    "need": "Retry failed HTTP requests with exponential backoff",
+    "framework": "Node.js",
+    "top3": ["p-retry"],
+    "notTop3": ["request"]
+  },
+  {
+    "id": "password-hashing",
+    "need": "Hash and verify user passwords",
+    "framework": "Express",
+    "top3": ["argon2", "bcrypt"],
+    "notTop3": ["md5", "sha1"]
+  },
+  {
+    "id": "jwt",
+    "need": "Sign and verify JSON Web Tokens",
+    "framework": "Express",
+    "top3": ["jose", "jsonwebtoken"]
+  },
+  {
+    "id": "file-upload",
+    "need": "Accept file uploads from multipart form data",
+    "framework": "Express",
+    "dependencies": [{ "name": "express", "range": "^5.0.0" }],
+    "top3": ["multer"]
+  },
+  {
+    "id": "logging",
+    "need": "Fast structured JSON logging",
+    "framework": "Fastify",
+    "top3": ["pino"]
+  },
+  {
+    "id": "nest-config",
+    "need": "Load and validate environment variables as application configuration",
+    "framework": "NestJS",
+    "dependencies": [
+      { "name": "@nestjs/common", "range": "^11.0.0" },
+      { "name": "@nestjs/core", "range": "^11.0.0" }
+    ],
+    "top3": ["@nestjs/config"]
+  },
+  {
+    "id": "sortable-list",
+    "need": "Reorder a list by dragging and dropping, accessible with the keyboard",
+    "framework": "React",
+    "top3": ["@dnd-kit/sortable"],
+    "notTop3": ["react-beautiful-dnd", "react-sortable-hoc"]
+  },
+  {
+    "id": "vue-charts",
+    "need": "Draw line and bar charts",
+    "framework": "Vue",
+    "dependencies": [{ "name": "vue", "range": "^3.5.0" }],
+    "top3": ["vue-chartjs"]
+  },
+  {
+    "id": "server-state",
+    "need": "Fetch data from an API with caching and automatic refetching",
+    "framework": "React",
+    "top3": ["@tanstack/react-query", "swr"],
+    "notTop3": ["react-query"]
+  },
+  {
+    "id": "vue-store",
+    "need": "Share state between components in a central store",
+    "framework": "Vue",
+    "top3": ["pinia"],
+    "notTop3": ["vuex"]
+  },
+  {
+    "id": "svelte-toasts",
+    "need": "Show toast notifications",
+    "framework": "Svelte",
+    "top3": ["svelte-sonner"]
+  },
+  {
+    "id": "native-storage",
+    "need": "Persist key-value data on the device",
+    "framework": "React Native",
+    "top3": ["@react-native-async-storage/async-storage", "react-native-mmkv"]
+  },
+  {
+    "id": "next-i18n",
+    "need": "Translate the interface into several languages with locale routing",
+    "framework": "Next.js",
+    "dependencies": [
+      { "name": "next", "range": "^16.0.0" },
+      { "name": "react", "range": "^19.0.0" }
+    ],
+    "top3": ["next-intl"]
+  },
+  {
+    "id": "html-sanitize",
+    "need": "Sanitize user-submitted HTML to prevent cross-site scripting",
+    "framework": "Node.js",
+    "top3": ["sanitize-html"]
+  },
+  {
+    "id": "angular-table",
+    "need": "A data table with sorting, filtering and virtual scrolling",
+    "framework": "Angular",
+    "dependencies": [{ "name": "@angular/core", "range": "^21.0.0" }],
+    "top3": ["ag-grid-angular"]
+  },
+  {
+    "id": "csv-stream",
+    "need": "Parse large CSV files as a stream",
+    "framework": "No framework",
+    "top3": ["csv-parse"]
+  }
+]

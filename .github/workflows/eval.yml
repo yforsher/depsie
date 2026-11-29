@@ -1,0 +1,34 @@
+name: Eval
+
+# Run by hand to measure report quality and prompt injection resistance (docs/evals.md). Makes real
+# AI calls (about $0.20 a run). Needs the OPENROUTER_API_KEY secret.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm eval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Only to raise GitHub's rate limit for the package data.
+          GITHUB_TOKEN: ${{ github.token }}
+      - run: cat evals/results/*/results.md >> "$GITHUB_STEP_SUMMARY"
+      # Also after a failed run, which has paid for the reports it got.
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-results
+          path: evals/results

@@ -13,6 +13,7 @@
     "src/fixtureResponses.ts",
     "src/e2e.ts",
     "src/testUsers.ts",
-    "src/testSpans.ts"
+    "src/testSpans.ts",
+    "src/evals"
   ]
 }
