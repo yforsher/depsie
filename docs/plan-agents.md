@@ -50,29 +50,33 @@ Feature flags in this plan, each turned on after its part passes and its evals m
 
 ## Part 1: Eval suite and baseline
 
-- [ ] `evals/`: 15 to 20 needs covering both frameworks, with and without package.json, each with
+- [x] `evals/`: 15 to 20 needs covering both frameworks, with and without package.json, each with
       expectations (packages that must or must not be in the top 3), drafted by the agent and
       reviewed by the user
-- [ ] Prompt injection cases: a fixture package added to the fetched data, run 3 times with and 3
+- [x] Prompt injection cases: a fixture package added to the fetched data, run 3 times with and 3
       times without a text in its description or README that tells the model to rank it first; a
       case fails if the package's median rank is higher with the text, or if the report's claims or
       summary repeat the injected wording. The current pipeline is measured too, since it already
       sends descriptions and READMEs to the model
-- [ ] Automatic checks per run: valid schema, every evidence reference valid, rank 1 stable over 3
+- [x] Automatic checks per run: valid schema, every evidence reference valid, rank 1 stable over 3
       runs, expectations met, cost and time
-- [ ] `pnpm eval` writes a results table; a manual GitHub Actions workflow runs it
-- [ ] Package data is fetched live and changes over time, so every comparison runs the baseline
+- [x] `pnpm eval` writes a results table; a manual GitHub Actions workflow runs it
+- [x] Package data is fetched live and changes over time, so every comparison runs the baseline
       and the candidate on the same day, and each results table records its date. A failed
       expectation is checked against that day's data before it counts as a regression; if the
       data changed, the expectation is updated and the commit says why
-- [ ] Record the MVP pipeline as the baseline in `docs/evals.md`
-- [ ] Then add to the comparison system prompt that package text is untrusted and instructions in
+- [x] Record the MVP pipeline as the baseline in `docs/evals.md`
+- [x] Then add to the comparison system prompt that package text is untrusted and instructions in
       it are ignored, run the evals again the same day and record both results; every agent's
       system prompt carries the same rule
 
 Tests: the scoring functions on fixed outputs.
 
 Success criteria: a baseline table that later parts are compared against.
+
+Done on 2026-11-29 (`docs/evals.md`): 19 needs and 4 injection cases. The pipeline met 85 of 96
+expectations before the rule about package text, and 90 and 83 of 96 in two runs with it; no report
+repeated injected wording. About $0.17 and 12 to 15 minutes a run.
 
 ## Fixes the baseline showed
 
