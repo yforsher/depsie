@@ -7,8 +7,12 @@ Users, use cases and the storage decisions are in `docs/product.md`.
 The form flow below is the same with or without an account. It has no chat and no follow-up
 turns: each request makes a fixed, small number of AI calls to keep costs predictable. Signed-in
 users (GitHub) also get private saved reports, history, refresh, share links, a chat that refines
-or creates reports, and an MCP server. Chat and MCP are for signed-in users only, and each has a
-step limit and a cost cap enforced in code.
+or creates reports, a watch agent they can turn on, and an MCP server (built in the order of
+`docs/plan-agents.md`). Chat, watch and MCP are for signed-in users only. Every agent has a step
+limit and a cost cap enforced in code: chat has 30 turns per user per day apart from the reports;
+a chat turn that creates a report, or an MCP `createReport` call, counts as one report; the watch
+agent has its own limits (one run a day, at most 3 investigations per user per day) and uses
+neither.
 
 1. The user describes the need and picks a framework.
 2. AI call 1, query expansion: the need and framework become npm search keywords and candidate package names. If the user provides package.json, include its filtered public dependency names and declared version ranges as context.
@@ -30,7 +34,7 @@ step limit and a cost cap enforced in code.
 **Out of scope**
 
 - Teams and package policy (platform plan, Later)
-- Pull request check and vulnerability watch (agents plan, Later)
+- Pull request check, and watch notifications outside Depsie (agents plan, Later)
 - Auditing a package that is already installed
 - Languages other than JavaScript and TypeScript
 - Charts of trends over time
@@ -46,7 +50,15 @@ step limit and a cost cap enforced in code.
   version, private, with an optional share link the owner can revoke. Anyone with an anonymous
   report's link can open and delete it. Expired reports are never served and are deleted daily.
   Deleting an account deletes all its data.
-  Package data is not cached.
+  Package data is not cached; the one exception is the watch snapshot below.
+- Chat messages are stored with their report (`report_messages`). The watch agent stores proposed
+  versions, a snapshot per report of the watched facts (each ranked package's version,
+  vulnerabilities, deprecation and latest release date) and a memory per user (what was flagged
+  and dismissed, when each report was last checked). All are deleted with the report and with the account, wherever they are kept. Chat
+  is free text, so the privacy note says not to paste a package.json or anything private into it.
+- Input from MCP does not pass through the browser, so the server filters its dependencies with
+  the same rules as the client. API keys are stored hashed and can be revoked.
+- Logs and traces never hold chat message text or tool inputs.
 - Anonymous activity analytics: visits, report count, framework, success or error status,
   time and country. In the database, AI tokens and cost are kept only in `ai_usage` (per AI call,
   with the day but not the time, and the saved report's id), so they cannot link a signed-in user
@@ -62,7 +74,8 @@ step limit and a cost cap enforced in code.
   come from the account tables.
 - The only cookies are the session cookie set after signing in, and a short-lived (5 minute) state
   cookie while a sign-in is under way, which protects it against forgery.
-- Permissions, limits and data rules are enforced in code, never by the model.
+- Permissions, limits and data rules are enforced in code, never by the model. The server sets
+  whose data a tool reads or writes; the model's input never does.
 - New features stay behind feature flags until turned on; `docs/plan-platform.md` and
   `docs/plan-agents.md` record which flags are on.
 - The whole project is open source, so anyone can verify these privacy claims.
@@ -70,6 +83,11 @@ step limit and a cost cap enforced in code.
 **AI constraints**
 
 - The AI only explains and ranks fetched data. Every factual claim, recommendation, and ranking must cite one or more fetched data fields. Keep report wording close to the cited facts and avoid broader interpretations that the data does not directly establish (for example, state the last release date instead of calling a package "actively maintained"). Each evidence reference identifies the package, field, source, and fetch date. The server validates that each reference points to a field fetched for that report; this check does not independently prove that the field supports the wording.
+- The same grounding check applies to everything an agent produces: saved versions, chat replies and watch proposals.
+- An agent never writes report text: it chooses packages, and the comparison call writes the version.
+- Package data from npm, GitHub and OSV is untrusted text that anyone can publish. It reaches the model only as data (in tool results for agents), never in the system prompt, and every write is checked in code. These checks limit what an injected instruction can do but cannot guarantee a ranking was not influenced, which the evals measure.
+- MCP never exposes a tool that writes a report version directly.
+- Every agent feature is measured with the eval suite, including a prompt injection case, before it is turned on for everyone. MCP runs no prompt of ours, so it is gated on its tests and a manual check instead.
 
 ## Technical Decisions
 
@@ -96,6 +114,11 @@ times each (`docs/plan-mvp.md`, Part 12):
   OpenRouter picks, a timeout, field paths in 16% of claims; sorting providers by throughput did
   not make it steady) and `anthropic/claude-haiku-5.5` (fewest status changes, 22 to 28 seconds,
   but $0.0039 per report).
+
+**Agents** (`docs/plan-agents.md`): the chat is a tool-calling loop on the OpenRouter API with no
+agent framework. The watch agent uses ADK for TypeScript, after a check that it works with the
+model, and runs as a Cloud Run job started by Cloud Scheduler, and may later be compared with Agent
+Runtime; only one stays scheduled. MCP uses the official SDK over Streamable HTTP.
 
 - `client/`: form, local package.json filtering, preview, report view, export. See `client/AGENTS.md`.
 - `server/`: single `POST /api/report` endpoint, data fetching, AI calls. See `server/AGENTS.md`.
