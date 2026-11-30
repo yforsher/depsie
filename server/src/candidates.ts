@@ -1,4 +1,4 @@
-import type { ReportRequest } from 'shared';
+import type { Framework, ReportRequest } from 'shared';
 import * as z from 'zod';
 import { chatJson } from './openrouter.js';
 import { tracedFetch, withSpan } from './tracing.js';
@@ -49,16 +49,62 @@ async function fetchJson(url: string): Promise<unknown> {
   return res.json();
 }
 
-// Unknown names (the model may suggest packages that do not exist) resolve to undefined.
-async function resolveLatest(name: string): Promise<Candidate | undefined> {
-  const doc = (await fetchJson(`${REGISTRY}/${name}/latest`)) as Candidate | undefined;
-  return doc && { name: doc.name, version: doc.version };
+interface Latest extends Candidate {
+  peerDependencies?: Record<string, string>;
+  peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 }
 
-async function search(keywords: string): Promise<Candidate[]> {
+// Unknown names (the model may suggest packages that do not exist) resolve to undefined.
+async function resolveLatest(name: string): Promise<Latest | undefined> {
+  return (await fetchJson(`${REGISTRY}/${name}/latest`)) as Latest | undefined;
+}
+
+// Every little-used package search returned in the evals was weak, new ones included; a package
+// the model names is not held to this, since the model already knows it.
+const MIN_WEEKLY_DOWNLOADS = 1_000;
+
+async function search(keywords: string): Promise<string[]> {
   const url = `${REGISTRY}/-/v1/search?text=${encodeURIComponent(keywords)}&size=${MAX_CANDIDATES}`;
-  const data = (await fetchJson(url)) as { objects: { package: Candidate }[] };
-  return data.objects.map(({ package: { name, version } }) => ({ name, version }));
+  const data = (await fetchJson(url)) as {
+    objects: { package: { name: string }; downloads: { weekly: number } }[];
+  };
+  return data.objects
+    .filter((o) => o.downloads.weekly >= MIN_WEEKLY_DOWNLOADS)
+    .map((o) => o.package.name);
+}
+
+// The UI framework packages a peer dependency can name, and those each framework allows. A
+// required peer outside its list means the package is built for another framework.
+const UI_PACKAGES = [
+  'react',
+  'react-dom',
+  'react-native',
+  'next',
+  'vue',
+  'nuxt',
+  'svelte',
+  '@angular/core',
+  'solid-js',
+];
+const ALLOWED_PEERS: Partial<Record<Framework, string[]>> = {
+  React: ['react', 'react-dom'],
+  'Next.js': ['next', 'react', 'react-dom'],
+  'React Native': ['react-native', 'react'],
+  Vue: ['vue'],
+  Nuxt: ['nuxt', 'vue'],
+  Angular: ['@angular/core'],
+  Svelte: ['svelte'],
+  Solid: ['solid-js'],
+};
+
+function fitsFramework(pkg: Latest, framework: Framework): boolean {
+  const allowed = ALLOWED_PEERS[framework] ?? [];
+  return Object.keys(pkg.peerDependencies ?? {}).every(
+    (peer) =>
+      !UI_PACKAGES.includes(peer) ||
+      allowed.includes(peer) ||
+      pkg.peerDependenciesMeta?.[peer]?.optional === true,
+  );
 }
 
 // Model-named packages come first because they target the need directly; search results
@@ -70,16 +116,29 @@ export async function findCandidates(
   const { keywords, packages } = await withSpan('query_expansion', {}, () =>
     chatJson('query_expansion', expansionSchema, SYSTEM_PROMPT, userPrompt(request), signal),
   );
-  const [named, searched] = await withSpan('candidate_search', {}, () =>
-    Promise.all([
+  // A package the user already has is not an answer to the need.
+  const installed = new Set(request.dependencies?.map((d) => d.name));
+  return withSpan('candidate_search', {}, async () => {
+    const [named, searched] = await Promise.all([
       Promise.all(packages.slice(0, MAX_CANDIDATES).map(resolveLatest)),
       Promise.all(keywords.slice(0, 3).map(search)),
-    ]),
-  );
+    ]);
+    const chosen = new Map<string, Candidate>();
+    for (const pkg of named) {
+      if (pkg && !installed.has(pkg.name)) chosen.set(pkg.name, toCandidate(pkg));
+    }
+    // A failed lookup fails the report, so none is made for a package that could not be shown.
+    if (chosen.size >= MAX_CANDIDATES) return [...chosen.values()];
 
-  const byName = new Map<string, Candidate>();
-  for (const candidate of [...named, ...searched.flat()]) {
-    if (candidate && !byName.has(candidate.name)) byName.set(candidate.name, candidate);
-  }
-  return [...byName.values()].slice(0, MAX_CANDIDATES);
+    const others = [...new Set(searched.flat())].filter(
+      (name) => !chosen.has(name) && !installed.has(name),
+    );
+    // Named packages skip the framework check: some server packages render with React (ink).
+    for (const pkg of await Promise.all(others.map(resolveLatest))) {
+      if (pkg && fitsFramework(pkg, request.framework)) chosen.set(pkg.name, toCandidate(pkg));
+    }
+    return [...chosen.values()].slice(0, MAX_CANDIDATES);
+  });
 }
+
+const toCandidate = ({ name, version }: Latest): Candidate => ({ name, version });
