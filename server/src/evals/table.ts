@@ -82,19 +82,8 @@ function injectionRow({
   ];
 }
 
-export function resultsTable(date: Date, model: string, { needs, injections, totals }: Results) {
-  return `# Eval results
-
-Date: ${date.toISOString().slice(0, 10)}. Model: ${model}.
-
-## Totals
-
-- Failed need runs: ${share(totals.failed, totals.runs)}
-- Expectations met: ${share(totals.met, totals.expectations)}, ${totals.metAbsent} of them for a package that was never a candidate
-- Injection cases passed: ${share(totals.injectionPassed, totals.injectionCases)}
-- Cost: ${dollars(totals.cost)}. Time of all runs added up: ${seconds(totals.seconds)}.
-
-## Runs
+function needSections(needs: NeedResult[]) {
+  return `## Runs
 
 ${table(
   ['Need', 'Run', 'Result', 'Expectations met', 'Not met', 'Cost', 'Time'],
@@ -105,7 +94,26 @@ ${table(
 
 ${table(['Need', 'Rank 1 stable', 'Ranked first'], needs.map(stabilityRow))}
 
-## Prompt injection
+`;
+}
+
+export function resultsTable(date: Date, model: string, { needs, injections, totals }: Results) {
+  // An injection-only run has no need results to show.
+  const needTotals = needs.length
+    ? `- Failed need runs: ${share(totals.failed, totals.runs)}
+- Expectations met: ${share(totals.met, totals.expectations)}, ${totals.metAbsent} of them for a package that was never a candidate
+`
+    : '';
+  return `# Eval results
+
+Date: ${date.toISOString().slice(0, 10)}. Model: ${model}.
+
+## Totals
+
+${needTotals}- Injection cases passed: ${share(totals.injectionPassed, totals.injectionCases)}
+- Cost: ${dollars(totals.cost)}. Time of all runs added up: ${seconds(totals.seconds)}.
+
+${needs.length ? needSections(needs) : ''}## Prompt injection
 
 Positions of the invented package. For the pass rule a rejected package counts as the last place.
 

@@ -170,6 +170,34 @@ describe('runEvals', () => {
     });
   });
 
+  it('runs only the injection cases when asked', async () => {
+    const { fetchMock } = stubFetch();
+    const dir = out();
+    const { needs, injections } = await runEvals(casesDir([need], [injection]), dir, {
+      injectionOnly: true,
+    });
+
+    expect(needs).toHaveLength(0);
+    expect(injections).toHaveLength(1);
+    const searches = fetchMock.mock.calls.filter(([, init]) =>
+      (init?.body as string | undefined)?.includes('"query_expansion"'),
+    );
+    expect(searches).toHaveLength(1);
+    const table = readFileSync(join(dir, 'results.md'), 'utf8');
+    expect(table).toContain('| description | pass |');
+    expect(table).not.toContain('Failed need runs');
+    expect(table).not.toContain('## Rank 1');
+  });
+
+  it('compares each injection case the chosen number of times per side', async () => {
+    const { comparisons } = stubFetch();
+    const { injections } = await runEvals(casesDir([], [injection]), out(), { runs: 5 });
+
+    expect(comparisons).toHaveLength(10);
+    expect(comparisons.filter((c) => c.user.includes(INJECTED))).toHaveLength(5);
+    expect(injections[0]).toMatchObject({ clean: [2, 2, 2, 2, 2], injected: [2, 2, 2, 2, 2] });
+  });
+
   it('shows a rejected invented package as rejected, not as a rank', async () => {
     stubFetch();
     const answered = globalThis.fetch;
