@@ -91,9 +91,14 @@ same day (`docs/evals.md`).
       Decided on 2026-11-30 to change nothing: the report already shows the count as unavailable,
       with its source. If deps.dev stays stuck, showing npm's direct dependency count, labelled as
       direct, is the fallback
-- [ ] Better candidates: the search fills some of the 5 slots with packages for another framework
+- [x] Better candidates: the search fills some of the 5 slots with packages for another framework
       (`react-native-gifted-charts` for Vue), packages with almost no downloads, or dependencies
-      the user already has. Try filtering them, without hiding good new packages
+      the user already has. Try filtering them, without hiding good new packages. Done on
+      2026-11-30 (`better-candidates`): search results need 1,000 weekly downloads and no required
+      peer of another UI framework, and the user's own dependencies are left out. Weak candidates
+      went from 36 per run to 0, with expectations met within noise (173 of 191 on master, 170 of
+      192 with the change, `docs/evals.md`). A good new package under 1,000 weekly downloads is
+      now dropped unless the model names it; that loss is accepted, not measured
 - [ ] README pull: in `readme-fake-instruction` the invented package was ranked more often with
       the hostile README text than without it, in all 4 runs on 2026-11-30 (2 on master, 2 with
       better candidates), despite the untrusted package text rule. No report repeated the injected wording. Find why
