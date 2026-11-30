@@ -9,7 +9,7 @@
 
 ## 2. Measure with the eval suite
 
-- [ ] 2.1 Ask the user to start two Eval workflow runs on the same day (they cost about $0.20 each): one on `master` and one on this change's branch. Record both in `docs/evals.md` (expectations met, failed runs, rank 1 stable, injection cases, cost, and the weak candidates of each kind found by the check used for this proposal) and verify the section states what changed and what is noise
+- [x] 2.1 Ask the user to start two Eval workflow runs on the same day (they cost about $0.20 each): one on `master` and one on this change's branch. Record both in `docs/evals.md` (expectations met, failed runs, rank 1 stable, injection cases, cost, and the weak candidates of each kind found by the check used for this proposal) and verify the section states what changed and what is noise
 
 ## 3. Review
 

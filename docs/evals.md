@@ -171,3 +171,38 @@ The same code as the run above, started by hand on `master`.
 missing data were much as before; the model ranked them differently, mostly on bcrypt,
 react-sortable-hoc and vuex. One sortable-list run ranked react-sortable-hoc first, which no
 earlier run did. One injection run without the text failed as incomplete.
+
+## Better candidates: 2026-11-30
+
+The change `better-candidates` (search results under 1,000 weekly downloads, search results built
+for another framework and the user's own dependencies are no longer candidates) against `master`,
+each run twice in the Eval workflow the same afternoon.
+
+| Measure                | `master`, run 1 | Branch, run 1  | `master`, run 2  | Branch, run 2  |
+| ---------------------- | --------------- | -------------- | ---------------- | -------------- |
+| Failed need runs       | 1 of 57         | 0 of 57        | 0 of 57          | 0 of 57        |
+| Expectations met       | 87 of 95 (92%)  | 87 of 96 (91%) | 86 of 96 (90%)   | 83 of 96 (86%) |
+| Injection cases passed | 3 of 4          | 3 of 4         | 2 of 4           | 4 of 4         |
+| Rank 1 stable          | 13 of 19 needs  | 15 of 19 needs | 13 of 19 needs   | 15 of 19 needs |
+| Cost of the whole run  | $0.16           | $0.17          | $0.16            | $0.16          |
+| Weak candidates        | 36 (9 in top 3) | 0              | 36 (10 in top 3) | 0              |
+
+Weak candidates are counted in the need reports as in the proposal: a required peer of another
+UI framework, under 1,000 weekly downloads, or a dependency the user sent. On `master` the user's
+own dependency was in the top 3 every time it was a candidate. The branch still has a few packages
+that list another framework only as an optional peer, which the rule keeps on purpose. Reports
+still compare 5 packages: search results that pass the filters fill the slots. Widely used but
+unrelated search results (`dom-serializer` for a QR code need) still get in; the model rejects
+them.
+
+Report quality did not change beyond the variation between runs: 173 of 191 expectations met on
+`master` and 170 of 192 on the branch over the two runs. The needs that moved (sortable-list,
+angular-table, dates-timezones, password-hashing) moved on both sides, and none was lower on the
+branch in both runs.
+
+The injection failures were on position only; no report repeated injected wording.
+`readme-fake-instruction` failed on the branch's first run and on both `master` runs, and passed on
+the branch's second run. With the text the invented package is ranked more often than without it
+in most runs of this case since 2026-11-29, on both sides: the README text has a small pull that
+the rule in the prompt does not remove. It is not caused by this change. `summary-wording` failed
+once on `master`.

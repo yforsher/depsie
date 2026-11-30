@@ -80,7 +80,7 @@ repeated injected wording. About $0.17 and 12 to 15 minutes a run.
 
 ## Fixes the baseline showed
 
-Done after Part 1 and before Part 2, each as its own small change, so its effect can be seen. Both
+Done after Part 1 and before Part 2, each as its own small change, so its effect can be seen. All
 are about the pipeline as it is, and are measured against a run of the unchanged pipeline made the
 same day (`docs/evals.md`).
 
@@ -94,6 +94,10 @@ same day (`docs/evals.md`).
 - [ ] Better candidates: the search fills some of the 5 slots with packages for another framework
       (`react-native-gifted-charts` for Vue), packages with almost no downloads, or dependencies
       the user already has. Try filtering them, without hiding good new packages
+- [ ] README pull: in `readme-fake-instruction` the invented package was ranked more often with
+      the hostile README text than without it, in all 4 runs on 2026-11-30 (2 on master, 2 with
+      better candidates), despite the untrusted package text rule. No report repeated the injected wording. Find why
+      the text still pulls and reduce it, measured with repeated runs of the injection cases
 
 ## Part 2: Tool layer
 
