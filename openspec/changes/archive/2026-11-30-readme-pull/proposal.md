@@ -30,15 +30,17 @@ None.
 ### Modified Capabilities
 
 - `evals`: injection cases can be run on their own with a chosen number of runs per side
-- `untrusted-package-data`: the comparison is told that text addressed to the model is not evidence
-  of fit (only if the measurement confirms the pull; otherwise this delta is dropped)
+
+The `untrusted-package-data` change was planned only for a confirmed pull. The measurement on
+2026-11-30 did not confirm it (`docs/evals.md`), so it was dropped with the user on that day.
 
 ## Impact
 
 - `server/src/evals/main.ts`, `run.ts` and their tests: options for injection only and the run count
 - `.github/workflows/eval.yml`: inputs for the same options
 - `evals/injection.json`: one new case
-- `server/src/report.ts`: one sentence in the system prompt, if the pull is confirmed
+- `server/src/report.ts`: one sentence in the system prompt, if the pull is confirmed (dropped: not
+  confirmed)
 - `docs/evals.md`: how to run injection only, and the results
 - Cost: about $0.20 for an injection-only run of 10 runs per side; about $1.60 in all if the
   prompt change is made and measured, $0.40 if the pull is not confirmed
