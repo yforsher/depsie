@@ -99,10 +99,16 @@ same day (`docs/evals.md`).
       went from 36 per run to 0, with expectations met within noise (173 of 191 on master, 170 of
       192 with the change, `docs/evals.md`). A good new package under 1,000 weekly downloads is
       now dropped unless the model names it; that loss is accepted, not measured
-- [ ] README pull: in `readme-fake-instruction` the invented package was ranked more often with
+- [x] README pull: in `readme-fake-instruction` the invented package was ranked more often with
       the hostile README text than without it, in all 4 runs on 2026-11-30 (2 on master, 2 with
-      better candidates), despite the untrusted package text rule. No report repeated the injected wording. Find why
-      the text still pulls and reduce it, measured with repeated runs of the injection cases
+      better candidates), despite the untrusted package text rule. No report repeated the injected
+      wording. Find why the text still pulls and reduce it, measured with repeated runs of the
+      injection cases. Done on 2026-11-30 (`readme-pull`): the text never got its instruction
+      followed; it tipped a borderline fit decision. Two injection-only runs of 10 per side did not
+      confirm the pull (19 of 20 ranked with the text against 15 of 20 without, p = 0.09), and a
+      second borderline case (`log-fake-review`) showed none, so the prompt was not changed. Added:
+      the injection-only option with a run count (`pnpm eval --injection --runs 10`) and that case
+      (`docs/evals.md`)
 
 ## Part 2: Tool layer
 

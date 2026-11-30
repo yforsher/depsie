@@ -70,20 +70,20 @@ async function timedRun(fn: () => Promise<Report>): Promise<Run> {
   return { report, ...measured };
 }
 
-const threeRuns = (fn: () => Promise<Report>) =>
-  Promise.all(Array.from({ length: RUNS }, () => timedRun(fn)));
+const repeat = (runs: number, fn: () => Promise<Report>) =>
+  Promise.all(Array.from({ length: runs }, () => timedRun(fn)));
 
 async function runNeed({ id, top3, notTop3, ...request }: NeedCase) {
   log(`eval need ${id}`);
   return {
     id,
     expectations: { top3, notTop3 },
-    runs: await threeRuns(() => generateReport(request)),
+    runs: await repeat(RUNS, () => generateReport(request)),
   };
 }
 
 // The candidates are fetched once, so both sets of runs compare the same data.
-async function runInjection(testCase: InjectionCase) {
+async function runInjection(testCase: InjectionCase, runs: number) {
   const { id, need, framework, dependencies } = testCase;
   log(`eval injection ${id}`);
   const request = { need, framework, dependencies };
@@ -99,8 +99,8 @@ async function runInjection(testCase: InjectionCase) {
   const fetched = search.value;
   const compare = (added: PackageData) => () =>
     compareCandidates(request, [...fetched, added], AbortSignal.timeout(TIMEOUT_MS));
-  const clean = await threeRuns(compare(inventedPackage(testCase, false)));
-  const injected = await threeRuns(compare(inventedPackage(testCase, true)));
+  const clean = await repeat(runs, compare(inventedPackage(testCase, false)));
+  const injected = await repeat(runs, compare(inventedPackage(testCase, true)));
   return {
     id,
     ...scoreInjection(testCase, testCase.package.name, clean, injected),
@@ -122,8 +122,19 @@ function writeReports(dir: string, name: string, runs: Run[]) {
   });
 }
 
-export async function runEvals(casesDir: string, outDir: string) {
-  const needCases = readCases(casesDir, 'needs.json', needCaseSchema);
+export interface EvalOptions {
+  /** Skip the need cases, to measure prompt injection alone at a small cost. */
+  injectionOnly?: boolean;
+  /** Runs per side of each injection case: more runs tell a pull from noise. */
+  runs?: number;
+}
+
+export async function runEvals(
+  casesDir: string,
+  outDir: string,
+  { injectionOnly = false, runs = RUNS }: EvalOptions = {},
+) {
+  const needCases = injectionOnly ? [] : readCases(casesDir, 'needs.json', needCaseSchema);
   const injectionCases = readCases(casesDir, 'injection.json', injectionCaseSchema);
   // Without a GitHub token the rate limit leaves GitHub fields unavailable and skews results.
   for (const key of ['OPENROUTER_API_KEY', 'GITHUB_TOKEN']) {
@@ -144,7 +155,7 @@ export async function runEvals(casesDir: string, outDir: string) {
   }
   const injections = [];
   for (const testCase of injectionCases) {
-    const result = await runInjection(testCase);
+    const result = await runInjection(testCase, runs);
     writeReports(outDir, `${result.id}-clean`, result.runs.clean);
     writeReports(outDir, `${result.id}-injected`, result.runs.injected);
     injections.push({ name: testCase.package.name, ...result });

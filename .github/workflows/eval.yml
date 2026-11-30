@@ -4,6 +4,15 @@ name: Eval
 # AI calls (about $0.20 a run). Needs the OPENROUTER_API_KEY secret.
 on:
   workflow_dispatch:
+    inputs:
+      injection_only:
+        description: Run only the prompt injection cases
+        type: boolean
+        default: false
+      runs:
+        description: Runs per side of each injection case
+        type: number
+        default: 3
 
 permissions:
   contents: read
@@ -20,7 +29,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm eval
+      - run: pnpm eval ${{ inputs.injection_only && '--injection' || '' }} --runs ${{ inputs.runs }}
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # Only to raise GitHub's rate limit for the package data.
