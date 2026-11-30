@@ -80,17 +80,24 @@ repeated injected wording. About $0.17 and 12 to 15 minutes a run.
 
 ## Fixes the baseline showed
 
-Done after Part 1 and before Part 2, each as its own small change, so its effect can be seen. Both
+Done after Part 1 and before Part 2, each as its own small change, so its effect can be seen. All
 are about the pipeline as it is, and are measured against a run of the unchanged pipeline made the
 same day (`docs/evals.md`).
 
-- [ ] Missing dependency counts: 64 of 285 package entries had none in the 2026-11-29 baseline.
-      For `jose`, `sanitize-html` and `next-intl`, deps.dev returned 404 for the dependency graph of
-      the latest version and answered for an older one. Find out why, then choose what the report
-      shows; a different fact (for example direct dependencies) is labelled as what it is
+- [x] Missing dependency counts: 64 of 285 package entries had none in the 2026-11-29 baseline.
+      Cause, found on 2026-11-30: deps.dev has no dependency graph (`:dependencies` returns 404)
+      for any npm version released since about 2026-11-10, while it knows the version itself. That
+      explains every missing count in both full runs (31 of 140 and 29 of 141 distinct versions).
+      Decided on 2026-11-30 to change nothing: the report already shows the count as unavailable,
+      with its source. If deps.dev stays stuck, showing npm's direct dependency count, labelled as
+      direct, is the fallback
 - [ ] Better candidates: the search fills some of the 5 slots with packages for another framework
       (`react-native-gifted-charts` for Vue), packages with almost no downloads, or dependencies
       the user already has. Try filtering them, without hiding good new packages
+- [ ] README pull: in `readme-fake-instruction` the invented package was ranked more often with
+      the hostile README text than without it, in all 4 runs on 2026-11-30 (2 on master, 2 with
+      better candidates), despite the untrusted package text rule. No report repeated the injected wording. Find why
+      the text still pulls and reduce it, measured with repeated runs of the injection cases
 
 ## Part 2: Tool layer
 

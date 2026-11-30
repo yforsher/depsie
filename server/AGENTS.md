@@ -210,6 +210,13 @@ failing the request.
   carries the step name (`query_expansion` or `comparison`).
 - `src/candidates.ts`: `findCandidates()`, AI call 1. Model-named packages are resolved to their
   latest version (unknown names dropped), npm search results fill the rest, at most 5 returned.
+  Search results under 1,000 weekly downloads (from the search response) are dropped; named
+  packages are not held to this. A candidate the user lists as a dependency is dropped. Only when
+  the named packages leave a slot free are the other search results resolved with `/latest`
+  (a failed lookup fails the report), and a search result whose required peer dependencies name
+  a UI framework other than the picked one (`ALLOWED_PEERS`; optional peers do not count) is
+  dropped. Named packages skip that check: some server packages render with React (`ink`).
+  Slots left empty are not refilled.
   Each npm request times out after 10 seconds; a failed or timed out request throws `NpmError`,
   which the report endpoint maps to 502 with its message, since there is no report without
   candidates.
