@@ -112,24 +112,34 @@ same day (`docs/evals.md`).
 
 ## Part 2: Tool layer
 
-- [ ] One module that exposes the existing server functions as tools, each with a name, a
+- [x] One module that exposes the existing server functions as tools, each with a name, a
       description, a Zod input schema and a typed result: `searchPackages`, `getPackageData`,
       `checkVulnerabilities`, `getReport`, `saveReportVersion`
-- [ ] `saveReportVersion` takes package names only, never report text: the server fetches their
+- [x] `saveReportVersion` takes package names only, never report text: the server fetches their
       data, runs the existing comparison call, checks the result and saves it. A version holds at
       most 5 packages, as today
-- [ ] Each tool runs with a context set by the server (the signed-in user's id, the report id);
+- [x] Each tool runs with a context set by the server (the signed-in user's id, the report id);
       the model's input never chooses whose data a tool reads or writes
-- [ ] The pipeline calls the same functions, so there is one implementation
+- [x] The pipeline calls the same functions, so there is one implementation
 
 Decide first, before this part is proposed:
 
-- Whether `createReport` (exposed by Part 3) is one of the tools of this module
+- Whether `createReport` (exposed by Part 3) is one of the tools of this module. Decided on
+  2026-12-01: it is not; Part 3 adds it in the MCP layer, where saving and limits live, by
+  wrapping the existing pipeline
 
 Tests: each tool validates its input and returns the expected shape on fixtures; `getReport` and
 `saveReportVersion` refuse a report the context's user does not own.
 
 Success criteria: all existing report tests pass unchanged on top of the tool layer.
+
+Done on 2026-12-01 (`tool-layer`, #40): `server/src/tools.ts` with the five tools and `runTool()`,
+which validates input before any work; spec in `openspec/specs/agent-tools/`. The existing report,
+refresh and endpoint tests pass with no assertion changed (one call gained the new `source`
+argument of `appendVersion()`). The code review added two checks before MCP exposes the tools:
+package names must follow npm's name rules, since they go into registry URLs, and a given version
+is checked with the registry, so a version npm does not have or a range is not found instead of
+an empty vulnerability list. No route, flag or model calls the tools yet.
 
 ## Part 3: MCP server
 
