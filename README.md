@@ -73,6 +73,19 @@ is none and waits for its checks. It never merges.
 GitHub), then waits for the deploy and prints each step, the smoke test results and whether the
 release is live. It needs `gcloud` signed in to the project.
 
+## Production activity
+
+Read-only views of production for the operator. They need `gcloud` and `gh` signed in;
+`pnpm activity --help` and `pnpm day --help` print their options.
+
+```sh
+pnpm activity               # last 7 days, one row per day
+pnpm activity --days 30     # last 30 days
+pnpm day                    # today in detail: timeline, visitors and countries, eval runs
+pnpm day --at 2026-11-18    # one day in detail
+pnpm users                  # signed-in users, with first and last sign-in
+```
+
 ## License
 
 MIT. See `LICENSE`.

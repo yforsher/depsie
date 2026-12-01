@@ -67,7 +67,11 @@ Smoke runs are recorded as anonymous use: each writes 2 visits and 1 `React` rep
 with country `US`, plus its `ai_usage` rows. They can be about half of all reports. To leave them
 out of a count, drop `US` rows whose time falls inside a build's Smoke step (`gcloud builds list`
 for the times); country alone is not enough, since real visitors and "Smoke live" runs also come
-from the US.
+from the US. `pnpm activity [--days <n>]` does this and prints production activity per UTC day:
+visits, reports and errors, signed-in use, AI cost, deploys, and the Eval workflow runs and their
+AI cost (needs `gcloud` and `gh` signed in). `pnpm users` lists the signed-in users with their
+first and last sign-in. `pnpm day [--at <YYYY-MM-DD>]` shows one UTC day (today by default) in
+detail: a timeline of visits, reports, deploys and eval runs, with country, and the AI usage.
 
 Merges that change only files outside the app do not build or deploy: the trigger's ignored files
 are `docs/**`, `openspec/**`, `.github/**`, `.claude/**`, `**/*.md` and `LICENSE`. Files that
