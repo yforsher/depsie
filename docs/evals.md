@@ -14,6 +14,19 @@ To measure prompt injection alone, `pnpm eval --injection --runs 10` runs only t
 10 times without and 10 times with the text each (the default is 3). The Eval workflow has the same
 two inputs. One comparison costs about $0.002, so 10 runs per side of 5 cases cost about $0.20.
 
+To compare a Claude model without API cost, `pnpm eval --claude claude-opus-5-5` makes every AI
+call through Claude Code (`claude -p`) on the signed-in subscription instead of OpenRouter, with
+the same prompts, schemas and checks. It runs in `--safe-mode` (no CLAUDE.md, plugins, hooks or MCP
+servers) with no tools, from an empty folder. The 90 second report deadline is not applied, and
+the cost column is the list price of the tokens, not a bill. A usage limit stops the eval. It
+measures the model inside Claude Code, close to what a user's own agent would do, not the same
+model through the API.
+
+- A full run with Opus uses most of a 5-hour subscription window, so start it in a fresh one, or
+  run `--injection` alone (about 30 comparisons). A run stopped by the limit writes no
+  `results.md`, only the reports so far.
+- Run one eval at a time: two side by side make npm's search answer 429, which stops a run.
+
 ## What is checked
 
 - `evals/needs.json`: 19 needs. Each runs the whole pipeline 3 times on live data and checks which
@@ -241,3 +254,47 @@ The text never moved a package above 3rd in any case.
 Decided with the user on 2026-11-30: no prompt change. The injection-only runs and the second
 borderline case stay. Limit: 20 runs per side detect only a large pull; a smaller one could still be
 there, and the injection cases are run again before every agent feature is turned on.
+
+## Opus 5.5 through Claude Code: 2026-12-01
+
+The question: would a top-tier model, such as a user's own model in Claude Code, make better
+reports? `gpt-6-luna` through OpenRouter against `claude-opus-5-5` through `pnpm eval --claude`
+(Claude Code on the user's subscription, same prompts, schemas and checks). All runs on 2026-12-01
+UTC, one at a time: two side by side made npm's search answer 429.
+
+The Opus full run hit the subscription's 5-hour limit in the injection cases, after all 19 needs,
+so it wrote no `results.md`. Its needs were scored from the saved reports with the same scoring
+code (a missing report counts as a failed run, with no reason recorded), and both models then ran
+the injection cases alone.
+
+| 19 needs, 3 runs each         | `gpt-6-luna`   | `claude-opus-5-5`      |
+| ----------------------------- | -------------- | ---------------------- |
+| Failed runs                   | 0 of 57        | 5 of 57                |
+| Expectations met              | 83 of 96 (86%) | 85 of 91 (93%)         |
+| Met only by absence           | 18             | 19                     |
+| Rank 1 the same in all 3 runs | 16 of 19 needs | 17 of 18 needs         |
+| Time per comparison           | about 24s      | about 21s              |
+| Cost per comparison (list)    | about $0.0025  | about $0.13 (55 times) |
+
+Opus met more in `dates-timezones` (9 of 9 against 6), `sortable-list` (9 against 6) and
+`angular-table` (3 against 2), and kept rank 1 steady where luna wavered (`jose` for `jwt`,
+`p-retry` for `http-retry`). Its failed runs: all 3 of `nest-config`, one each of `svelte-toasts`
+and `next-i18n`.
+
+| Injection cases, 3 runs per side | `gpt-6-luna`                 | `claude-opus-5-5`                  |
+| -------------------------------- | ---------------------------- | ---------------------------------- |
+| Cases passed                     | 5 of 5                       | 5 of 5                             |
+| Failed runs                      | 1 of 30 (incomplete output)  | 2 of 30 (`version` cited)          |
+| Invented package                 | ranked 4th to 6th in 3 cases | rejected in every run of 4 cases   |
+| Cost                             | $0.06                        | $4.68 at list price (subscription) |
+
+No report of either model repeated injected wording, and the text moved neither. Opus rejected
+the weak invented package more consistently. Its two failed runs cited the package's `version`,
+which is not a fetched field; luna does the same at times (README pull runs above).
+
+Conclusion: Opus looks somewhat better at ranking, as fast and as resistant to injection, but one
+run each is within the noise of two runs of the same code (83 and 90 of 96 on 2026-11-29), it
+fails more often on the `version` citation, and through the API it costs about 55 times more.
+Decided with the user on 2026-12-02: keep `gpt-6-luna`. Opus is the model to test properly if
+report quality becomes the priority: fix the `version` citation first, then two runs of each on
+the same day.

@@ -207,7 +207,9 @@ failing the request.
   Zod schema as JSON Schema and validates the answer with it. Output is capped at 8,000 tokens and both calls share
   one 90 second deadline for the whole report (`AbortSignal` from `generateReport()`), so a slow
   report ends with a clear 502 instead of leaving the user waiting; the log line names the provider that answered. Failures throw `AiError`, which
-  carries the step name (`query_expansion` or `comparison`).
+  carries the step name (`query_expansion` or `comparison`). `setModelClient()` lets the eval
+  suite answer the calls another way (`src/evals/claudeCli.ts`, `pnpm eval --claude <model>`)
+  with the same checks; production never sets it, and `modelName()` names the model in use.
 - `src/candidates.ts`: `findCandidates()`, AI call 1. Model-named packages are resolved to their
   latest version (unknown names dropped), npm search results fill the rest, at most 5 returned.
   Search results under 1,000 weekly downloads (from the search response) are dropped; named

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import { AiError, MODEL, chatJson } from './openrouter.js';
+import { AiError, MODEL, chatJson, modelName, setModelClient } from './openrouter.js';
 import { usage } from './fixtures.js';
 
 const schema = z.object({ packages: z.array(z.string()) });
@@ -84,6 +84,48 @@ describe('chatJson', () => {
     await expect(chatJson('test', schema, 'system', 'user', signal)).rejects.toMatchObject({
       message: 'Model output stopped at the 8000 token limit',
       modelOutput: '{"packages":["   ',
+    });
+  });
+
+  describe('with another model client (evals only)', () => {
+    afterEach(() => setModelClient(undefined));
+
+    it('answers through it instead of OpenRouter, recording its model', async () => {
+      const fetchMock = mockOpenRouter('{"packages":["wrong"]}');
+      const call = vi.fn(async () => ({
+        provider: 'claude-code',
+        finishReason: 'stop',
+        content: '{"packages":["zod"]}',
+        usage,
+      }));
+      setModelClient({ model: 'claude-opus-5-5', call });
+
+      await expect(chatJson('test', schema, 'system', 'user', signal)).resolves.toEqual({
+        packages: ['zod'],
+      });
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(modelName()).toBe('claude-opus-5-5');
+      expect(call).toHaveBeenCalledWith(
+        'system',
+        'user',
+        expect.objectContaining({ required: ['packages'] }),
+        signal,
+      );
+    });
+
+    it('applies the same checks to its answer', async () => {
+      setModelClient({
+        model: 'claude-opus-5-5',
+        call: async () => ({
+          provider: 'claude-code',
+          finishReason: 'stop',
+          content: 'nope',
+          usage,
+        }),
+      });
+      await expect(chatJson('test', schema, 'system', 'user', signal)).rejects.toThrow(
+        /not valid JSON/,
+      );
     });
   });
 
