@@ -12,6 +12,11 @@
     "src/fixtures.ts",
     "src/fixtureResponses.ts",
     "src/e2e.ts",
+    "src/activity.ts",
+    "src/listUsers.ts",
+    "src/productionDb.ts",
+    "src/activityShared.ts",
+    "src/dayActivity.ts",
     "src/testUsers.ts",
     "src/testSpans.ts",
     "src/evals"
