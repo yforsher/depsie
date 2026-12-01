@@ -65,6 +65,12 @@ function noRepo<T>(source: SourceName, name: string, version: string): SourceRes
   };
 }
 
+export function fetchVulnerabilityGroup(name: string, version: string) {
+  return settle('OSV', urls.osv, pages.osv(name), async () => ({
+    known: await fetchVulnerabilities(name, version),
+  }));
+}
+
 export async function fetchPackageData({ name, version }: Candidate): Promise<PackageData> {
   const npmPage = pages.npm(name, version);
   const [npm, downloads, dependencies, vulnerabilities] = await Promise.all([
@@ -78,9 +84,7 @@ export async function fetchPackageData({ name, version }: Candidate): Promise<Pa
       pages.dependencies(name, version),
       async () => ({ total: await fetchDependencyCount(name, version) }),
     ),
-    settle('OSV', urls.osv, pages.osv(name), async () => ({
-      known: await fetchVulnerabilities(name, version),
-    })),
+    fetchVulnerabilityGroup(name, version),
   ]);
 
   // The repository comes from the npm metadata, so these two wait for it.

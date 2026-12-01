@@ -273,7 +273,8 @@ failing the request.
   transaction: a report without a version reads as missing and expires as usual);
   `findOwnedReport()` reads the latest or a given version for the session's user, with the
   version list; `listReports()`, `deleteOwnedReport()` and `findOwnedInputs()` (the saved inputs,
-  for a refresh) take the session's user too; `appendVersion()` numbers the new version after the
+  for a refresh) take the session's user too; `appendVersion()` writes the source it is given
+  (`refresh`, `chat`, `agent`), numbers the new version after the
   last in one statement (two at once collide on the primary key, and the second fails) and sets
   `expires_at` from it;
   `createShareLink()` (128
@@ -281,6 +282,23 @@ failing the request.
   `deleteByShareLink()` (anonymous reports only). Who may act on a report is decided in
   `reportToShare()` in `app.ts`. Reads go through one
   query that joins the latest version and filters `expires_at > now()`.
+- `src/tools.ts`: the tools agents and MCP call (agents plan, Part 2): `searchPackages`,
+  `getPackageData`, `checkVulnerabilities`, `getReport` and `saveReportVersion`, each a name, a
+  description, a strict Zod input and a typed result, over the same functions the pipeline uses
+  (`searchPackages()`, `resolveLatest()` and `resolveVersion()` in `candidates.ts`,
+  `fetchPackageData()` and `fetchVulnerabilityGroup()` in `packageData.ts`,
+  `compareCandidates()`). Callers go through `runTool(name, input, context)`, which validates the
+  input before any work. Package names must match npm's name rules (they go into registry URLs),
+  and a version, `latest` when none is given, is checked with the registry: a version npm does not
+  have, or a range, is `not_found`, never an empty vulnerability list. `ToolContext`
+  (`userId`, `reportId`, `versionSource`) is set by the server, never by the input: `getReport`
+  checks the id it is given against `userId`, and `saveReportVersion` writes only to `reportId`.
+  `saveReportVersion` takes package names, never report text: it checks ownership, resolves every
+  name before any AI call, fetches fresh data, runs the comparison with the report's saved need
+  and framework, and appends the version with `versionSource`. `ToolError` has `kind` `input` or
+  `not_found` (a missing and a not-owned report read the same); other failures (`NpmError`,
+  `AiError`) are thrown unchanged. The module has no limits, flags or routes: each caller adds its
+  own. `createReport` is not a tool here; Part 3 adds it in the MCP layer (decided 2026-12-01).
 - `src/retention.ts`: the retention periods in days (anonymous 10, anonymous with a link 30, both
   from creation; signed-in 100 from the latest version) and `expiresAt()`, which every write that
   changes the owner, the link or the versions uses to set `expires_at`.

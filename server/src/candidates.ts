@@ -55,15 +55,22 @@ interface Latest extends Candidate {
 }
 
 // Unknown names (the model may suggest packages that do not exist) resolve to undefined.
-async function resolveLatest(name: string): Promise<Latest | undefined> {
-  return (await fetchJson(`${REGISTRY}/${name}/latest`)) as Latest | undefined;
+export async function resolveLatest(name: string): Promise<Latest | undefined> {
+  return resolveVersion(name, 'latest');
+}
+
+// An exact version or a tag; the registry answers 404 for a version it does not have and for a
+// range, so those resolve to undefined too.
+export async function resolveVersion(name: string, version: string): Promise<Latest | undefined> {
+  return (await fetchJson(`${REGISTRY}/${name}/${encodeURIComponent(version)}`)) as
+    Latest | undefined;
 }
 
 // Every little-used package search returned in the evals was weak, new ones included; a package
 // the model names is not held to this, since the model already knows it.
 const MIN_WEEKLY_DOWNLOADS = 1_000;
 
-async function search(keywords: string): Promise<string[]> {
+export async function searchPackages(keywords: string): Promise<string[]> {
   const url = `${REGISTRY}/-/v1/search?text=${encodeURIComponent(keywords)}&size=${MAX_CANDIDATES}`;
   const data = (await fetchJson(url)) as {
     objects: { package: { name: string }; downloads: { weekly: number } }[];
@@ -121,7 +128,7 @@ export async function findCandidates(
   return withSpan('candidate_search', {}, async () => {
     const [named, searched] = await Promise.all([
       Promise.all(packages.slice(0, MAX_CANDIDATES).map(resolveLatest)),
-      Promise.all(keywords.slice(0, 3).map(search)),
+      Promise.all(keywords.slice(0, 3).map(searchPackages)),
     ]);
     const chosen = new Map<string, Candidate>();
     for (const pkg of named) {

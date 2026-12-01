@@ -204,7 +204,7 @@ export function createApp(clientDir: string) {
         const inputs = res.locals.inputs as ReportRequest;
         log(`refresh received: framework ${inputs.framework}`);
         setUsageReport(req.params.id);
-        await appendVersion(req.params.id, user.id, await generateReport(inputs));
+        await appendVersion(req.params.id, user.id, await generateReport(inputs), 'refresh');
         markSaved(req.params.id);
         res.json(await findOwnedReport(req.params.id, user.id));
       },

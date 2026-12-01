@@ -324,7 +324,7 @@ export async function compareCandidates(
 
 // A whole report takes 26 to 39 seconds. One deadline for both AI calls ends a slow report with a
 // clear 502 instead of leaving the user waiting.
-const REPORT_TIMEOUT_MS = 90_000;
+export const REPORT_TIMEOUT_MS = 90_000;
 
 // The whole pipeline: exactly two AI calls, no retries, nothing stored.
 export async function generateReport(request: ReportRequest): Promise<Report> {

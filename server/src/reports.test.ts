@@ -358,7 +358,7 @@ describe('appendVersion', () => {
     const id = await insertReport({ userId: alice.id, expiresInDays: 3 });
     const report = { need: 'refreshed' } as unknown as Report;
 
-    await appendVersion(id, alice.id, report);
+    await appendVersion(id, alice.id, report, 'refresh');
 
     expect(
       await rows(
@@ -378,6 +378,17 @@ describe('appendVersion', () => {
     )) as { created_at: string }[];
     const { expires_at } = await expiresAtOf(id);
     expect(expires_at.getTime() - new Date(created_at).getTime()).toBe(100 * DAY_MS);
+  });
+
+  it('writes the source it is given', async () => {
+    const alice = await signedInUser('alice');
+    const id = await insertReport({ userId: alice.id, expiresInDays: 3 });
+
+    await appendVersion(id, alice.id, { need: 'edited' } as unknown as Report, 'chat');
+
+    expect(await rows(sql`select source from report_versions where version = 2`)).toEqual([
+      { source: 'chat' },
+    ]);
   });
 });
 
