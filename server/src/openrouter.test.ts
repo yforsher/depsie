@@ -103,7 +103,9 @@ describe('chatJson', () => {
       await expect(chatJson('test', schema, 'system', 'user', signal)).resolves.toEqual({
         packages: ['zod'],
       });
-      expect(fetchMock).not.toHaveBeenCalled();
+      // Only OpenRouter must not be called: with DATABASE_URL set, the usage row is written over fetch.
+      const urls = fetchMock.mock.calls.map((call: unknown[]) => String(call[0]));
+      expect(urls.filter((url) => url.includes('openrouter.ai'))).toEqual([]);
       expect(modelName()).toBe('claude-opus-5-5');
       expect(call).toHaveBeenCalledWith(
         'system',
