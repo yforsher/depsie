@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { findCandidates } from './candidates.js';
+import { findCandidates, searchPackages } from './candidates.js';
 import { usage } from './fixtures.js';
 
 const request = { need: 'validate forms', framework: 'React' as const };
@@ -202,5 +202,25 @@ describe('findCandidates', () => {
 
     const body = JSON.parse(fetchMock.mock.calls[0][1]?.body as string);
     expect(body.messages[1].content).toContain('- react@^19.0.0');
+  });
+});
+
+describe('searchPackages', () => {
+  it('returns the search hits with at least 1,000 weekly downloads, without an AI call', async () => {
+    const fetchMock = mockFetch(
+      { keywords: [], packages: [] },
+      {},
+      {
+        'date formatting': [
+          'dayjs',
+          { name: 'tiny-dates', weekly: 999 },
+          { name: 'luxon', weekly: 1_000 },
+        ],
+      },
+    );
+    await expect(searchPackages('date formatting')).resolves.toEqual(['dayjs', 'luxon']);
+    expect(fetchMock.mock.calls.some(([url]) => url.startsWith('https://openrouter.ai'))).toBe(
+      false,
+    );
   });
 });

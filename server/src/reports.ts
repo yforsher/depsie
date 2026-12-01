@@ -126,10 +126,15 @@ export async function findOwnedInputs(
   return row && { ...row, framework: row.framework as Framework };
 }
 
-// Appends a refresh version to a signed-in report, numbered after the last one in the same
-// statement, and restarts its retention from that version. Earlier versions are never touched. Two
-// appends at once collide on the (report_id, version) key, and the second fails.
-export async function appendVersion(id: string, userId: string, report: Report): Promise<void> {
+// Appends a version with the given source to a signed-in report, numbered after the last one in
+// the same statement, and restarts its retention from that version. Earlier versions are never
+// touched. Two appends at once collide on the (report_id, version) key, and the second fails.
+export async function appendVersion(
+  id: string,
+  userId: string,
+  report: Report,
+  source: ReportVersion['source'],
+): Promise<void> {
   const [row] = await db()
     .insert(reportVersions)
     .values({
@@ -137,7 +142,7 @@ export async function appendVersion(id: string, userId: string, report: Report):
       version: sql`(select max(${reportVersions.version}) + 1 from ${reportVersions} where ${reportVersions.report_id} = ${id})`,
       schema_version: REPORT_SCHEMA_VERSION,
       report,
-      source: 'refresh',
+      source,
     })
     .returning({ createdAt: reportVersions.created_at });
   const createdAt = row!.createdAt;

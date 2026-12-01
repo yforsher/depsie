@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fixture, JSDELIVR_README, mockSources } from './fixtures.js';
-import { fetchPackageData } from './packageData.js';
+import { fetchPackageData, fetchVulnerabilityGroup } from './packageData.js';
 
 const candidate = { name: '@hookform/resolvers', version: '6.0.0' };
 
@@ -125,5 +125,30 @@ describe('fetchPackageData', () => {
     expect(data.downloads).toMatchObject({
       unavailable: 'The operation was aborted due to timeout',
     });
+  });
+});
+
+describe('fetchVulnerabilityGroup', () => {
+  it('returns the OSV vulnerabilities with their source, page and fetch date', async () => {
+    mockSources();
+    const group = await fetchVulnerabilityGroup('lodash', '4.17.20');
+
+    expect(group).toMatchObject({
+      source: 'OSV',
+      url: 'https://api.osv.dev/v1/query',
+      fetchedAt: expect.any(String),
+      data: {
+        known: expect.arrayContaining([expect.objectContaining({ id: 'GHSA-29mw-wpgm-hmr9' })]),
+      },
+    });
+    expect(group.page).toContain('lodash');
+  });
+
+  it('marks OSV unavailable when it fails', async () => {
+    mockSources(['osv']);
+    const group = await fetchVulnerabilityGroup('lodash', '4.17.20');
+
+    expect(group).toMatchObject({ source: 'OSV', unavailable: expect.stringContaining('500') });
+    expect(group).not.toHaveProperty('data');
   });
 });
