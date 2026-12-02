@@ -1,4 +1,4 @@
-import type { FilterResult, SkipReason } from '../packageJson';
+import type { FilterResult, SkipReason } from 'shared';
 import { PrivacyNote } from './PrivacyNote';
 
 const reasonLabels: Record<SkipReason, string> = {

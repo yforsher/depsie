@@ -23,6 +23,12 @@ export const usageUser: RequestHandler = (_req, res, next) => {
   current.run({ userId, reportId: null }, next);
 };
 
+// The same for work started outside an Express route chain (an MCP tool call), whose user comes
+// from an API key.
+export function withUsageUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
+  return current.run({ userId, reportId: null }, fn);
+}
+
 // The saved report the rest of the request's AI calls are made for.
 export function setUsageReport(reportId: string) {
   current.getStore()!.reportId = reportId;

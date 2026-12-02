@@ -4,6 +4,7 @@ import type { ReportSummary } from 'shared';
 import { deleteReport, fetchReports } from '../api';
 import { formatDate } from '../reportFormat';
 import { DeleteButton } from './DeleteButton';
+import { McpInvite } from './McpInvite';
 
 // The signed-in user's saved reports, most recently updated first.
 export function ReportsPage() {
@@ -14,6 +15,7 @@ export function ReportsPage() {
     <main className="narrow">
       <section className="panel stack" aria-labelledby="reports-title">
         <h2 id="reports-title">Your reports</h2>
+        <McpInvite place="reports" />
         {reports.error && <p className="errors">{reports.error.message}</p>}
         {reports.data?.length === 0 && (
           <p className="hint">You have no saved reports yet. Reports you get are saved here.</p>

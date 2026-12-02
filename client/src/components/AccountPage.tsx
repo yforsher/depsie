@@ -3,6 +3,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Me } from 'shared';
 import { authClient } from '../account';
+import { useFeature } from '../features';
+import { ApiKeysPanel } from './ApiKeysPanel';
 
 // Better Auth asks for a recent sign-in before deleting an account.
 const SESSION_EXPIRED = 'SESSION_EXPIRED';
@@ -12,6 +14,7 @@ export function AccountPage({ me }: { me: Me }) {
   const navigate = useNavigate();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState('');
+  const mcp = useFeature('mcp');
 
   async function deleteAccount() {
     const { error } = await authClient.deleteUser();
@@ -44,6 +47,7 @@ export function AccountPage({ me }: { me: Me }) {
           token.
         </p>
       </section>
+      {mcp && <ApiKeysPanel />}
       <section className="panel stack" aria-labelledby="delete-title">
         <h2 id="delete-title">Delete account</h2>
         {confirming ? (

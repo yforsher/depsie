@@ -835,3 +835,54 @@ summary {
   flex: 1;
   min-width: 0;
 }
+
+.key-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.key-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.key-row > span:first-child {
+  flex: 1;
+}
+
+.key-form {
+  display: flex;
+  gap: 8px;
+}
+
+.key-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The MCP invitation or example requests, under the result column's placeholder or a report. */
+.mcp-invite {
+  margin: 16px 0 0;
+  color: var(--text-secondary);
+}
+
+.mcp-invite p,
+.mcp-invite ul {
+  margin: 0;
+}
+
+/* A terminal command: wraps instead of widening the panel. */
+.command {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}

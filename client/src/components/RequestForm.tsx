@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { frameworks, type Framework, type ReportRequest } from 'shared';
+import { filterDependencies, frameworks, type Framework, type ReportRequest } from 'shared';
 import needExamples from '../needExamples.json';
-import { filterDependencies, parsePackageJson, parseScopes } from '../packageJson';
+import { parsePackageJson, parseScopes } from '../packageJson';
 import { SentPreview } from './SentPreview';
 
 export const maxNeedLength = 500;

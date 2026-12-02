@@ -77,13 +77,13 @@ supported choice.
 
 All commands run from the root. Most root scripts delegate to the packages.
 
-| Command                      | What runs                                                               |
-| ---------------------------- | ----------------------------------------------------------------------- |
-| `pnpm dev`                   | Client (Vite) and server (`tsx watch`) in parallel                      |
-| `pnpm build`                 | Client to `client/dist`, server to `server/dist`                        |
-| `pnpm --filter server start` | Built server on port 3000, which also serves `client/dist` (production) |
-| `pnpm test`                  | Vitest in client and server                                             |
-| `pnpm lint`                  | ESLint and Prettier over the whole repo (a root script)                 |
+| Command                      | What runs                                                                |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `pnpm dev`                   | Client (Vite) and server (`tsx watch`, via `server/dev.mjs`) in parallel |
+| `pnpm build`                 | Client to `client/dist`, server to `server/dist`                         |
+| `pnpm --filter server start` | Built server on port 3000, which also serves `client/dist` (production)  |
+| `pnpm test`                  | Vitest in client and server                                              |
+| `pnpm lint`                  | ESLint and Prettier over the whole repo (a root script)                  |
 
 Use `--filter` to run one package, for example `pnpm --filter client test`.
 

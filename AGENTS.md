@@ -58,7 +58,9 @@ neither.
   is free text, so the privacy note says not to paste a package.json or anything private into it.
 - Input from MCP does not pass through the browser, so the server filters its dependencies with
   the same rules as the client. API keys are stored hashed and can be revoked.
-- Logs and traces never hold chat message text or tool inputs.
+- Logs and traces never hold chat message text or tool inputs. The one exception is the spans of
+  outside fetches, whose URLs hold the public npm package name fetched, as for every report's
+  candidates; accepted by the user on 2026-12-02 for MCP tool calls too.
 - Anonymous activity analytics: visits, report count, framework, success or error status,
   time and country. In the database, AI tokens and cost are kept only in `ai_usage` (per AI call,
   with the day but not the time, and the saved report's id), so they cannot link a signed-in user
@@ -66,7 +68,8 @@ neither.
   (Cloud Logging and Cloud Trace, operator-only, kept 30 days) hold report ids, exact times, tokens
   and cost, which the operator could match by time to an `events` row; accepted by the user on
   2026-11-22 and stated in the privacy note. They never hold the need text, dependency names, a
-  user id or an IP address. Unique visitors are counted per day with a
+  user id or an IP address; the one exception is the name of a package an MCP agent looks up, in
+  the trace of that lookup (accepted on 2026-12-02 and stated in the privacy note). Unique visitors are counted per day with a
   hash of the IP and a random salt that is replaced daily and never stored, so visitors cannot be
   identified or followed across days. No IP addresses stored, and never the need text, dependency
   names or the report; the rate limits hold the IP in server memory only, up to 24 hours for

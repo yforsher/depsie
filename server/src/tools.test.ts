@@ -55,11 +55,12 @@ async function savedReport(userId: string) {
 }
 
 describe('tool set', () => {
-  it('has exactly the five tools, each with a description and an input schema', () => {
+  it('has exactly the six tools, each with a description and an input schema', () => {
     expect(Object.keys(tools).sort()).toEqual([
       'checkVulnerabilities',
       'getPackageData',
       'getReport',
+      'listReports',
       'saveReportVersion',
       'searchPackages',
     ]);
@@ -184,6 +185,31 @@ describe('checkVulnerabilities', () => {
 
     await expect(call).rejects.toMatchObject({ kind: 'not_found' });
     expect(fetchMock.mock.calls.some(([url]) => url.includes('osv.dev'))).toBe(false);
+  });
+});
+
+describe('listReports', () => {
+  it("returns the context user's reports, most recently updated first, and no one else's", async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    const older = await savedReport(alice.id);
+    const newer = await savedReport(alice.id);
+    await savedReport(bob.id);
+    // A new version makes the older report the most recently updated.
+    await appendVersion(older, alice.id, { need: 'version 3' } as unknown as Report, 'refresh');
+
+    const reports = await runTool('listReports', {}, { ...context, userId: alice.id });
+
+    expect(reports).toEqual([
+      expect.objectContaining({ id: older, need: request.need, versionCount: 3, shared: false }),
+      expect.objectContaining({ id: newer, versionCount: 2 }),
+    ]);
+  });
+
+  it('rejects an input that names a user', async () => {
+    const call = runTool('listReports', { userId: 'user-2' }, context);
+
+    await expect(call).rejects.toMatchObject({ kind: 'input' });
   });
 });
 

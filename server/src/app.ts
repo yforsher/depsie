@@ -5,9 +5,8 @@ import express, {
   type RequestHandler,
   type Response,
 } from 'express';
-import { trace } from '@opentelemetry/api';
 import { toNodeHandler } from 'better-auth/node';
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, MemoryStore, rateLimit } from 'express-rate-limit';
 import {
   type FeaturesResponse,
   type Me,
@@ -17,12 +16,19 @@ import {
 } from 'shared';
 import * as z from 'zod';
 import { recordVisit, reportAnalytics, setFramework } from './analytics.js';
+import { createApiKey, listApiKeys, revokeApiKey } from './apiKeys.js';
 import { createAuth } from './auth.js';
 import { NpmError } from './candidates.js';
 import { enabledFor, isOn, readFlags } from './features.js';
-import { ANONYMOUS_REPORTS_PER_IP_PER_DAY, checkDailyCap, REPORTS_PER_HOUR } from './limits.js';
+import {
+  ANONYMOUS_REPORTS_PER_IP_PER_DAY,
+  checkDailyCap,
+  HOURLY_LIMIT_REACHED,
+  REPORTS_PER_HOUR,
+} from './limits.js';
 import { log } from './log.js';
-import { AiError } from './openrouter.js';
+import { mcpRoute } from './mcp.js';
+import { AiError, reportAiError } from './openrouter.js';
 import { generateReport } from './report.js';
 import {
   appendVersion,
@@ -37,7 +43,7 @@ import {
   revokeShareLink,
   saveReport,
 } from './reports.js';
-import { requestSpan } from './tracing.js';
+import { markSaved, requestSpan } from './tracing.js';
 import { setUsageReport, usageOf, usageUser } from './usage.js';
 import { loadUser, type User } from './users.js';
 
@@ -75,8 +81,11 @@ export function createApp(clientDir: string) {
     else next('route');
   };
 
-  // One instance for new reports and refreshes, so both count toward the same hourly limit.
+  // One instance for new reports and refreshes, so both count toward the same hourly limit. Its
+  // store is named so MCP's createReport counts into it too, keyed by the user id.
+  const reportStore = new MemoryStore();
   const reportLimiter = rateLimit({
+    store: reportStore,
     windowMs: 60 * 60 * 1000,
     limit: REPORTS_PER_HOUR,
     standardHeaders: 'draft-8',
@@ -84,7 +93,7 @@ export function createApp(clientDir: string) {
     // Per signed-in user, so users behind one IP do not share a limit; per IP when anonymous.
     keyGenerator: (req, res) =>
       (res.locals.user as User | undefined)?.id ?? ipKeyGenerator(req.ip ?? ''),
-    message: { error: `Too many reports: the limit is ${REPORTS_PER_HOUR} per hour.` },
+    message: { error: HOURLY_LIMIT_REACHED },
     handler: (_req, res, _next, options) => {
       log('rate limited');
       res.status(options.statusCode).json(options.message);
@@ -134,6 +143,11 @@ export function createApp(clientDir: string) {
       }
       res.json(await usageOf(user.id));
     });
+
+    if (flags.mcp !== false) {
+      mountApiKeyRoutes();
+      app.all('/api/mcp', ...mcpRoute(flags, reportStore));
+    }
 
     // 401, not 404, without a session: there is no report id to hide.
     app.get('/api/reports', ...withUser, requireAccounts, async (_req, res) => {
@@ -219,6 +233,47 @@ export function createApp(clientDir: string) {
         const found = await reportToShare(req.params.id, res);
         if (!found || found.userId === null) return notFound(res);
         res.json(await revokeShareLink(found));
+      },
+    );
+  }
+
+  // Personal keys for the MCP endpoint, for signed-in users mcp is on for; anyone else gets the
+  // same 404 as an unknown path. The key itself is in the create response only.
+  function mountApiKeyRoutes() {
+    const requireMcp: RequestHandler = (_req, res, next) => {
+      if (isOn(flags.mcp, loginOf(res))) next();
+      else next('route');
+    };
+    const keyRoute = [
+      ...withUser,
+      requireAccounts,
+      requireMcp,
+      signedIn('Sign in to manage keys.'),
+    ];
+
+    app.get('/api/keys', ...keyRoute, async (_req, res) => {
+      res.json(await listApiKeys((res.locals.user as User).id));
+    });
+
+    app.post('/api/keys', ...keyRoute, express.json(), async (req, res) => {
+      const parsed = keyNameSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ error: z.prettifyError(parsed.error) });
+        return;
+      }
+      res.status(201).json(await createApiKey((res.locals.user as User).id, parsed.data.name));
+    });
+
+    app.delete(
+      '/api/keys/:id',
+      ...keyRoute,
+      async (req: Request<{ id: string }>, res: Response) => {
+        const user = res.locals.user as User;
+        if (!isUuid(req.params.id) || !(await revokeApiKey(req.params.id, user.id))) {
+          res.status(404).json({ error: 'Key not found.' });
+          return;
+        }
+        res.status(204).end();
       },
     );
   }
@@ -334,18 +389,9 @@ const unexpectedErrorHandler: ErrorRequestHandler = (
   res.status(500).json({ error: 'Something went wrong. Please try again later.' });
 };
 
-// Leads from a report id to its trace: Cloud Trace finds the request span by this attribute, and
-// Cloud Logging finds the line, which carries the trace id.
-function markSaved(id: string) {
-  trace.getActiveSpan()?.setAttribute('report.id', id);
-  log(`report saved: ${id}`);
-}
-
 const aiErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof AiError)) return next(error);
-  log(`${error.step} failed: ${error.message}`, 'ERROR');
-  if (error.modelOutput) log(`Rejected model output: ${error.modelOutput}`, 'ERROR');
-  res.status(502).json({ error: `The AI step failed: ${error.message}` });
+  res.status(502).json({ error: reportAiError(error) });
 };
 
 const npmErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
@@ -356,6 +402,16 @@ const npmErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
 
 // Report ids are uuids; anything else cannot exist, and Postgres would reject it as a uuid.
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
+
+const keyNameSchema = z.strictObject({ name: z.string().trim().min(1).max(50) });
+
+// 401 without a session: a list or a new key has no id to hide.
+function signedIn(error: string): RequestHandler {
+  return (_req, res, next) => {
+    if (res.locals.user) next();
+    else res.status(401).json({ error });
+  };
+}
 
 // Versions are numbered from 1, in a Postgres integer column: a larger number cannot exist.
 const versionSchema = z.coerce.number().int().positive().max(2_147_483_647);

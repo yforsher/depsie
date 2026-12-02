@@ -15,16 +15,17 @@ export const alice: Me = {
 
 // Answers the server calls the pages make: the flags, and the signed-in user (or null).
 // Calls ending with a path in answers get that answer; every other call, Better Auth's included,
-// gets an empty JSON answer. All are recorded.
+// gets an empty JSON answer. An answer gets the call's options, to tell methods apart. All are
+// recorded.
 export function stubServer(
   features: FeaturesResponse,
   me: Me | null,
-  answers: Record<string, () => Response> = {},
+  answers: Record<string, (init?: RequestInit) => Response> = {},
 ) {
-  const fetchMock = vi.fn(async (input: string | URL | Request) => {
+  const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
     const answer = Object.entries(answers).find(([path]) => url.endsWith(path));
-    if (answer) return answer[1]();
+    if (answer) return answer[1](init);
     if (url.endsWith('/api/features')) return Response.json(features);
     if (url.endsWith('/api/me')) return Response.json(me);
     return Response.json({});

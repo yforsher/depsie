@@ -1,3 +1,4 @@
+import semver from 'semver';
 import * as z from 'zod';
 
 export const frameworks = [
@@ -25,6 +26,109 @@ export const dependencySchema = z.object({
 });
 export type Dependency = z.infer<typeof dependencySchema>;
 
+// The package.json privacy filter (client/AGENTS.md), shared so the server applies the same rules to
+// input that does not pass through the browser (MCP).
+
+// Public scopes whose packages may be sent; the client's settings field can add more.
+export const allowedScopes = [
+  '@angular',
+  '@apollo',
+  '@astrojs',
+  '@aws-sdk',
+  '@azure',
+  '@babel',
+  '@biomejs',
+  '@chakra-ui',
+  '@changesets',
+  '@cloudflare',
+  '@commitlint',
+  '@dnd-kit',
+  '@emotion',
+  '@esbuild',
+  '@eslint',
+  '@expo',
+  '@fastify',
+  '@firebase',
+  '@floating-ui',
+  '@fontsource',
+  '@fortawesome',
+  '@google-cloud',
+  '@graphql-tools',
+  '@headlessui',
+  '@hookform',
+  '@mantine',
+  '@mui',
+  '@nestjs',
+  '@next',
+  '@nuxt',
+  '@nuxtjs',
+  '@nx',
+  '@octokit',
+  '@playwright',
+  '@prisma',
+  '@radix-ui',
+  '@react-native',
+  '@react-native-community',
+  '@reduxjs',
+  '@remix-run',
+  '@rollup',
+  '@sentry',
+  '@solid-primitives',
+  '@solidjs',
+  '@storybook',
+  '@stripe',
+  '@supabase',
+  '@sveltejs',
+  '@swc',
+  '@tailwindcss',
+  '@tanstack',
+  '@testing-library',
+  '@tiptap',
+  '@trpc',
+  '@types',
+  '@typescript-eslint',
+  '@vercel',
+  '@vitejs',
+  '@vitest',
+  '@vue',
+  '@vueuse',
+];
+
+export type SkipReason = 'scope-not-allowed' | 'non-registry';
+
+export interface SkippedDependency extends Dependency {
+  reason: SkipReason;
+}
+
+export interface FilterResult {
+  sent: Dependency[];
+  skipped: SkippedDependency[];
+}
+
+const distTag = /^[a-z][a-z0-9._-]*$/i;
+
+export function filterDependencies(deps: Dependency[], extraScopes: string[] = []): FilterResult {
+  const allowed = new Set([...allowedScopes, ...extraScopes]);
+  const result: FilterResult = { sent: [], skipped: [] };
+
+  for (const dep of deps) {
+    const scope = dep.name.startsWith('@') ? dep.name.split('/')[0]! : null;
+    if (scope && !allowed.has(scope)) {
+      result.skipped.push({ ...dep, reason: 'scope-not-allowed' });
+    } else if (!isRegistryRange(dep.range)) {
+      // git, file, link, workspace and URL specs can reveal internal hosts and paths.
+      result.skipped.push({ ...dep, reason: 'non-registry' });
+    } else {
+      result.sent.push(dep);
+    }
+  }
+  return result;
+}
+
+function isRegistryRange(range: string): boolean {
+  return semver.validRange(range) !== null || distTag.test(range);
+}
+
 export const reportRequestSchema = z.object({
   need: z.string().trim().min(1).max(500),
   framework: z.enum(frameworks),
@@ -32,9 +136,9 @@ export const reportRequestSchema = z.object({
 });
 export type ReportRequest = z.infer<typeof reportRequestSchema>;
 
-// Each flag is turned on by FEATURE_<NAME>=on on the server; accounts can also be a list of
+// Each flag is turned on by FEATURE_<NAME>=on on the server; accounts and mcp can also be a list of
 // GitHub logins (see server/src/features.ts).
-export const features = ['report-links', 'accounts'] as const;
+export const features = ['report-links', 'accounts', 'mcp'] as const;
 export type Feature = (typeof features)[number];
 
 /** GET /api/features */
@@ -43,6 +147,18 @@ export interface FeaturesResponse {
   enabled: Feature[];
   /** Sign-in works (accounts on, or a list of logins): /signin is shown even without a button. */
   signIn: boolean;
+}
+
+/** GET /api/keys: one of the user's API keys for the MCP endpoint, never the key itself. */
+export interface ApiKey {
+  id: string;
+  name: string;
+  createdAt: string;
+}
+
+/** POST /api/keys: the new key, the only time it is shown. */
+export interface CreatedApiKey extends ApiKey {
+  key: string;
 }
 
 /** GET /api/me: the signed-in user, from GitHub; null when nobody is signed in. */

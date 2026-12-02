@@ -6,16 +6,18 @@ export type Flags = Record<Feature, FlagValue>;
 
 // FEATURE_<NAME>=on turns a flag on; unset, empty or off leaves it off, so production stays off
 // unless a flag is set on purpose. Local development turns them on in .env. Any other value of
-// FEATURE_ACCOUNTS is a comma-separated list of logins, so sign-in can be tried on the live URL by
-// a few users first; any other value of other flags leaves them off.
+// FEATURE_ACCOUNTS or FEATURE_MCP is a comma-separated list of logins, so the feature can be tried
+// on the live URL by a few users first; any other value of other flags leaves them off.
 // createApp() registers a flagged route only when its flag is not off, so while it is off the
 // route does not exist and gets the same 404 as any unknown path, however it is mounted.
+const LOGIN_LISTS: readonly Feature[] = ['accounts', 'mcp'];
+
 export function readFlags(env: Record<string, string | undefined>): Flags {
   return Object.fromEntries(
     features.map((name) => {
       const value = env[`FEATURE_${name.toUpperCase().replaceAll('-', '_')}`] ?? '';
       if (value === 'on') return [name, true];
-      if (name !== 'accounts' || value === '' || value === 'off') return [name, false];
+      if (!LOGIN_LISTS.includes(name) || value === '' || value === 'off') return [name, false];
       return [name, value.split(',').map((login) => login.trim().toLowerCase())];
     }),
   ) as Flags;

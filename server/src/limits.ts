@@ -14,6 +14,9 @@ export const USER_DAILY_REPORTS = 10;
 export const ANONYMOUS_REPORTS_PER_IP_PER_DAY = 10;
 // Shared by all anonymous use (about $1), so a burst from many IPs still has a fixed daily cost.
 export const ANONYMOUS_DAILY_REPORTS = 400;
+export const HOURLY_LIMIT_REACHED = `Too many reports: the limit is ${REPORTS_PER_HOUR} per hour.`;
+// MCP tool calls that make no AI call, per user, so the endpoint is not a free npm and OSV proxy.
+export const MCP_TOOL_CALLS_PER_HOUR = 60;
 
 // The answer while the database cannot be reached: no report can be checked against the caps.
 export const UNAVAILABLE = 'Reports are unavailable right now.';
@@ -35,22 +38,29 @@ async function reportsToday(userId: string | null) {
   return row!.reports;
 }
 
+export const DAILY_CAP_REACHED =
+  'The daily limit for reports was reached; it resets at midnight UTC.';
+
+// The one daily cap rule, for the form, refresh and MCP. Throws when the database cannot be read.
+export async function dailyCapReached(userId: string | null) {
+  const reports = await reportsToday(userId);
+  return reports >= (userId ? USER_DAILY_REPORTS : ANONYMOUS_DAILY_REPORTS);
+}
+
 // Runs before any AI call. Without the database the count cannot be checked, so no report runs.
 export const checkDailyCap: RequestHandler = async (_req, res, next) => {
   const userId = (res.locals.user as User | undefined)?.id ?? null;
-  let reports: number;
+  let reached: boolean;
   try {
-    reports = await reportsToday(userId);
+    reached = await dailyCapReached(userId);
   } catch (error) {
     log(`daily cap check failed: ${(error as Error).message}`, 'ERROR');
     res.status(503).json({ error: UNAVAILABLE });
     return;
   }
-  if (reports >= (userId ? USER_DAILY_REPORTS : ANONYMOUS_DAILY_REPORTS)) {
+  if (reached) {
     log('daily report cap reached');
-    res
-      .status(429)
-      .json({ error: 'The daily limit for reports was reached; it resets at midnight UTC.' });
+    res.status(429).json({ error: DAILY_CAP_REACHED });
     return;
   }
   next();

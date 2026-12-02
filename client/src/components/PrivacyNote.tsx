@@ -82,6 +82,7 @@ export function PrivacyNote() {
 function StorageLine() {
   const reportLinks = useFeature('report-links');
   const signIn = useSignIn();
+  const mcp = useFeature('mcp');
   return (
     <>
       <li>
@@ -106,6 +107,8 @@ function StorageLine() {
           sign-in is under way); the GitHub access token and your IP address are not kept. Deleting
           your account deletes all of it, your reports included. Without an account there are no
           cookies.
+          {mcp &&
+            " API keys you create for MCP are stored only as a hash, can be revoked at any time and are deleted with your account. The names of packages your AI agent looks up through MCP appear in the server's traces of those lookups."}
         </li>
       ) : (
         <li>There are no accounts and no cookies.</li>

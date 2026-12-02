@@ -187,6 +187,22 @@ export const reportVersions = pgTable(
   ],
 );
 
+// Personal API keys for the MCP endpoint (src/apiKeys.ts). Only the SHA-256 hash of a key is kept;
+// revoking deletes the row, and deleting the user deletes their keys.
+export const apiKeys = pgTable(
+  'api_keys',
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    user_id: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    hash: text().notNull().unique(),
+    created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('api_keys_user_id_idx').on(table.user_id)],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),

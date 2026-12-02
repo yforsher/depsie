@@ -28,6 +28,16 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   and tokens (prompt plus completion), plus today's reports and the daily cap in reports
   (`USER_DAILY_REPORTS`), and no cost: the user does not pay for it; `usageOf()` in
   `src/usage.ts`. 401 without a session.
+- `GET`/`POST /api/keys` and `DELETE /api/keys/:id` (while `mcp` is not off, for signed-in users
+  `accounts` and `mcp` are on for; anyone else gets 404): the user's API keys for the MCP endpoint.
+  The list holds id, name and creation time; `POST` takes `{ name }` (1 to 50 characters, else 400)
+  and answers 201 with the key, the only time it is shown; `DELETE` revokes (204), 404 for another
+  user's or a non-uuid id. 401 without a session.
+- `/api/mcp` (while `mcp` is not off): the remote MCP endpoint (Streamable HTTP, stateless), for
+  `Authorization: Bearer <API key>`. 401 without a valid key; then the same 404 as an unknown path
+  unless `mcp` and `accounts` are on for the key's user. Tools: `searchPackages`,
+  `getPackageData`, `checkVulnerabilities`, `listReports`, `getReport` and `createReport`; never
+  `saveReportVersion`. Setup guide for users: `docs/mcp.md`.
 - `GET /api/reports/:id?version=N` (same flag): the owner's report as `OwnedReport`, version N or
   the latest without `version`, with `version` (the one shown) and `versions` (number, source,
   time, oldest first). Missing, expired, another user's, anonymous or non-uuid ids, and a version
@@ -134,8 +144,8 @@ failing the request.
 - `src/features.ts`: feature flags. The names are `features` in `shared/`; `FEATURE_<NAME>=on`
   (dashes as underscores) turns one on, and unset, empty or `off` leaves it off, so production is off
   unless set and `.env.example` turns them on for local development. Any other value of
-  `FEATURE_ACCOUNTS` is a comma-separated list of GitHub logins (any case): on only for those
-  signed-in users. To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
+  `FEATURE_ACCOUNTS` or `FEATURE_MCP` is a comma-separated list of GitHub logins (any case): on only
+  for those signed-in users (for `mcp`, also for the user of their API key). To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
   Run and open `/signin` (no button is shown). `readFlags()` reads them once at startup;
   `enabledFor(flags, login)` answers for one caller. Put a route behind a flag by registering it
   in `createApp()` only when the flag is not off: while it is off the route does not exist and
@@ -183,7 +193,8 @@ failing the request.
   `chatJson()`, named `openrouter.ai`, with `ai.step`, `ai.model`, `ai.provider`,
   `ai.prompt_tokens`, `ai.completion_tokens` and `ai.cost`, set as soon as OpenRouter reports the
   usage, so a rejected answer keeps them on its error span. Once a report is saved or refreshed,
-  `app.ts` sets `report.id` on the request span and logs `report saved: <id>`, so a report id
+  `markSaved()` (here, called by `app.ts` and `mcp.ts`) sets `report.id` on the request span and
+  logs `report saved: <id>`, so a report id
   leads to its trace. Spans hold candidate package names (public) but never the need, the user's
   dependency names or a user id. `src/testSpans.ts` (tests only) keeps finished spans in memory.
 - `src/analytics.ts`: records a `visit` when the app shell is served and a `report` row when a
@@ -261,14 +272,17 @@ failing the request.
   and 400 shared by all anonymous use) and `checkDailyCap`, which counts today's (UTC) `ai_usage`
   rows with source `query_expansion` (one per report or refresh, written even when the report then
   fails) for the user, or for all anonymous use, before any AI call: 429 at or above the cap, 503
-  when the database cannot be reached, so no report runs unchecked.
+  when the database cannot be reached, so no report runs unchecked. The rule itself is
+  `dailyCapReached(userId)`, which MCP's `createReport` calls too; the limit messages and
+  `MCP_TOOL_CALLS_PER_HOUR` live here as well.
   `loadUser` also answers 503 when the session cannot be read.
 - `src/usage.ts`: `recordAiUsage()`, called by `chatJson()` as soon as OpenRouter reports the
   usage (so a rejected answer still counts), writes one `ai_usage` row per AI call (source is the
   step name, model, tokens, cost, and the UTC day only, not the time, so a user's calls cannot be
   matched by time to the anonymous `events` rows); not awaited and only logged on failure. The
   user, and the report id once `setUsageReport()` sets it before the pipeline, come from its own
-  AsyncLocalStorage (`usageUser`), separate from analytics, so `events` never sees a user.
+  AsyncLocalStorage (`usageUser`, or `withUsageUser(userId, fn)` for an MCP call, whose user comes
+  from its key), separate from analytics, so `events` never sees a user.
 - `src/reports.ts`: `saveReport()` inserts the report and version 1 (two inserts, no
   transaction: a report without a version reads as missing and expires as usual);
   `findOwnedReport()` reads the latest or a given version for the session's user, with the
@@ -283,7 +297,7 @@ failing the request.
   `reportToShare()` in `app.ts`. Reads go through one
   query that joins the latest version and filters `expires_at > now()`.
 - `src/tools.ts`: the tools agents and MCP call (agents plan, Part 2): `searchPackages`,
-  `getPackageData`, `checkVulnerabilities`, `getReport` and `saveReportVersion`, each a name, a
+  `getPackageData`, `checkVulnerabilities`, `listReports`, `getReport` and `saveReportVersion`, each a name, a
   description, a strict Zod input and a typed result, over the same functions the pipeline uses
   (`searchPackages()`, `resolveLatest()` and `resolveVersion()` in `candidates.ts`,
   `fetchPackageData()` and `fetchVulnerabilityGroup()` in `packageData.ts`,
@@ -292,13 +306,37 @@ failing the request.
   and a version, `latest` when none is given, is checked with the registry: a version npm does not
   have, or a range, is `not_found`, never an empty vulnerability list. `ToolContext`
   (`userId`, `reportId`, `versionSource`) is set by the server, never by the input: `getReport`
-  checks the id it is given against `userId`, and `saveReportVersion` writes only to `reportId`.
+  checks the id it is given against `userId`, `listReports` (no input) returns only `userId`'s unexpired reports, and `saveReportVersion` writes only to `reportId`.
   `saveReportVersion` takes package names, never report text: it checks ownership, resolves every
   name before any AI call, fetches fresh data, runs the comparison with the report's saved need
   and framework, and appends the version with `versionSource`. `ToolError` has `kind` `input` or
   `not_found` (a missing and a not-owned report read the same); other failures (`NpmError`,
   `AiError`) are thrown unchanged. The module has no limits, flags or routes: each caller adds its
   own. `createReport` is not a tool here; Part 3 adds it in the MCP layer (decided 2026-12-01).
+- `src/apiKeys.ts`: `createApiKey()` (`depsie_` and 32 random bytes in base64url, stored only as
+  its SHA-256 hex hash in `api_keys`), `listApiKeys()`, `revokeApiKey()` (deletes the row, so a
+  revoked key reads as never issued) and `userForKey()` (the user id and login of a key, by hash).
+  Keys reference `user.id` with `ON DELETE CASCADE`.
+- `src/mcp.ts`: `mcpRoute(flags, reportStore)`, the handlers of `/api/mcp`. The SDK's
+  `requireBearerAuth` checks the key with `userForKey()` (keys do not expire, but the SDK refuses
+  a token without an expiry, so each check gets one an hour away); a fresh `McpServer` per request
+  registers the exposed tools (`EXPOSED`, written out so a new writing tool is never exposed by
+  accident), each through `runTool()` with the key's user as context. `createReport` (not a tool of
+  `tools.ts`) filters the dependencies with `filterDependencies()` from `shared/`, counts into the
+  form's hourly store (`reportStore`, keyed by user id), checks `dailyCapReached()`, then runs
+  `generateReport()` under `withUsageUser()` and `setUsageReport()`, saves the report (source
+  `pipeline`) and returns `{ id, url, notSent, report }`; it writes no `events` row. The other
+  tools share a per-user limit of `MCP_TOOL_CALLS_PER_HOUR` (60) in memory. Results are JSON text;
+  `ToolError`, `AiError`, `NpmError` and limit messages are returned as tool errors (AI and npm
+  failures logged with their reason, through `reportAiError()` as the form does), any other
+  failure as a generic message with only its name logged. Each call is one `mcp.tool` span
+  (`mcp.tool`, `mcp.outcome`) and one log line (`mcp tool <name>: ok|error`), never the input or
+  the key; the fetch spans under it hold the public package name in their URL, as every report's
+  do. To check the endpoint with a second client besides Claude Code, run the MCP Inspector's CLI
+  (`npx -y @modelcontextprotocol/inspector --cli <url>/api/mcp`) against a running server with
+  `--transport http`, `--header "Authorization: Bearer <key>"` and `--method tools/list`, or
+  `--method tools/call --tool-name <tool> --tool-args-json '<json>'`. Checked on 2026-12-02:
+  connect, the six tools and one call of each passed, and a wrong key is refused.
 - `src/retention.ts`: the retention periods in days (anonymous 10, anonymous with a link 30, both
   from creation; signed-in 100 from the latest version) and `expiresAt()`, which every write that
   changes the owner, the link or the versions uses to set `expires_at`.
