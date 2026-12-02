@@ -143,28 +143,51 @@ an empty vulnerability list. No route, flag or model calls the tools yet.
 
 ## Part 3: MCP server
 
-- [ ] Remote MCP endpoint (Streamable HTTP) on the same server, using the official MCP SDK,
-      exposing `searchPackages`, `getPackageData`, `checkVulnerabilities`, `getReport` (the
-      user's own reports) and `createReport`; not `saveReportVersion`, so an outside model never
-      writes a version
-- [ ] Personal API keys created by the signed-in user (`api_keys`: hashed, shown once, revocable),
+- [x] Remote MCP endpoint (Streamable HTTP) on the same server, using the official MCP SDK,
+      exposing `searchPackages`, `getPackageData`, `checkVulnerabilities`, `listReports` and
+      `getReport` (the user's own reports) and `createReport`; not `saveReportVersion`, so an
+      outside model never writes a version
+- [x] Personal API keys created by the signed-in user (`api_keys`: hashed, shown once, revocable),
       sent as `Authorization: Bearer`; every call runs under that user's limits, appears in their
       usage page, and reports it creates are saved to their history
-- [ ] Limits: `createReport` counts as one report; the other tools make no AI call, so they have a
+- [x] Limits: `createReport` counts as one report; the other tools make no AI call, so they have a
       per-user request limit per hour, so the endpoint is not a free npm and OSV proxy
-- [ ] Input from MCP does not pass through the browser, so the server applies the same dependency
+- [x] Input from MCP does not pass through the browser, so the server applies the same dependency
       filtering rules as the client (one shared module in `shared/`)
-- [ ] Setup guide: connect Claude Code in a repo and ask "find a date library that fits this
+- [x] Setup guide: connect Claude Code in a repo and ask "find a date library that fits this
       project"; Claude Code reads package.json locally and sends only what the tools take. The
       guide notes that tool results contain package descriptions written by third parties
-- [ ] Manual check in Claude Code before the flag is turned on, recording which tools it called:
+- [x] Manual check in Claude Code before the flag is turned on, recording which tools it called:
       "find a date library that fits this project", "show my last report" and "does dayjs have
       known vulnerabilities?"
-- [ ] Behind the `mcp` flag
+- [x] Behind the `mcp` flag
 
 Tests: calls without a key or with a revoked key fail; a tool through MCP returns the same result
 as the direct call; unfiltered dependencies sent through MCP are filtered on the server; the
 request limit and the daily cap hold through MCP.
+
+Flag: `mcp` on for the user's login only (`FEATURE_MCP=yforsher`) on 2026-12-02, revision
+`depsie-00070-cow` after the "Smoke live" run passed, for the manual check on the live endpoint.
+Turning it on for everyone is the user's decision after that check.
+
+Manual check on the live endpoint, 2026-12-02, in Claude Code: "find a date library that fits this
+project" called `createReport`, "show my last report" called `listReports`, and "does dayjs have
+known vulnerabilities?" called `checkVulnerabilities`.
+
+Decisions:
+
+- 2026-12-01: `listReports` is added to the tool layer and exposed, so an agent can find a report
+  to read. MCP tool calls that make no AI call are not stored or shown on the usage page.
+- 2026-12-02: the app offers MCP while `mcp` is on: a visitor is invited to sign in, a signed-in
+  user without a key to set it up, and a user with a key sees example requests; the API keys panel
+  gives the ready Claude Code command (`--scope user`) and the URL and header for Codex, Cursor and
+  other agents. Having a key counts as using MCP; when a key was last used is not tracked
+  (deferred).
+- 2026-12-02: the traces of outside lookups may hold the public package name an MCP agent looks
+  up, as they do for every report's candidates; stated in the privacy note.
+
+Done 2026-12-02 (OpenSpec change `2026-12-02-mcp-server`, archived). The success criteria are met:
+the report `createReport` made in the live check is in the user's history.
 
 Success criteria: Claude Code connected to the live endpoint creates a report that appears in the
 user's history.
