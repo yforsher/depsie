@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 import { authClient } from '../account';
+import { useFeature } from '../features';
 import { GitHubMark } from './GitHubMark';
 import { PrivacyNote } from './PrivacyNote';
 
@@ -8,6 +9,8 @@ import { PrivacyNote } from './PrivacyNote';
 export function SignInPage({ failed }: { failed: boolean }) {
   const [redirecting, setRedirecting] = useState(false);
   const [startFailed, setStartFailed] = useState(false);
+  // The list of what an account gives names MCP, so it waits for the flag.
+  const mcp = useFeature('mcp');
 
   async function signIn() {
     // One click starts one sign-in; the page then leaves for GitHub.
@@ -34,6 +37,19 @@ export function SignInPage({ failed }: { failed: boolean }) {
     <main className="narrow">
       <section className="panel stack">
         <h1>Sign in to Depsie</h1>
+        {mcp && (
+          <>
+            <p>With an account you can:</p>
+            <ul aria-label="With an account">
+              <li>Keep your reports, private to you</li>
+              <li>Refresh a report with the latest data</li>
+              <li>Share a report with a link you can revoke</li>
+              <li>
+                Use the Depsie MCP server in your favorite AI agent (Claude Code, Codex, Cursor)
+              </li>
+            </ul>
+          </>
+        )}
         <p>
           Depsie reads your GitHub name, avatar and email address, to show who is signed in and to
           keep your reports private to you.

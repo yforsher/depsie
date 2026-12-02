@@ -3,7 +3,7 @@ import * as z from 'zod';
 import { MAX_CANDIDATES, resolveLatest, resolveVersion, searchPackages } from './candidates.js';
 import { fetchPackageData, fetchVulnerabilityGroup } from './packageData.js';
 import { compareCandidates, REPORT_TIMEOUT_MS } from './report.js';
-import { appendVersion, findOwnedInputs, findOwnedReport } from './reports.js';
+import { appendVersion, findOwnedInputs, findOwnedReport, listReports } from './reports.js';
 
 // Set by the server for each call (the session's or API key's user, the report a chat is about);
 // never taken from a tool's input, so the model cannot choose whose data a tool reads or writes.
@@ -87,6 +87,13 @@ export const tools = {
       'Known vulnerabilities from OSV for one npm package version (latest when no version is given), with the fetch date.',
     input: packageInput,
     run: async ({ name, version }) => fetchVulnerabilityGroup(name, await versionOf(name, version)),
+  }),
+  listReports: tool({
+    name: 'listReports',
+    description:
+      'List your saved reports, most recently updated first: id, need, framework, latest version time, version count and whether it is shared.',
+    input: z.strictObject({}),
+    run: (_input, { userId }) => listReports(userId),
   }),
   getReport: tool({
     name: 'getReport',

@@ -1,4 +1,6 @@
 import type {
+  ApiKey,
+  CreatedApiKey,
   FeaturesResponse,
   Me,
   OwnedReport,
@@ -111,4 +113,28 @@ export async function fetchOwnedReport(id: string, version?: number): Promise<Ow
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The report could not be loaded (status ${res.status}).`);
   return res.json() as Promise<OwnedReport>;
+}
+
+// The signed-in user's API keys for the MCP endpoint, never the keys themselves.
+export async function fetchApiKeys(): Promise<ApiKey[]> {
+  const res = await fetch('/api/keys');
+  if (!res.ok) throw new Error(`Your API keys could not be loaded (status ${res.status}).`);
+  return res.json() as Promise<ApiKey[]>;
+}
+
+// The new key is in this answer only.
+export async function createApiKey(name: string): Promise<CreatedApiKey> {
+  const res = await fetch('/api/keys', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name }),
+  });
+  if (!res.ok)
+    throw new Error('The key could not be created. Give it a name of 1 to 50 characters.');
+  return res.json() as Promise<CreatedApiKey>;
+}
+
+export async function revokeApiKey(id: string): Promise<void> {
+  const res = await fetch(`/api/keys/${id}`, { method: 'DELETE' });
+  if (!res.ok) throw new Error('The key could not be revoked. It may already be gone.');
 }

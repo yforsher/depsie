@@ -13,6 +13,7 @@ import { App } from './App.tsx';
 import { useMe } from './account.ts';
 import { AccountMenu } from './components/AccountMenu.tsx';
 import { AccountPage } from './components/AccountPage.tsx';
+import { McpInvite } from './components/McpInvite.tsx';
 import { ReportsPage } from './components/ReportsPage.tsx';
 import { SavedReportPage } from './components/SavedReportPage.tsx';
 import { SharedReportPage } from './components/SharedReportPage.tsx';
@@ -38,7 +39,11 @@ const rootRoute = createRootRoute({
   notFoundComponent: () => <Navigate to="/" replace />,
 });
 
-const indexRoute = createRoute({ getParentRoute: () => rootRoute, path: '/', component: App });
+const indexRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/',
+  component: () => <App invite={(place) => <McpInvite place={place} />} />,
+});
 
 // The sign-in page by URL while sign-in exists; otherwise home, as if the page did not exist.
 const signInRoute = createRoute({

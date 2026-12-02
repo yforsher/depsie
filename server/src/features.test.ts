@@ -8,6 +8,7 @@ describe('readFlags', () => {
     expect(readFlags({ FEATURE_ACCOUNTS: 'on' })).toEqual({
       accounts: true,
       'report-links': false,
+      mcp: false,
     });
   });
 
@@ -16,7 +17,11 @@ describe('readFlags', () => {
   });
 
   it('leaves a flag off when its variable is unset or empty', () => {
-    expect(readFlags({ FEATURE_ACCOUNTS: '' })).toEqual({ accounts: false, 'report-links': false });
+    expect(readFlags({ FEATURE_ACCOUNTS: '' })).toEqual({
+      accounts: false,
+      'report-links': false,
+      mcp: false,
+    });
   });
 
   // Not a list with the GitHub user "off": that would turn sign-in on for that account.
@@ -32,6 +37,17 @@ describe('readFlags', () => {
   it('reads any other accounts value as a list of logins, lower case', () => {
     expect(readFlags({ FEATURE_ACCOUNTS: 'alice, Bob' }).accounts).toEqual(['alice', 'bob']);
     expect(readFlags({ FEATURE_ACCOUNTS: 'true' }).accounts).toEqual(['true']);
+  });
+
+  it('reads mcp as a list of logins too, so it can be tried on the live URL first', () => {
+    const flags = readFlags({ FEATURE_MCP: 'alice' });
+    expect(flags.mcp).toEqual(['alice']);
+    expect(enabledFor(flags, 'alice')).toEqual(['mcp']);
+    expect(enabledFor(flags, 'bob')).toEqual([]);
+  });
+
+  it('still leaves report-links off for a list of logins', () => {
+    expect(readFlags({ FEATURE_REPORT_LINKS: 'alice' })['report-links']).toBe(false);
   });
 });
 

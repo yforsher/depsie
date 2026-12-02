@@ -123,6 +123,35 @@ describe('privacy note', () => {
     expect(await openNote()).not.toHaveTextContent('Signing in with GitHub');
   });
 
+  it('says how API keys are kept only while mcp is on', async () => {
+    stubServer({ enabled: ['accounts', 'mcp'], signIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () =>
+      expect(await openNote()).toHaveTextContent(
+        'API keys you create for MCP are stored only as a hash, can be revoked at any time and are deleted with your account.',
+      ),
+    );
+  });
+
+  it('says that package names looked up through MCP appear in the traces while mcp is on', async () => {
+    stubServer({ enabled: ['accounts', 'mcp'], signIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () =>
+      expect(await openNote()).toHaveTextContent(
+        "The names of packages your AI agent looks up through MCP appear in the server's traces of those lookups.",
+      ),
+    );
+  });
+
+  it('does not mention API keys while mcp is off', async () => {
+    stubServer({ enabled: ['accounts'], signIn: true }, null);
+    renderAt('/');
+
+    expect(await openNote()).not.toHaveTextContent('API keys');
+  });
+
   it('says no report is stored while both flags are off', async () => {
     stubServer({ enabled: [], signIn: false }, null);
     renderAt('/');

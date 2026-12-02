@@ -127,3 +127,10 @@ export const requestSpan: RequestHandler = (req, res, next) => {
     next();
   });
 };
+
+// Leads from a report id to its trace: Cloud Trace finds the request span by this attribute, and
+// Cloud Logging finds the line, which carries the trace id.
+export function markSaved(id: string) {
+  trace.getActiveSpan()?.setAttribute('report.id', id);
+  log(`report saved: ${id}`);
+}

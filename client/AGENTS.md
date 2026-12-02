@@ -11,7 +11,7 @@ the structured report in the browser, with no AI call and no server request.
 
 - package.json is optional and can be pasted or uploaded. It is parsed and filtered in the browser
   with no network calls; the raw file is never sent.
-- Scoped packages are sent only if their scope is in `allowlist.json`, which a settings field can
+- Scoped packages are sent only if their scope is in `allowedScopes` (`shared/`), which a settings field can
   extend.
 - Entries whose declared range is not a semver range or dist-tag (for example `git+ssh:`, `git:`,
   `github:`, `file:`, `link:`, `workspace:`, or a URL) are never sent, because they can reveal
@@ -28,7 +28,8 @@ the structured report in the browser, with no AI call and no server request.
 reports), `GET /api/usage` (the user's reports and tokens per day and today's reports against the daily cap), `GET /api/reports/:id?version=N` (the owner's report, latest or version N),
 `DELETE /api/reports/:id`, `POST /api/reports/:id/refresh` (a new version, with the same errors
 as a new report), `GET`/`DELETE /api/s/:shareId` (a shared report, delete by link),
-and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
+`GET`/`POST /api/keys` and `DELETE /api/keys/:id` (the user's API keys for MCP; a new key is in
+the `POST` answer only), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
 `/signin` is shown even while no sign-in button is).
 Show a clear message for each error: 400 (invalid input), 429 (hourly or daily limit), 502 (AI
 failure), 503 (reports unavailable while the database is down).
@@ -99,24 +100,44 @@ label or icon, never color alone.
   how to revoke it in GitHub, the privacy note, a way back, in one panel; the GitHub button
   (`GitHubMark.tsx` is GitHub's mark) starts Better Auth's GitHub sign-in, returns to `/` also when
   sign-in is refused, and is disabled after one click so a second click starts no second sign-in.
+  While `mcp` is on, it lists what an account gives, Depsie in Claude Code included.
 - `src/components/AccountPage.tsx`: the profile (avatar, name, login, email) in one panel and
   Delete account in another, outlined in the danger color until confirmed, then filled;
-  when Better Auth asks for a recent sign-in (`SESSION_EXPIRED`) it says to sign in again.
+  when Better Auth asks for a recent sign-in (`SESSION_EXPIRED`) it says to sign in again. While
+  `mcp` is on for the user, `ApiKeysPanel` sits between them.
+- `src/components/ApiKeysPanel.tsx`: the user's API keys for MCP (name, date, Revoke, confirmed
+  first), a form to create one by name, the new key once with a copy button and a note that it
+  will not be shown again, and a link to the setup guide (`docs/mcp.md` on GitHub). With no key it
+  gives three numbered setup steps; after a key is created, the ready `claude mcp add` command
+  with that key and a Copy command button; with a key, the command for another computer (with
+  `<your key>`) and example requests.
+- `src/mcp.ts`: `useMcpStage()` (null while `mcp` is off or loading, else `visitor`, `setup`: signed
+  in with no key, or `using`: with a key; it shares the panel's `['api-keys']` query, so a new or
+  revoked key updates every place), `mcpCommand(key)` built from this site's origin, and
+  `MCP_EXAMPLES`. Having a key counts as using MCP; when a key was last used is not tracked.
+- `src/components/McpInvite.tsx`: the MCP line for the stage and place (`empty` result column,
+  under a `report`, the `reports` page): sign in, set up, or (empty column only) example requests;
+  nothing while `mcp` is off. The router passes it to `App` as `invite`, so `App` tests of the
+  form alone need no flags.
 - `src/testRouter.tsx`: test helper that renders the router at a path with the server calls
-  stubbed (`stubServer`), for page tests.
+  stubbed (`stubServer`, whose answers get the call's options to tell methods apart), for page
+  tests.
 - `src/App.tsx`: runs the report request as a mutation. Two columns from 960px: the form on the
-  left, the result column on the right with an empty, loading, error or report state.
+  left, the result column on the right with an empty, loading, error or report state; `invite`
+  adds a line to the empty state and under a report.
 - `src/api.ts`: the only module that talks to the server. `fetchReport()` (`POST /api/report`,
   returns `ReportResponse`)
   turns 400, 429, 502, 503 and any other failure status into a clear error message;
   `fetchFeatures()` reads `GET /api/features`; `changeShareLink()`, `fetchOwnedReport()` and
   `fetchSharedReport()` (null on 404), `deleteSharedReport()`; `fetchReports()`, `deleteReport()` and
-  `refreshReport()` (its errors read as `fetchReport()`'s); `fetchUsage()`.
+  `refreshReport()` (its errors read as `fetchReport()`'s); `fetchUsage()`; `fetchApiKeys()`,
+  `createApiKey()` and `revokeApiKey()`.
 - `src/components/ShareControls.tsx`: under a saved report (the result on `/`, with `openLink`, and
   `/reports/$id`): Create share link, then the link with a copy button and the deletion date; for
   a signed-in owner (`saved.owned`) also Revoke link, and on `/` a link to the saved report.
 - `src/components/ReportsPage.tsx`: the user's reports, most recently updated first: need (a link
   to the report), framework, date, version count and Shared, with Delete; an empty list says so.
+  `McpInvite` sits under the title.
 - `src/components/UsagePage.tsx`: "Today: N of 10 reports", then one table row per UTC day of the
   last 30 days with usage, newest first: date, reports and tokens; with no usage it says so. No
   dollar amount anywhere: the user does not pay for the AI calls.
@@ -140,8 +161,9 @@ label or icon, never color alone.
   every flagged piece of UI behind them and it stays hidden until the flag is on.
 - `src/mockReport.ts`: a fixed report used by the tests.
 - `vite.config.ts`: in dev, `/api` is proxied to the Express server on port 3000.
-- `src/packageJson.ts`: parsing and privacy filtering (scope allowlist, non-registry ranges).
-  `src/allowlist.json` holds the allowed scopes.
+- `src/packageJson.ts`: parsing (dependencies and devDependencies, extra scopes). The privacy
+  filter (`filterDependencies()` and `allowedScopes`: scope allowlist, non-registry ranges) is in
+  `shared/`, so the server applies the same rules to MCP input.
 - `src/components/RequestForm.tsx`: need, framework, optional package.json, extra scopes,
   validation (need at most 500 characters, at most 200 dependencies).
   Enter in the need or framework field submits once both are filled; Shift+Enter adds a line.
@@ -150,7 +172,8 @@ label or icon, never color alone.
 - `src/components/PrivacyNote.tsx`: a "How your data is handled" link under the preview that opens
   the privacy details in a native `<dialog>`. Keep the text in line with the privacy constraints
   in the root `AGENTS.md` whenever they change. The account sentence shows only while sign-in
-  exists, and reads the flags only while the note is open. jsdom lacks the dialog methods, so
+  exists, with how API keys are kept only while `mcp` is on, and reads the flags only while the
+  note is open. jsdom lacks the dialog methods, so
   `src/test-setup.ts` stubs `showModal()` and `close()`.
 - `src/components/ReportView.tsx`: the summary of why the top pick was chosen ("Why <name>")
   above the ranking, since it compares the top two; one card per ranked candidate (the top pick

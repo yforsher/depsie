@@ -29,6 +29,14 @@ export class AiError extends Error {
   }
 }
 
+// The one way an AI failure is logged and shown, for the form and MCP: the step and why, and the
+// rejected model output, which is needed to find the cause.
+export function reportAiError(error: AiError) {
+  log(`${error.step} failed: ${error.message}`, 'ERROR');
+  if (error.modelOutput) log(`Rejected model output: ${error.modelOutput}`, 'ERROR');
+  return `The AI step failed: ${error.message}`;
+}
+
 // The report deadline can fire while waiting for the headers or, since OpenRouter sends whitespace while
 // the model works, while reading the body.
 function timedOut(name: string) {
