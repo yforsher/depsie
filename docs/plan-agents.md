@@ -419,3 +419,18 @@ Not planned; recorded so the design does not block it.
   so the installation is linked to the user; webhook signature check, duplicate deliveries
   ignored, work done in the background; posts a check run with a share link to the report
 - Watch notifications by Slack
+- Claude Code plugin: the MCP server config and a skill, so the user's own top-tier model (seeing
+  their whole project, not only package.json) makes better reports. Two ways, not decided:
+  - The user's model chooses the packages and `createReport` takes them, so Depsie's comparison
+    call still writes a grounded, saved report. Open: an outside model choosing packages is close
+    to what MCP withholds today, and injection in its choice cannot be measured by our evals.
+  - The user's model writes the whole comparison: the report stays on the user's machine, is never
+    saved to Depsie (an agent never writes report text) and passes no grounding check.
+
+  Measured on 2026-12-01 (`docs/evals.md`, Opus 5.5 through Claude Code): Opus met 93% of
+  expectations against luna's 86%, kept rank 1 steadier and rejected the invented package more
+  consistently, with both passing every injection case; but one run each is within the noise, Opus
+  failed 5 of 57 runs on citing `version`, and through the API it costs about 55 times more.
+  Decided on 2026-12-02: keep `gpt-6-luna` and leave this plugin for later. If report quality
+  becomes the priority, fix the `version` citation and run Opus twice against luna on the same day;
+  a clear win would make switching Depsie's own model the simpler gain, keeping every guarantee

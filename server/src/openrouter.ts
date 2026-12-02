@@ -48,11 +48,32 @@ function timedOut(name: string) {
   };
 }
 
-interface Usage {
+export interface Usage {
   prompt_tokens: number;
   completion_tokens: number;
   cost: number;
 }
+
+export interface ModelAnswer {
+  provider: string;
+  finishReason: string;
+  content: string;
+  usage: Usage;
+}
+
+// Another way to reach a model, set only by the eval suite to compare models outside OpenRouter
+// (docs/evals.md). Its answers get the same checks. Production never sets it.
+export interface ModelClient {
+  model: string;
+  call(system: string, user: string, jsonSchema: object, signal: AbortSignal): Promise<ModelAnswer>;
+}
+let client: ModelClient | undefined;
+
+export function setModelClient(next: ModelClient | undefined) {
+  client = next;
+}
+
+export const modelName = () => client?.model ?? MODEL;
 
 const CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
@@ -65,7 +86,7 @@ export function chatJson<T extends z.ZodType>(
   user: string,
   signal: AbortSignal,
 ): Promise<z.infer<T>> {
-  const attributes = { ...callAttributes(CHAT_URL), 'ai.step': name, 'ai.model': MODEL };
+  const attributes = { ...callAttributes(CHAT_URL), 'ai.step': name, 'ai.model': modelName() };
   return withSpan(new URL(CHAT_URL).host, attributes, (span) =>
     callModel(span, name, schema, system, user, signal),
   );
@@ -80,6 +101,51 @@ async function callModel<T extends z.ZodType>(
   signal: AbortSignal,
 ): Promise<z.infer<T>> {
   const start = performance.now();
+  const jsonSchema = z.toJSONSchema(schema);
+  const answer = client
+    ? await client.call(system, user, jsonSchema, signal)
+    : await callOpenRouter(span, name, jsonSchema, system, user, signal);
+  const { prompt_tokens, completion_tokens, cost } = answer.usage;
+  span.setAttributes({
+    'ai.provider': answer.provider,
+    'ai.prompt_tokens': prompt_tokens,
+    'ai.completion_tokens': completion_tokens,
+    'ai.cost': cost,
+  });
+  recordAiUsage(name, modelName(), prompt_tokens, completion_tokens, cost);
+  log(
+    `${name} done in ${secondsSince(start)} by ${answer.provider}: ${prompt_tokens} prompt + ${completion_tokens} completion tokens, $${cost.toFixed(5)}`,
+  );
+
+  const { content } = answer;
+  if (answer.finishReason === 'length') {
+    throw new AiError(name, `Model output stopped at the ${MAX_TOKENS} token limit`, content);
+  }
+  let json: unknown;
+  try {
+    json = JSON.parse(content);
+  } catch {
+    throw new AiError(name, `Model output is not valid JSON: ${content.slice(0, 200)}`, content);
+  }
+  const result = schema.safeParse(json);
+  if (!result.success) {
+    throw new AiError(
+      name,
+      `Model output does not match the schema: ${z.prettifyError(result.error)}`,
+      content,
+    );
+  }
+  return result.data;
+}
+
+async function callOpenRouter(
+  span: Span,
+  name: string,
+  jsonSchema: object,
+  system: string,
+  user: string,
+  signal: AbortSignal,
+): Promise<ModelAnswer> {
   const res = await fetch(CHAT_URL, {
     method: 'POST',
     signal,
@@ -98,7 +164,7 @@ async function callModel<T extends z.ZodType>(
       ],
       response_format: {
         type: 'json_schema',
-        json_schema: { name, strict: true, schema: z.toJSONSchema(schema) },
+        json_schema: { name, strict: true, schema: jsonSchema },
       },
     }),
   }).catch(timedOut(name));
@@ -117,35 +183,11 @@ async function callModel<T extends z.ZodType>(
     choices: { finish_reason: string; message: { content: string } }[];
     usage: Usage;
   };
-  const { prompt_tokens, completion_tokens, cost } = data.usage;
-  span.setAttributes({
-    'ai.provider': data.provider,
-    'ai.prompt_tokens': prompt_tokens,
-    'ai.completion_tokens': completion_tokens,
-    'ai.cost': cost,
-  });
-  recordAiUsage(name, MODEL, prompt_tokens, completion_tokens, cost);
-  log(
-    `${name} done in ${secondsSince(start)} by ${data.provider}: ${prompt_tokens} prompt + ${completion_tokens} completion tokens, $${cost.toFixed(5)}`,
-  );
-
-  const content = data.choices[0]?.message.content ?? '';
-  if (data.choices[0]?.finish_reason === 'length') {
-    throw new AiError(name, `Model output stopped at the ${MAX_TOKENS} token limit`, content);
-  }
-  let json: unknown;
-  try {
-    json = JSON.parse(content);
-  } catch {
-    throw new AiError(name, `Model output is not valid JSON: ${content.slice(0, 200)}`, content);
-  }
-  const result = schema.safeParse(json);
-  if (!result.success) {
-    throw new AiError(
-      name,
-      `Model output does not match the schema: ${z.prettifyError(result.error)}`,
-      content,
-    );
-  }
-  return result.data;
+  const choice = data.choices[0];
+  return {
+    provider: data.provider,
+    finishReason: choice?.finish_reason ?? '',
+    content: choice?.message.content ?? '',
+    usage: data.usage,
+  };
 }

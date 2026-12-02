@@ -7,7 +7,7 @@ import * as z from 'zod';
 import { findCandidates } from '../candidates.js';
 import { openDatabase } from '../db/client.js';
 import { log } from '../log.js';
-import { AiError, MODEL } from '../openrouter.js';
+import { AiError, modelName } from '../openrouter.js';
 import { fetchPackageData, type PackageData } from '../packageData.js';
 import { compareCandidates, generateReport } from '../report.js';
 import { startTracing, withSpan } from '../tracing.js';
@@ -167,6 +167,6 @@ export async function runEvals(
     injections.flatMap((i) => [...i.runs.clean, ...i.runs.injected]),
   );
   const results = { needs, injections, totals: total };
-  writeFileSync(join(outDir, 'results.md'), resultsTable(new Date(), MODEL, results));
+  writeFileSync(join(outDir, 'results.md'), resultsTable(new Date(), modelName(), results));
   return results;
 }
