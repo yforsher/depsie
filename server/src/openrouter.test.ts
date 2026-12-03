@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as z from 'zod';
-import { AiError, MODEL, chatJson, modelName, setModelClient } from './openrouter.js';
+import { db, openDatabase } from './db/client.js';
+import { aiUsage } from './db/schema.js';
+import { AiError, MODEL, chatJson, chatTools, modelName, setModelClient } from './openrouter.js';
 import { usage } from './fixtures.js';
 
 const schema = z.object({ packages: z.array(z.string()) });
@@ -150,5 +152,119 @@ describe('chatJson', () => {
     await expect(chatJson('test', schema, 'system', 'user', signal)).rejects.toThrow(
       new AiError('test', 'OpenRouter did not answer before the report deadline'),
     );
+  });
+});
+
+describe('chatTools', () => {
+  const tools = [
+    {
+      name: 'checkVulnerabilities',
+      description: 'Known vulnerabilities',
+      parameters: { type: 'object' },
+      strict: false,
+    },
+  ];
+  const messages = [
+    { role: 'system' as const, content: 'system' },
+    { role: 'user' as const, content: 'does dayjs have vulnerabilities?' },
+  ];
+  const toolCall = {
+    id: 'call_1',
+    type: 'function' as const,
+    function: { name: 'checkVulnerabilities', arguments: '{"name":"dayjs"}' },
+  };
+
+  function mockToolCalls(
+    toolCalls: unknown[] | undefined,
+    status = 200,
+    finishReason = 'tool_calls',
+  ) {
+    const fetchMock = vi.fn(async () =>
+      Response.json(
+        {
+          provider: 'OpenAI',
+          choices: [
+            { finish_reason: finishReason, message: { content: null, tool_calls: toolCalls } },
+          ],
+          usage,
+        },
+        { status },
+      ),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it('sends the messages and tools, requires a tool call and caps each call at 4,000 tokens', async () => {
+    const fetchMock = mockToolCalls([toolCall]);
+    await chatTools('chat_turn', messages, tools, signal);
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body).toMatchObject({
+      model: MODEL,
+      max_tokens: 4000,
+      provider: { require_parameters: true },
+      tool_choice: 'required',
+      messages,
+      tools: [{ type: 'function', function: tools[0] }],
+    });
+  });
+
+  it('returns the tool calls and the usage', async () => {
+    mockToolCalls([toolCall]);
+    await expect(chatTools('chat_turn', messages, tools, signal)).resolves.toEqual({
+      calls: [toolCall],
+      usage,
+    });
+  });
+
+  it('rejects an answer without a tool call', async () => {
+    mockToolCalls(undefined, 200, 'stop');
+    await expect(chatTools('chat_turn', messages, tools, signal)).rejects.toThrow(
+      new AiError('chat_turn', 'Model answered without a tool call'),
+    );
+  });
+
+  it('rejects an answer cut off at the token limit', async () => {
+    mockToolCalls([toolCall], 200, 'length');
+    await expect(chatTools('chat_step', messages, tools, signal)).rejects.toThrow(
+      'Model output stopped at the 4000 token limit',
+    );
+  });
+
+  it('rejects an OpenRouter error response with its status', async () => {
+    mockToolCalls(undefined, 429);
+    await expect(chatTools('chat_turn', messages, tools, signal)).rejects.toMatchObject({
+      step: 'chat_turn',
+      status: 429,
+    });
+  });
+
+  it('turns the deadline into an AI error', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new DOMException('The operation timed out.', 'TimeoutError');
+      }),
+    );
+    await expect(chatTools('chat_turn', messages, tools, signal)).rejects.toThrow(
+      new AiError('chat_turn', 'OpenRouter did not answer before the report deadline'),
+    );
+  });
+
+  // It builds an in-memory database, over a second here and several on a CI runner.
+  it('records the call in ai_usage with the step it is given', { timeout: 30_000 }, async () => {
+    vi.stubEnv('DATABASE_URL', 'memory');
+    await openDatabase();
+    mockToolCalls([toolCall]);
+
+    await chatTools('chat_step', messages, tools, signal);
+
+    await vi.waitFor(async () => {
+      expect(await db().select().from(aiUsage)).toEqual([
+        expect.objectContaining({ source: 'chat_step', prompt_tokens: usage.prompt_tokens }),
+      ]);
+    });
+    vi.unstubAllEnvs();
   });
 });

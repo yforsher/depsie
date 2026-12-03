@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { and, count, desc, eq, gt, isNull, max, type SQL, sql } from 'drizzle-orm';
 import type {
+  ChatMessage,
   Framework,
   OwnedReport,
   Report,
@@ -12,7 +13,7 @@ import type {
 } from 'shared';
 import { REPORT_SCHEMA_VERSION } from 'shared';
 import { db } from './db/client.js';
-import { reports, reportVersions } from './db/schema.js';
+import { reportMessages, reports, reportVersions } from './db/schema.js';
 import { toCurrentSchema } from './reportSchema.js';
 import { expiresAt } from './retention.js';
 
@@ -252,4 +253,38 @@ export async function deleteByShareLink(shareId: string): Promise<boolean> {
     )
     .returning({ id: reports.id });
   return deleted.length > 0;
+}
+
+// Adds one chat message to a report. The route has already checked that userId owns it.
+export async function addMessage(
+  reportId: string,
+  userId: string,
+  message: Pick<ChatMessage, 'role' | 'text'> & Partial<Pick<ChatMessage, 'evidence' | 'answered'>>,
+) {
+  await db()
+    .insert(reportMessages)
+    .values({ report_id: reportId, user_id: userId, ...message });
+}
+
+// The user's report's messages, oldest first, or only the last `limit` of them; none for another
+// user's report.
+export async function recentMessages(
+  reportId: string,
+  userId: string,
+  limit?: number,
+): Promise<ChatMessage[]> {
+  const query = db()
+    .select()
+    .from(reportMessages)
+    .where(and(eq(reportMessages.report_id, reportId), eq(reportMessages.user_id, userId)))
+    .orderBy(desc(reportMessages.id))
+    .$dynamic();
+  const rows = await (limit === undefined ? query : query.limit(limit));
+  return rows.reverse().map((row) => ({
+    role: row.role as ChatMessage['role'],
+    text: row.text,
+    evidence: row.evidence,
+    answered: row.answered,
+    createdAt: row.created_at.toISOString(),
+  }));
 }

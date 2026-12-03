@@ -1,5 +1,6 @@
 import type {
   ApiKey,
+  ChatMessage,
   CreatedApiKey,
   FeaturesResponse,
   Me,
@@ -113,6 +114,54 @@ export async function fetchOwnedReport(id: string, version?: number): Promise<Ow
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The report could not be loaded (status ${res.status}).`);
   return res.json() as Promise<OwnedReport>;
+}
+
+// The chat about the owner's report, oldest message first.
+export async function fetchChat(id: string): Promise<ChatMessage[]> {
+  const res = await fetch(`/api/reports/${id}/chat`);
+  if (!res.ok) throw new Error(`The chat could not be loaded (status ${res.status}).`);
+  return res.json() as Promise<ChatMessage[]>;
+}
+
+// One chat turn. Refusals (400, 429, 503) come before the stream as JSON; then the server sends
+// server-sent events: a step per tool call, then the reply or an error.
+export async function sendChat(
+  id: string,
+  message: string,
+  onStep: (tool: string) => void,
+): Promise<ChatMessage> {
+  const res = await fetch(`/api/reports/${id}/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ message }),
+  });
+  if (!res.ok) {
+    if ([400, 429, 503].includes(res.status)) throw new Error(await serverError(res));
+    throw new Error(`The message could not be sent (status ${res.status}).`);
+  }
+  for await (const { event, data } of serverEvents(res.body!)) {
+    if (event === 'step') onStep((data as { tool: string }).tool);
+    if (event === 'reply') return data as ChatMessage;
+    if (event === 'error') throw new Error((data as { error: string }).error);
+  }
+  throw new Error('The chat turn ended without a reply. Please try again.');
+}
+
+// Each `event:` and `data:` block of a server-sent event stream, as it arrives.
+async function* serverEvents(body: ReadableStream<Uint8Array>) {
+  const decoder = new TextDecoder();
+  let buffer = '';
+  for await (const chunk of body) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let end;
+    while ((end = buffer.indexOf('\n\n')) !== -1) {
+      const block = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      const event = /^event: (.*)$/m.exec(block)?.[1];
+      const data = /^data: (.*)$/m.exec(block)?.[1];
+      if (event && data) yield { event, data: JSON.parse(data) as unknown };
+    }
+  }
 }
 
 // The signed-in user's API keys for the MCP endpoint, never the keys themselves.

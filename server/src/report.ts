@@ -11,9 +11,7 @@ import {
   type SourceResult,
 } from './packageData.js';
 import { pages } from './sources.js';
-
-// READMEs are the bulk of the prompt; a cap keeps the cost per request bounded.
-const README_MAX_CHARS = 4000;
+import { GROUPS, type Group, promptFields, toEvidence, wasFetched } from './grounding.js';
 
 // The model names the package and field; source and fetch date are filled in from the
 // fetched data, so the model cannot get them wrong.
@@ -93,31 +91,6 @@ Examples of claim text:
 - Write "Marked as deprecated on npm", not "Abandoned".
 - Write "Ships TypeScript types (index.d.ts)", not "Great developer experience".`;
 
-const GROUPS = [
-  'npm',
-  'readme',
-  'downloads',
-  'dependencies',
-  'project',
-  'vulnerabilities',
-  'github',
-] as const satisfies Exclude<keyof PackageData, 'name' | 'version'>[];
-type Group = (typeof GROUPS)[number];
-
-// What the model sees for one package, per source group: its data, or the reason it is
-// unavailable. Evidence references are checked against these same fields.
-function promptFields(pkg: PackageData) {
-  const fields: Record<string, object> = {};
-  for (const group of GROUPS) {
-    const result = pkg[group];
-    fields[group] = 'data' in result ? result.data : { unavailable: result.unavailable };
-  }
-  if ('data' in pkg.readme) {
-    fields.readme = { text: pkg.readme.data.text.slice(0, README_MAX_CHARS) };
-  }
-  return fields;
-}
-
 function userPrompt({ need, framework }: ReportRequest, packages: PackageData[]): string {
   const data = packages.map((pkg) => ({
     name: pkg.name,
@@ -125,13 +98,6 @@ function userPrompt({ need, framework }: ReportRequest, packages: PackageData[])
     ...promptFields(pkg),
   }));
   return [`Need: ${need}`, `Framework: ${framework}`, 'Packages:', JSON.stringify(data)].join('\n');
-}
-
-function wasFetched(ref: ModelClaim['evidence'][number], packages: Map<string, PackageData>) {
-  const pkg = packages.get(ref.package);
-  const [group = '', key = ''] = ref.field.split('.', 2);
-  const fields = pkg && promptFields(pkg)[group];
-  return fields !== undefined && key in fields;
 }
 
 // Every package name and evidence reference in the model output that does not match the
@@ -172,12 +138,7 @@ function missingCoverage(comparison: Comparison, packages: PackageData[]): strin
 
 // References are already checked by invalidReferences(), so every lookup succeeds.
 function resolveClaim(claim: ModelClaim, packages: Map<string, PackageData>): Claim {
-  const evidence = claim.evidence.map((ref) => {
-    const [group] = ref.field.split('.', 1);
-    const { source, page, fetchedAt } = packages.get(ref.package)![group as Group];
-    return { package: ref.package, field: ref.field, source, url: page, fetchedAt };
-  });
-  return { text: claim.text, evidence };
+  return { text: claim.text, evidence: claim.evidence.map((ref) => toEvidence(ref, packages)) };
 }
 
 function buildReport(

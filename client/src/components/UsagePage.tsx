@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { fetchUsage } from '../api';
+import { useFeature } from '../features';
 import { formatDate } from '../reportFormat';
 
-// The signed-in user's reports per UTC day, newest first, and today's reports against the cap.
+// The signed-in user's reports per UTC day, newest first, and today's reports (and, while chat is
+// on, chat turns) against their caps.
 // No cost: the user does not pay for the AI calls.
 export function UsagePage() {
   const usage = useQuery({ queryKey: ['usage'], queryFn: fetchUsage });
+  const chat = useFeature('chat');
 
   if (usage.isPending) return null;
   return (
@@ -18,6 +21,11 @@ export function UsagePage() {
             <p>
               Today: {usage.data.todayReports} of {usage.data.dailyCap} reports
             </p>
+            {chat && (
+              <p>
+                Today: {usage.data.todayChatTurns} of {usage.data.chatDailyCap} chat turns
+              </p>
+            )}
             <p className="hint">The daily limit resets at midnight UTC. Last 30 days below.</p>
             {usage.data.days.length === 0 ? (
               <p className="hint">You have no usage yet.</p>

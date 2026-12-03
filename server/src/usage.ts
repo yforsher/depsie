@@ -4,7 +4,7 @@ import type { RequestHandler } from 'express';
 import type { UsageDay, UsageResponse } from 'shared';
 import { db } from './db/client.js';
 import { aiUsage } from './db/schema.js';
-import { USER_DAILY_REPORTS, utcToday } from './limits.js';
+import { CHAT_TURNS_PER_DAY, chatTurnsToday, USER_DAILY_REPORTS, utcToday } from './limits.js';
 import { log } from './log.js';
 import type { User } from './users.js';
 
@@ -75,5 +75,11 @@ export async function usageOf(userId: string): Promise<UsageResponse> {
     .groupBy(aiUsage.day)
     .orderBy(desc(aiUsage.day));
   const todayReports = days.find((d) => d.day === utcToday())?.reports ?? 0;
-  return { days, todayReports, dailyCap: USER_DAILY_REPORTS };
+  return {
+    days,
+    todayReports,
+    dailyCap: USER_DAILY_REPORTS,
+    todayChatTurns: await chatTurnsToday(userId),
+    chatDailyCap: CHAT_TURNS_PER_DAY,
+  };
 }

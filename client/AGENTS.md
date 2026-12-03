@@ -29,7 +29,8 @@ reports), `GET /api/usage` (the user's reports and tokens per day and today's re
 `DELETE /api/reports/:id`, `POST /api/reports/:id/refresh` (a new version, with the same errors
 as a new report), `GET`/`DELETE /api/s/:shareId` (a shared report, delete by link),
 `GET`/`POST /api/keys` and `DELETE /api/keys/:id` (the user's API keys for MCP; a new key is in
-the `POST` answer only), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
+the `POST` answer only), `GET`/`POST /api/reports/:id/chat` (the chat about a saved report; `POST`
+answers with server-sent events: `step`, then `reply` or `error`), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
 `/signin` is shown even while no sign-in button is).
 Show a clear message for each error: 400 (invalid input), 429 (hourly or daily limit), 502 (AI
 failure), 503 (reports unavailable while the database is down).
@@ -142,7 +143,10 @@ label or icon, never color alone.
   `fetchFeatures()` reads `GET /api/features`; `changeShareLink()`, `fetchOwnedReport()` and
   `fetchSharedReport()` (null on 404), `deleteSharedReport()`; `fetchReports()`, `deleteReport()` and
   `refreshReport()` (its errors read as `fetchReport()`'s); `fetchUsage()`; `fetchApiKeys()`,
-  `createApiKey()` and `revokeApiKey()`.
+  `createApiKey()` and `revokeApiKey()`; `fetchChat()` and `sendChat(id, message, onStep)`, which
+  reads the turn's event stream from the `POST` body with `fetch` (EventSource is GET only),
+  calls `onStep` per tool call and returns the reply, or throws the server's message (400, 429,
+  503 before the stream, or its `error` event).
 - `src/components/ShareControls.tsx`: under a saved report (the result on `/`, with `openLink`, and
   `/reports/$id`): Create share link, then the link with a copy button and the deletion date; for
   a signed-in owner (`saved.owned`) also Revoke link, and on `/` a link to the saved report.
@@ -152,7 +156,8 @@ label or icon, never color alone.
   `McpInvite` sits under the title.
 - `src/components/FrameworkIcon.tsx`: each framework's logo from Simple Icons (CC0) as an inline
   path in the current color, so it follows the tokens; decorative, the name is always beside it.
-- `src/components/UsagePage.tsx`: "Today: N of 10 reports", then one table row per UTC day of the
+- `src/components/UsagePage.tsx`: "Today: N of 10 reports" (and, while `chat` is on, "Today: N
+  of 30 chat turns"), then one table row per UTC day of the
   last 30 days with usage, newest first: date, reports and tokens; with no usage it says so. No
   dollar amount anywhere: the user does not pay for the AI calls.
 - `src/components/DeleteButton.tsx`: deleting a report: a `ConfirmDialog` with the given message,
@@ -164,6 +169,18 @@ label or icon, never color alone.
   no Refresh or share controls. Every version shows the version list (number, source, date) and
   Delete report, which returns to `/reports` replacing the history entry, so Back does not reopen
   it; a failed delete stays on the page with its message.
+- `src/components/ChatPanel.tsx`: the chat about the report, on the latest version of an owner's
+  saved report while `chat` is on (not on an earlier version, an older format or a shared report).
+  From 960px wide it is a second column beside the report, held in view while the report scrolls,
+  with its messages scrolling inside it; narrower, it comes after the report's history. It shows
+  the stored conversation, the steps of the running turn (named in `stepLabels`), each reply with
+  its sources as `ClaimText` (exported from `ReportView`), "Not answered by the data" when
+  `answered` is false, and, when its evidence was fetched on a later UTC day than the report's
+  newest data source, a line naming both dates and suggesting a refresh. The note under the field
+  says messages are stored with the report and not to paste a package.json or anything private.
+  After a turn the question and reply are appended to the cached conversation; after a failed or
+  refused turn the conversation is read again, since the server stored only the question or
+  nothing. The usage query is refreshed either way.
 - `src/components/SharedReportPage.tsx`: a shared report, read-only, with its deletion date, and
   for an anonymous report Delete report (confirmed in a dialog); with old data its warning links to Sign
   in (while sign-in exists and the viewer is not signed in) and to a new report, since a shared report cannot be refreshed; 404 says the link does not exist or has
@@ -186,7 +203,8 @@ label or icon, never color alone.
 - `src/components/PrivacyNote.tsx`: a "How your data is handled" link under the preview that opens
   the privacy details in a native `<dialog>`. Keep the text in line with the privacy constraints
   in the root `AGENTS.md` whenever they change. The account sentence shows only while sign-in
-  exists, with how API keys are kept only while `mcp` is on, and reads the flags only while the
+  exists, with how API keys are kept only while `mcp` is on and how chat messages are kept (and
+  that the chat's package lookups appear in traces) only while `chat` is on, and reads the flags only while the
   note is open. jsdom lacks the dialog methods, so
   `src/test-setup.ts` stubs `showModal()` and `close()`.
 - `src/components/ReportView.tsx`: the summary of why the top pick was chosen ("Why <name>")

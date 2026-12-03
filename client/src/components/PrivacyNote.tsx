@@ -83,6 +83,7 @@ function StorageLine() {
   const reportLinks = useFeature('report-links');
   const signIn = useSignIn();
   const mcp = useFeature('mcp');
+  const chat = useFeature('chat');
   return (
     <>
       <li>
@@ -109,6 +110,8 @@ function StorageLine() {
           cookies.
           {mcp &&
             " API keys you create for MCP are stored only as a hash, can be revoked at any time and are deleted with your account. The names of packages your AI agent looks up through MCP appear in the server's traces of those lookups."}
+          {chat &&
+            " Chat messages are stored with their report and deleted with it and with your account. Do not paste a package.json or anything private into the chat. The names of packages the chat looks up appear in the server's traces of those lookups."}
         </li>
       ) : (
         <li>There are no accounts and no cookies.</li>

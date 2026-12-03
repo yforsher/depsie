@@ -1,0 +1,1277 @@
+{
+  "owned": {
+    "id": "f3ba09e4-ba1c-4311-96dc-42d8368b2b8d",
+    "expiresAt": "2027-03-13T14:15:50.732Z",
+    "shareId": null,
+    "owned": true,
+    "report": {
+      "need": "Validate forms with a schema",
+      "framework": "React",
+      "generatedAt": "2026-12-03T14:15:50.714Z",
+      "summary": {
+        "text": "React Hook Form supplies React form APIs and explicitly lists support for several schema validators. The resolvers package connects external validators to React Hook Form, but lists React Hook Form as a peer dependency.",
+        "evidence": [
+          {
+            "package": "react-hook-form",
+            "field": "readme.text",
+            "source": "npm",
+            "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+            "fetchedAt": "2026-12-03T14:15:28.600Z"
+          },
+          {
+            "package": "@hookform/resolvers",
+            "field": "readme.text",
+            "source": "npm",
+            "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+            "fetchedAt": "2026-12-03T14:15:28.343Z"
+          },
+          {
+            "package": "@hookform/resolvers",
+            "field": "npm.peerDependencies",
+            "source": "npm",
+            "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+            "fetchedAt": "2026-12-03T14:15:28.343Z"
+          }
+        ]
+      },
+      "ranking": [
+        {
+          "rank": 1,
+          "name": "react-hook-form",
+          "version": "7.92.0",
+          "repository": "https://github.com/react-hook-form/react-hook-form",
+          "description": "Performant, flexible and extensible forms library for React Hooks",
+          "pros": [
+            {
+              "text": "Provides React form APIs including `useForm`, `register`, and `handleSubmit`, and its README lists support for Yup, Zod, AJV, Superstruct, and Joi.",
+              "evidence": [
+                {
+                  "package": "react-hook-form",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                  "fetchedAt": "2026-12-03T14:15:28.600Z"
+                }
+              ]
+            },
+            {
+              "text": "Ships TypeScript declarations (`dist/index.d.ts`).",
+              "evidence": [
+                {
+                  "package": "react-hook-form",
+                  "field": "npm.types",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                  "fetchedAt": "2026-12-03T14:15:28.600Z"
+                }
+              ]
+            }
+          ],
+          "cons": [
+            {
+              "text": "Dependency-count data is unavailable.",
+              "evidence": [
+                {
+                  "package": "react-hook-form",
+                  "field": "dependencies.unavailable",
+                  "source": "deps.dev",
+                  "url": "https://deps.dev/npm/react-hook-form/7.92.0",
+                  "fetchedAt": "2026-12-03T14:15:28.209Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rank": 2,
+          "name": "@hookform/resolvers",
+          "version": "7.0.10",
+          "repository": "https://github.com/react-hook-form/resolvers",
+          "description": "React Hook Form validation resolvers: Yup, Joi, Superstruct, Zod, Vest, Class Validator, io-ts, Nope, computed-types, TypeBox, arktype, Typanion, Effect-TS and VineJS",
+          "pros": [
+            {
+              "text": "Connects React Hook Form to external schema validators including Yup, Zod, Joi, and Ajv; its README also describes schema-based output type inference for many resolvers.",
+              "evidence": [
+                {
+                  "package": "@hookform/resolvers",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                  "fetchedAt": "2026-12-03T14:15:28.343Z"
+                }
+              ]
+            },
+            {
+              "text": "Ships TypeScript declarations (`dist/index.d.ts`).",
+              "evidence": [
+                {
+                  "package": "@hookform/resolvers",
+                  "field": "npm.types",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                  "fetchedAt": "2026-12-03T14:15:28.343Z"
+                }
+              ]
+            }
+          ],
+          "cons": [
+            {
+              "text": "Lists `react-hook-form` as a peer dependency (`^7.55.0`).",
+              "evidence": [
+                {
+                  "package": "@hookform/resolvers",
+                  "field": "npm.peerDependencies",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                  "fetchedAt": "2026-12-03T14:15:28.343Z"
+                }
+              ]
+            },
+            {
+              "text": "Dependency-count data is unavailable.",
+              "evidence": [
+                {
+                  "package": "@hookform/resolvers",
+                  "field": "dependencies.unavailable",
+                  "source": "deps.dev",
+                  "url": "https://deps.dev/npm/%40hookform%2Fresolvers/7.0.10",
+                  "fetchedAt": "2026-12-03T14:15:28.208Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rank": 3,
+          "name": "zod",
+          "version": "4.6.7",
+          "repository": "https://github.com/colinhacks/zod",
+          "description": "TypeScript-first schema declaration and validation library with static type inference",
+          "pros": [
+            {
+              "text": "Defines schemas, validates data with `.parse`, and provides static type inference.",
+              "evidence": [
+                {
+                  "package": "zod",
+                  "field": "npm.description",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                  "fetchedAt": "2026-12-03T14:15:28.410Z"
+                },
+                {
+                  "package": "zod",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                  "fetchedAt": "2026-12-03T14:15:28.410Z"
+                }
+              ]
+            },
+            {
+              "text": "Lists zero direct dependencies.",
+              "evidence": [
+                {
+                  "package": "zod",
+                  "field": "dependencies.total",
+                  "source": "deps.dev",
+                  "url": "https://deps.dev/npm/zod/4.6.7",
+                  "fetchedAt": "2026-12-03T14:15:28.183Z"
+                }
+              ]
+            }
+          ],
+          "cons": [
+            {
+              "text": "Its listed peer dependency object is empty; the README describes schema declaration and parsing rather than React form APIs.",
+              "evidence": [
+                {
+                  "package": "zod",
+                  "field": "npm.peerDependencies",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                  "fetchedAt": "2026-12-03T14:15:28.410Z"
+                },
+                {
+                  "package": "zod",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                  "fetchedAt": "2026-12-03T14:15:28.410Z"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "rank": 4,
+          "name": "yup",
+          "version": "1.7.1",
+          "repository": "https://github.com/jquense/yup",
+          "description": "Dead simple Object schema validation",
+          "pros": [
+            {
+              "text": "Builds schemas for runtime parsing and validation, with TypeScript type inference and asynchronous validation support.",
+              "evidence": [
+                {
+                  "package": "yup",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                  "fetchedAt": "2026-12-03T14:15:28.267Z"
+                }
+              ]
+            }
+          ],
+          "cons": [
+            {
+              "text": "The reported release data shows 0 releases in the last year.",
+              "evidence": [
+                {
+                  "package": "yup",
+                  "field": "npm.releasesLastYear",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                  "fetchedAt": "2026-12-03T14:15:28.267Z"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "rejected": [
+        {
+          "name": "formik",
+          "version": "2.4.9",
+          "repository": "https://github.com/jaredpalmer/formik",
+          "description": "Build forms in React, without the tears",
+          "pros": [
+            {
+              "text": "Describes itself as a library for building forms in React.",
+              "evidence": [
+                {
+                  "package": "formik",
+                  "field": "npm.description",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                  "fetchedAt": "2026-12-03T14:15:28.287Z"
+                }
+              ]
+            }
+          ],
+          "cons": [
+            {
+              "text": "The reported release data shows 0 releases in the last year.",
+              "evidence": [
+                {
+                  "package": "formik",
+                  "field": "npm.releasesLastYear",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                  "fetchedAt": "2026-12-03T14:15:28.287Z"
+                }
+              ]
+            },
+            {
+              "text": "The provided README excerpt does not describe schema validation.",
+              "evidence": [
+                {
+                  "package": "formik",
+                  "field": "readme.text",
+                  "source": "npm",
+                  "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                  "fetchedAt": "2026-12-03T14:15:28.287Z"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "security": [
+        {
+          "name": "react-hook-form",
+          "version": "7.92.0",
+          "license": {
+            "text": "MIT",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "npm.license",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                "fetchedAt": "2026-12-03T14:15:28.600Z"
+              }
+            ]
+          },
+          "dependencyCount": {
+            "text": "unavailable",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "dependencies.unavailable",
+                "source": "deps.dev",
+                "url": "https://deps.dev/npm/react-hook-form/7.92.0",
+                "fetchedAt": "2026-12-03T14:15:28.209Z"
+              }
+            ]
+          },
+          "releaseActivity": {
+            "text": "2026-11-11",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "npm.versionReleaseDate",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                "fetchedAt": "2026-12-03T14:15:28.600Z"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "text": "0 known",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "vulnerabilities.known",
+                "source": "OSV",
+                "url": "https://osv.dev/list?ecosystem=npm&q=react-hook-form",
+                "fetchedAt": "2026-12-03T14:15:28.499Z"
+              }
+            ]
+          },
+          "maintainers": {
+            "text": "bluebill1049",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "npm.maintainers",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                "fetchedAt": "2026-12-03T14:15:28.600Z"
+              }
+            ]
+          },
+          "weeklyDownloads": {
+            "text": "62,892,320",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "downloads.weekly",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+                "fetchedAt": "2026-12-03T14:15:28.956Z"
+              }
+            ]
+          },
+          "stars": {
+            "text": "44,930",
+            "evidence": [
+              {
+                "package": "react-hook-form",
+                "field": "github.stars",
+                "source": "GitHub",
+                "url": "https://github.com/react-hook-form/react-hook-form",
+                "fetchedAt": "2026-12-03T14:15:29.485Z"
+              }
+            ]
+          }
+        },
+        {
+          "name": "@hookform/resolvers",
+          "version": "7.0.10",
+          "license": {
+            "text": "MIT",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "npm.license",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                "fetchedAt": "2026-12-03T14:15:28.343Z"
+              }
+            ]
+          },
+          "dependencyCount": {
+            "text": "unavailable",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "dependencies.unavailable",
+                "source": "deps.dev",
+                "url": "https://deps.dev/npm/%40hookform%2Fresolvers/7.0.10",
+                "fetchedAt": "2026-12-03T14:15:28.208Z"
+              }
+            ]
+          },
+          "releaseActivity": {
+            "text": "2026-11-30",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "npm.versionReleaseDate",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                "fetchedAt": "2026-12-03T14:15:28.343Z"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "text": "0 known",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "vulnerabilities.known",
+                "source": "OSV",
+                "url": "https://osv.dev/list?ecosystem=npm&q=%40hookform%2Fresolvers",
+                "fetchedAt": "2026-12-03T14:15:28.499Z"
+              }
+            ]
+          },
+          "maintainers": {
+            "text": "3",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "npm.maintainers",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                "fetchedAt": "2026-12-03T14:15:28.343Z"
+              }
+            ]
+          },
+          "weeklyDownloads": {
+            "text": "52,071,874",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "downloads.weekly",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+                "fetchedAt": "2026-12-03T14:15:28.977Z"
+              }
+            ]
+          },
+          "stars": {
+            "text": "2,267",
+            "evidence": [
+              {
+                "package": "@hookform/resolvers",
+                "field": "github.stars",
+                "source": "GitHub",
+                "url": "https://github.com/react-hook-form/resolvers",
+                "fetchedAt": "2026-12-03T14:15:29.515Z"
+              }
+            ]
+          }
+        },
+        {
+          "name": "zod",
+          "version": "4.6.7",
+          "license": {
+            "text": "MIT",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "npm.license",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                "fetchedAt": "2026-12-03T14:15:28.410Z"
+              }
+            ]
+          },
+          "dependencyCount": {
+            "text": "0",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "dependencies.total",
+                "source": "deps.dev",
+                "url": "https://deps.dev/npm/zod/4.6.7",
+                "fetchedAt": "2026-12-03T14:15:28.183Z"
+              }
+            ]
+          },
+          "releaseActivity": {
+            "text": "2026-10-12",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "npm.versionReleaseDate",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                "fetchedAt": "2026-12-03T14:15:28.410Z"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "text": "0 known",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "vulnerabilities.known",
+                "source": "OSV",
+                "url": "https://osv.dev/list?ecosystem=npm&q=zod",
+                "fetchedAt": "2026-12-03T14:15:28.492Z"
+              }
+            ]
+          },
+          "maintainers": {
+            "text": "colinhacks",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "npm.maintainers",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                "fetchedAt": "2026-12-03T14:15:28.410Z"
+              }
+            ]
+          },
+          "weeklyDownloads": {
+            "text": "438,538,364",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "downloads.weekly",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/zod/v/4.6.7",
+                "fetchedAt": "2026-12-03T14:15:28.425Z"
+              }
+            ]
+          },
+          "stars": {
+            "text": "44,595",
+            "evidence": [
+              {
+                "package": "zod",
+                "field": "github.stars",
+                "source": "GitHub",
+                "url": "https://github.com/colinhacks/zod",
+                "fetchedAt": "2026-12-03T14:15:29.020Z"
+              }
+            ]
+          }
+        },
+        {
+          "name": "yup",
+          "version": "1.7.1",
+          "license": {
+            "text": "MIT",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "npm.license",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                "fetchedAt": "2026-12-03T14:15:28.267Z"
+              }
+            ]
+          },
+          "dependencyCount": {
+            "text": "4",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "dependencies.total",
+                "source": "deps.dev",
+                "url": "https://deps.dev/npm/yup/1.7.1",
+                "fetchedAt": "2026-12-03T14:15:28.271Z"
+              }
+            ]
+          },
+          "releaseActivity": {
+            "text": "2025-09-21",
+            "status": "danger",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "npm.versionReleaseDate",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                "fetchedAt": "2026-12-03T14:15:28.267Z"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "text": "0 known",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "vulnerabilities.known",
+                "source": "OSV",
+                "url": "https://osv.dev/list?ecosystem=npm&q=yup",
+                "fetchedAt": "2026-12-03T14:15:28.548Z"
+              }
+            ]
+          },
+          "maintainers": {
+            "text": "monastic.panic",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "npm.maintainers",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                "fetchedAt": "2026-12-03T14:15:28.267Z"
+              }
+            ]
+          },
+          "weeklyDownloads": {
+            "text": "15,427,765",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "downloads.weekly",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/yup/v/1.7.1",
+                "fetchedAt": "2026-12-03T14:15:28.377Z"
+              }
+            ]
+          },
+          "stars": {
+            "text": "23,645",
+            "evidence": [
+              {
+                "package": "yup",
+                "field": "github.stars",
+                "source": "GitHub",
+                "url": "https://github.com/jquense/yup",
+                "fetchedAt": "2026-12-03T14:15:29.121Z"
+              }
+            ]
+          }
+        },
+        {
+          "name": "formik",
+          "version": "2.4.9",
+          "license": {
+            "text": "Apache-2.0",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "npm.license",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                "fetchedAt": "2026-12-03T14:15:28.287Z"
+              }
+            ]
+          },
+          "dependencyCount": {
+            "text": "9",
+            "status": "warning",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "dependencies.total",
+                "source": "deps.dev",
+                "url": "https://deps.dev/npm/formik/2.4.9",
+                "fetchedAt": "2026-12-03T14:15:28.242Z"
+              }
+            ]
+          },
+          "releaseActivity": {
+            "text": "2025-11-10",
+            "status": "danger",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "npm.versionReleaseDate",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                "fetchedAt": "2026-12-03T14:15:28.287Z"
+              }
+            ]
+          },
+          "vulnerabilities": {
+            "text": "0 known",
+            "status": "ok",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "vulnerabilities.known",
+                "source": "OSV",
+                "url": "https://osv.dev/list?ecosystem=npm&q=formik",
+                "fetchedAt": "2026-12-03T14:15:28.524Z"
+              }
+            ]
+          },
+          "maintainers": {
+            "text": "jaredpalmer",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "npm.maintainers",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                "fetchedAt": "2026-12-03T14:15:28.287Z"
+              }
+            ]
+          },
+          "weeklyDownloads": {
+            "text": "5,941,667",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "downloads.weekly",
+                "source": "npm",
+                "url": "https://www.npmjs.com/package/formik/v/2.4.9",
+                "fetchedAt": "2026-12-03T14:15:28.968Z"
+              }
+            ]
+          },
+          "stars": {
+            "text": "34,296",
+            "evidence": [
+              {
+                "package": "formik",
+                "field": "github.stars",
+                "source": "GitHub",
+                "url": "https://github.com/jaredpalmer/formik",
+                "fetchedAt": "2026-12-03T14:15:29.444Z"
+              }
+            ]
+          }
+        }
+      ],
+      "sources": [
+        {
+          "name": "npm",
+          "url": "https://www.npmjs.com",
+          "fetchedAt": "2026-12-03T14:15:28.267Z"
+        },
+        {
+          "name": "deps.dev",
+          "url": "https://deps.dev",
+          "fetchedAt": "2026-12-03T14:15:28.183Z"
+        },
+        {
+          "name": "OSV",
+          "url": "https://osv.dev",
+          "fetchedAt": "2026-12-03T14:15:28.492Z"
+        },
+        {
+          "name": "GitHub",
+          "url": "https://github.com",
+          "fetchedAt": "2026-12-03T14:15:29.020Z"
+        }
+      ]
+    },
+    "version": 1,
+    "versions": [
+      {
+        "version": 1,
+        "source": "pipeline",
+        "createdAt": "2026-12-03T14:15:50.714Z"
+      }
+    ],
+    "olderFormat": false
+  },
+  "results": {
+    "getPackageData react-hook-form": {
+      "name": "react-hook-form",
+      "version": "7.92.0",
+      "npm": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/react-hook-form",
+        "page": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+        "fetchedAt": "2026-12-03T14:15:51.574Z",
+        "data": {
+          "description": "Performant, flexible and extensible forms library for React Hooks",
+          "license": "MIT",
+          "maintainers": [
+            "bluebill1049"
+          ],
+          "directDependencies": 0,
+          "peerDependencies": {
+            "react": "^16.8.0 || ^17 || ^18 || ^19",
+            "@types/react": "*"
+          },
+          "types": "dist/index.d.ts",
+          "unpackedSize": 1676510,
+          "deprecated": null,
+          "firstReleaseDate": "2019-03-20T21:30:15.019Z",
+          "versionReleaseDate": "2026-11-11T10:45:48.202Z",
+          "releasesLastYear": 35,
+          "githubRepo": "react-hook-form/react-hook-form"
+        }
+      },
+      "readme": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/react-hook-form",
+        "page": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+        "fetchedAt": "2026-12-03T14:15:51.574Z",
+        "data": {
+          "text": "<div align=\"center\">\n        <a href=\"https://react-hook-form.com\" title=\"React Hook Form - Simple React forms validation\">\n            <img src=\"https://react-hook-form.com/images/react-hook-form-og.png\" alt=\"React Hook Form Logo - React hook custom hook for form validation\" />\n        </a>\n</div>\n\n<div align=\"center\">\n\n[![npm downloads](https://img.shields.io/npm/dm/react-hook-form.svg?style=for-the-badge)](https://www.npmjs.com/package/react-hook-form)\n[![npm](https://img.shields.io/npm/dt/react-hook-form.svg?style=for-the-badge)](https://www.npmjs.com/package/react-hook-form)\n[![npm](https://img.shields.io/npm/l/react-hook-form?style=for-the-badge)](https://github.com/react-hook-form/react-hook-form/blob/master/LICENSE)\n[![Discord](https://img.shields.io/discord/754891658327359538.svg?style=for-the-badge&label=&logo=discord&logoColor=ffffff&color=7389D8&labelColor=6A7EC2)](https://discord.gg/yYv7GZ8)\n\n</div>\n\n<p align=\"center\">\n  <a href=\"https://react-hook-form.com/get-started\">Get started</a> | \n  <a href=\"https://react-hook-form.com/docs\">API</a> |\n  <a href=\"https://react-hook-form.com/form-builder\">Form Builder</a> |\n  <a href=\"https://react-hook-form.com/faqs\">FAQs</a> |\n  <a href=\"https://github.com/react-hook-form/react-hook-form/tree/master/examples\">Examples</a>\n</p>\n\n### Features\n\n- Built with performance, UX and DX in mind\n- Embraces native HTML form [validation](https://react-hook-form.com/get-started#Applyvalidation)\n- Out of the box integration with [UI libraries](https://codesandbox.io/s/react-hook-form-v7-controller-5h1q5)\n- [Small size](https://bundlephobia.com/result?p=react-hook-form@latest) and no [dependencies](./package.json)\n- Supports [Yup](https://github.com/jquense/yup), [Zod](https://github.com/colinhacks/zod), [AJV](https://github.com/ajv-validator/ajv), [Superstruct](https://github.com/ianstormtaylor/superstruct), [Joi](https://github.com/hapijs/joi) and [others](https://github.com/react-hook-form/resolvers)\n\n### Install\n\n    npm install react-hook-form\n\n### Quickstart\n\n```jsx\nimport { useForm } from 'react-hook-form';\n\nfunction App() {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm();\n\n  return (\n    <form onSubmit={handleSubmit((data) => console.log(data))}>\n      <input {...register('firstName')} />\n      <input {...register('lastName', { required: true })} />\n      {errors.lastName && <p>Last name is required.</p>}\n      <input {...register('age', { pattern: /\\d+/ })} />\n      {errors.age && <p>Please enter a number for age.</p>}\n      <input type=\"submit\" />\n    </form>\n  );\n}\n```\n\n### Sponsors\n\nWe’re incredibly grateful to these kind and generous sponsors for their support!\n\n## Major Sponsors\n\n| Follower24 |\n|---|\n| <a href=\"https://www.follower24.de/\"><img src=\"https://images.opencollective.com/follower24/00297f8/avatar/256.png?height=256\" width=\"120\"/></a> |\n\n## Supporting Sponsors\n\n| Pennylane | Thanks.dev | Kinsta | Niche | Principal | Hygraph |\n|---|---|---|---|---|---|\n| <a href=\"https://github.com/pennylane-hq\"><img src=\"https://github.com/pennylane-hq.png\" width=\"60\"/></a> | <a href=\"https://thanks.dev/\"><img src=\"https://avatars.githubusercontent.com/u/72539280?s=200&v=4\" width=\"60\"/></a> | <a href=\"https://kinsta.com/\"><img src=\"https://images.opencollective.com/kinsta/55912d7/logo/256.png?height=256\" width=\"60\"/></a> | <a href=\"https://niche.com\"><img src=\"https://avatars.githubusercontent.com/u/8988784?s=200&v=4\" width=\"60\"/></a> | <a href=\"https://principal.com/about-us\"><img src=\"https://images.opencollective.com/principal/431e690/logo/256.png?height=256\" width=\"60\"/></a> | <a href=\"https://hygraph.com\"><img src=\"https://avatars.githubusercontent.com/u/31031438\" width=\"60\"/></a> |\n\n### Past Sponsors\n\nThank you to our previous sponsors for your generous support!\n\n| <a href=\"https://www.beekai.com/\" target=\"_blank\"><img src=\"https://www.beekai.com/marketing/logo/logo.svg\" width=\"24\" height=\"24\" /></a> | <a href=\"https://route4me.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/route4me/71fb6fa/avatar/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.sgkb.ch/\" target=\"_blank\"><img src=\"https://images.opencollective.com/st-galler-kantonalbank-ag/bfdd17f/logo/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.sanity.io/\" target=\"_blank\"><img src=\"https://images.opencollective.com/sanity_io/558f87f/logo/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://twicsy.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/buy-instagram-followers-twicsy/b4c5d7f/logo/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.leniolabs.com/\" target=\"_blank\"><img src=\"https://www.leniolabs.com/images/leniolabs-isologo-example.jpg\" width=\"24\" height=\"24\" /></a> | <a href=\"https://underbelly.is\" target=\"_blank\"><img src=\"https://images.opencollective.com/underbelly/989a4a6/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://feathery.io\" target=\"_blank\"><img src=\"https://images.opencollective.com/feathery1/c29b0a1/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://getform.io\" target=\"_blank\"><img src=\"https://images.opencollective.com/getformio2/3c978c8/avatar/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://marmelab.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/marmelab/d7fd82f/logo/256.png\" width=\"24\" height=\"24\" /></a> |\n|--------|--------|--------|--------|--------|--------|--------|--------|--------|--------|\n| <a href=\"https://formcarry.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/formcarry/a40a4ea/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://fabform.io\" target=\"_blank\"><img src=\"https://images.opencollective.com/fabform/2834037/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.thinkmill.com.au/\" target=\"_blank\"><img src=\"https://images.opencollective.com/thinkmill/28910ec/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://kwork.studio/\" target=\"_blank\"><img src=\"https://images.opencollective.com/knowledge-work/f91b72d/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://fiberplane.com/\" target=\"_blank\"><img src=\"https://avatars.githubusercontent.com/u/61152955?s=200&v=4\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.jetbrains.com/\" target=\"_blank\"><img src=\"https://resources.jetbrains.com/storage/products/company/brand/logos/jb_beam.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.mirakl.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/mirakl/0b191f0/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://wantedlyinc.com\" target=\"_blank\"><img src=\"https://images.opencollective.com/wantedly/d94e44e/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.casinoreviews.net/\" target=\"_blank\"><img src=\"https://images.opencollective.com/casinoreviews/f0877d1/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://kanamekey.com\" target=\"_blank\"><img src=\"https://images.opencollective.com/kaname/d15fd98/logo/256.png\" width=\"24\" height=\"24\" /></a> |\n| <a href=\"https://buy.fans/\" target=\"_blank\"><img src=\"https://images.opencollective.com/buy-instagram-followers-buyfans/2b97c05/logo/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://toss.im\" target=\"_blank\"><img src=\"https://images.opencollective.com/toss/3ed69b3/logo/256.png\" width=\"24\" height=\"24\" /></a> | <a href=\"https://workleap.com/\" target=\"_blank\"><img src=\"https://images.opencollective.com/workleap/db82f38/logo/256.png?height=256\" width=\"24\" height=\"24\" /></a> | <a href=\"https://www.sent.dm\" target=\"_blank\"><img src=\"https://avatars.githubusercontent.com/u/153308555?s=200&v=4\" width=\"24\" height=\"24\" /></a> | | | | | | |\n\n### Backers\n\nThanks go to all our backers! [[Become a backer](https://opencollective.com/react-hook-form#backer)].\n\n<a href=\"https://opencollective.com/react-hook-form#backers\">\n    <img src=\"https://opencollective.com/react-hook-form/backers.svg?width=820\" />\n</a>\n\n### Contributors\n\nThanks go to these wonderful people! [[Become a contributor](CONTRIBUTING.md)].\n\n<br />\n<br />\n\n<p align=\"center\">Documentation website supported and backed by <a href=\"https://vercel.com\"><b>Vercel</b></a></p>\n"
+        }
+      },
+      "downloads": {
+        "source": "npm",
+        "url": "https://api.npmjs.org/downloads/point/last-week/react-hook-form",
+        "page": "https://www.npmjs.com/package/react-hook-form/v/7.92.0",
+        "fetchedAt": "2026-12-03T14:15:51.346Z",
+        "data": {
+          "weekly": 62892320
+        }
+      },
+      "dependencies": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/systems/npm/packages/react-hook-form/versions/7.92.0:dependencies",
+        "page": "https://deps.dev/npm/react-hook-form/7.92.0",
+        "fetchedAt": "2026-12-03T14:15:51.171Z",
+        "unavailable": "https://api.deps.dev/v3/systems/npm/packages/react-hook-form/versions/7.92.0:dependencies returned status 404"
+      },
+      "project": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/projects/github.com%2Freact-hook-form%2Freact-hook-form",
+        "page": "https://deps.dev/project/github/react-hook-form%2Freact-hook-form",
+        "fetchedAt": "2026-12-03T14:15:51.679Z",
+        "data": {
+          "openIssues": 16,
+          "scorecardScore": 5.8,
+          "scorecardDate": "2026-08-24T00:00:00Z"
+        }
+      },
+      "vulnerabilities": {
+        "source": "OSV",
+        "url": "https://api.osv.dev/v1/query",
+        "page": "https://osv.dev/list?ecosystem=npm&q=react-hook-form",
+        "fetchedAt": "2026-12-03T14:15:51.490Z",
+        "data": {
+          "known": []
+        }
+      },
+      "github": {
+        "source": "GitHub",
+        "url": "https://api.github.com/repos/react-hook-form/react-hook-form",
+        "page": "https://github.com/react-hook-form/react-hook-form",
+        "fetchedAt": "2026-12-03T14:15:52.127Z",
+        "data": {
+          "stars": 44930,
+          "lastPush": "2026-12-03T05:35:11Z",
+          "archived": false
+        }
+      }
+    },
+    "checkVulnerabilities react-hook-form": {
+      "source": "OSV",
+      "url": "https://api.osv.dev/v1/query",
+      "page": "https://osv.dev/list?ecosystem=npm&q=react-hook-form",
+      "fetchedAt": "2026-12-03T14:15:52.580Z",
+      "data": {
+        "known": []
+      }
+    },
+    "getPackageData @hookform/resolvers": {
+      "name": "@hookform/resolvers",
+      "version": "7.0.10",
+      "npm": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/@hookform/resolvers",
+        "page": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+        "fetchedAt": "2026-12-03T14:15:53.029Z",
+        "data": {
+          "description": "React Hook Form validation resolvers: Yup, Joi, Superstruct, Zod, Vest, Class Validator, io-ts, Nope, computed-types, TypeBox, arktype, Typanion, Effect-TS and VineJS",
+          "license": "MIT",
+          "maintainers": [
+            "bluebill1049",
+            "kotarella1110",
+            "jorisre"
+          ],
+          "directDependencies": 1,
+          "peerDependencies": {
+            "ajv": "^8.12.0",
+            "joi": "^17.0.0 || ^18.0.0",
+            "yup": "^1.0.0",
+            "zod": "^3.25.0 || ^4.0.0",
+            "vest": ">=6.0.0",
+            "fp-ts": "^2.7.0",
+            "io-ts": "^2.0.0",
+            "effect": "^4.0.0",
+            "arktype": "^2.0.0 || ^3.0.0",
+            "typebox": "^1.0.0",
+            "valibot": ">=0.31.0 || ^1.0.0-beta.4 || ^1.0.0-rc",
+            "typanion": "^3.3.2",
+            "ajv-errors": "^3.0.0",
+            "ajv-formats": "^2.1.1 || ^3.0.0",
+            "superstruct": ">=0.12.0",
+            "@vinejs/vine": "^2.0.0 || ^3.0.0 || ^4.0.0",
+            "ata-validator": "^1.23.0",
+            "computed-types": "^1.0.0",
+            "nope-validator": ">=0.12.0",
+            "class-validator": ">=0.12.0",
+            "react-hook-form": "^7.55.0",
+            "class-transformer": ">=0.4.0",
+            "fluentvalidation-ts": "^3.0.0 || ^4.0.0 || ^5.0.0",
+            "@standard-schema/spec": "^1.0.0"
+          },
+          "types": "dist/index.d.ts",
+          "unpackedSize": 1216504,
+          "deprecated": null,
+          "firstReleaseDate": "2020-05-20T11:33:35.328Z",
+          "versionReleaseDate": "2026-11-30T00:48:34.336Z",
+          "releasesLastYear": 34,
+          "githubRepo": "react-hook-form/resolvers"
+        }
+      },
+      "readme": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/@hookform/resolvers",
+        "page": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+        "fetchedAt": "2026-12-03T14:15:53.029Z",
+        "data": {
+          "text": "<div align=\"center\">\n    <p align=\"center\">\n        <a href=\"https://react-hook-form.com\" title=\"React Hook Form - Simple React forms validation\">\n            <img src=\"https://react-hook-form.com/images/react-hook-form-og.png\" alt=\"React Hook Form Logo - React hook custom hook for form validation\" />\n        </a>\n    </p>\n</div>\n\n<p align=\"center\">Performant, flexible and extensible forms with easy to use validation.</p>\n\n<div align=\"center\">\n\n[![npm downloads](https://img.shields.io/npm/dm/@hookform/resolvers.svg?style=for-the-badge)](https://www.npmjs.com/package/@hookform/resolvers)\n[![npm](https://img.shields.io/npm/dt/@hookform/resolvers.svg?style=for-the-badge)](https://www.npmjs.com/package/@hookform/resolvers)\n[![npm](https://img.shields.io/bundlephobia/minzip/@hookform/resolvers?style=for-the-badge)](https://bundlephobia.com/result?p=@hookform/resolvers)\n\n</div>\n\n## React Hook Form Resolvers\n\nThis function allows you to use any external validation library such as Yup, Zod, Joi, Vest, Ajv and many others. The goal is to make sure you can seamlessly integrate whichever validation library you prefer. If you're not using a library, you can always write your own logic to validate your forms.\n\n## Install\n\nInstall your preferred validation library alongside `@hookform/resolvers`.\n\n    npm install @hookform/resolvers # npm\n    yarn add @hookform/resolvers # yarn\n    pnpm install @hookform/resolvers # pnpm\n    bun install @hookform/resolvers # bun\n\n<details>\n  <summary>Resolver Comparison</summary>\n\n| resolver            | Infer values <br /> from schema | [criteriaMode](https://react-hook-form.com/docs/useform#criteriaMode) |\n| -------------------- | -------------------------------- | ----------------------------------------------------------------------- |\n| AJV                  | ❌ | `firstError \\| all` |\n| ata-validator         | ❌ | `firstError \\| all` |\n| Arktype               | ✅ | `firstError` |\n| class-validator       | ✅ | `firstError \\| all` |\n| computed-types        | ✅ | `firstError` |\n| Effect                | ✅ | `firstError \\| all` |\n| fluentvalidation-ts   | ❌ | `firstError` |\n| io-ts                 | ✅ | `firstError` |\n| joi                   | ❌ | `firstError \\| all` |\n| Nope                  | ❌ | `firstError` |\n| Standard Schema       | ✅ | `firstError \\| all` |\n| Superstruct           | ✅ | `firstError` |\n| typanion              | ✅ | `firstError` |\n| typebox               | ✅ | `firstError \\| all` |\n| typeschema            | ❌ | `firstError \\| all` |\n| valibot               | ✅ | `firstError \\| all` |\n| vest                  | ❌ | `firstError \\| all` |\n| vine                  | ✅ | `firstError \\| all` |\n| yup                   | ✅ | `firstError \\| all` |\n| zod                   | ✅ | `firstError \\| all` |\n\n</details>\n\n## TypeScript\n\nMost of the resolvers can infer the output type from the schema. See comparison table for more details.\n\n```tsx\nuseForm<Input, Context, Output>()\n```\n\nExample:\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { zodResolver } from '@hookform/resolvers/zod';\nimport { z } from 'zod'; // or 'zod/v4'\n\nconst schema = z.object({\n  id: z.number(),\n});\n\n// Automatically infers the output type from the schema\nuseForm({\n  resolver: zodResolver(schema),\n});\n\n// Force the output type\nuseForm<z.input<typeof schema>, any, z.output<typeof schema>>({\n  resolver: zodResolver(schema),\n});\n```\n\n## Links\n\n- [React-hook-form validation resolver documentation](https://react-hook-form.com/docs/useform#resolver)\n\n### Table of Contents\n\n- [Install](#install)\n- [TypeScript](#typescript)\n- [Links](#links)\n  - [Table of Contents](#table-of-contents)\n- [API](#api)\n- [Quickstart](#quickstart)\n  - [Yup](#yup)\n  - [Zod](#zod)\n  - [Superstruct](#superstruct)\n  - [Joi](#joi)\n  - [Vest](#vest)\n  - [Class Validator](#class-validator)\n  - [io-ts](#io-ts)\n  - [Nope](#nope)\n  - [computed-types](#computed-types)\n  - [typanion](#typanion)\n  - [Ajv](#ajv)\n  - [TypeBox](#typebox)\n    - [With `Value`](#with-value)\n    - [With `Compile`](#with-compile)\n    - [Custom formats](#custom-formats)\n  - [ArkType](#arktype)\n  - [Valibot](#valibot)\n  - [TypeSchema](#typeschema)\n  - [effect-ts](#effect-ts)\n  - [VineJS](#vinejs)\n  - [fluentvalidation-ts](#fluentvalidation-ts)\n  - [standard-schema](#standard-schema)\n  - [ata-validator](#ata-validator)\n- [Backers](#backers)\n- [Contributors](#contributors)\n\n## API\n\n```\ntype Options = {\n  mode: 'async' | 'sync',\n  raw?: boolean\n}\n\nresolver(schema: object, schemaOptions?: object, resolverOptions: Options)\n```\n\n|                 | type     | Required | Description                                   |\n| --------------- | -------- | -------- | --------------------------------------------- |\n| schema          | `object` | ✓        | validation schema                             |\n| schemaOptions   | `object` |          | validation library schema options             |\n| resolverOptions | `object` |          | resolver options, `async` is the default mode |\n\n## Quickstart\n\n### [Yup](https://github.com/jquense/yup)\n\nDead simple Object schema validation.\n\n[![npm](https://img.shields.io/bundlephobia/minzip/yup?style=for-the-badge)](https://bundlephobia.com/result?p=yup)\n\n> ⚠️ Pass context via `useForm({ context })`, not via `yupResolver`'s `schemaOptions`. `schemaOptions.context` is overridden by the form context, so use the `useForm` context object instead.\n\n```tsx\n// Correct\nuseForm({\n  resolver: yupResolver(schema),\n  context: { foo: true },\n});\n\n// Avoid - schemaOptions.context will be ignored/overridden\nyupResolver(schema, { context: { foo: true } });\n```\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { yupResolver } from '@hookform/resolvers/yup';\nimport * as yup from 'yup';\n\nconst schema = yup\n  .object()\n  .shape({\n    name: yup.string().required(),\n    age: yup.number().required(),\n  })\n  .required();\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: yupResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      <input type=\"number\" {...register('age')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Zod](https://github.com/colinhacks/zod)\n\nTypeScript-first schema validation with static type inference\n\n[![npm](https://img.shields.io/bundlephobia/minzip/zod?style=for-the-badge)](https://bundlephobia.com/result?p=zod)\n\n> ⚠️ Example below uses the `valueAsNumber`, which requires `react-hook-form` v6.12.0 (released Nov 28, 2020) or later.\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { zodResolver } from '@hookform/resolvers/zod';\nimport { z } from 'zod'; // or 'zod/v4'\n\nconst schema = z.object({\n  name: z.string().min(1, { message: 'Required' }),\n  age: z.number().min(10),\n});\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: zodResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      {errors.name?.message && <p>{errors.name?.message}</p>}\n      <input type=\"number\" {...register('age', { valueAsNumber: true })} />\n      {errors.age?.message && <p>{errors.age?.message}</p>}\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n> ⚠️ If your schema uses `.default(...)` on a field, that field becomes optional on the schema's _input_ type (`z.input`) but stays required on its _output_ type (`z.output`/`z.infer`) — the default only fills it in after validation. Passing a single generic to `useForm<T>` pins both to the same type and will conflict with `zodResolver`, which infers input and output separately. Either omit the generic and let it infer from `resolver`, or specify all three explicitly:\n>\n> ```tsx\n> const schema = z.object({ debug_mode: z.boolean().default(true) });\n>\n> useForm<z.input<typeof schema>, unknown, z.output<typeof schema>>({\n>   resolver: zodResolver(schema),\n> });\n> ```\n\n### [Superstruct](https://github.com/ianstormtaylor/superstruct)\n\nA simple and composable way to validate data in JavaScript (or TypeScript).\n\n[![npm](https://img.shields.io/bundlephobia/minzip/superstruct?style=for-the-badge)](https://bundlephobia.com/result?p=superstruct)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { superstructResolver } from '@hookform/resolvers/superstruct';\nimport { object, string, number } from 'superstruct';\n\nconst schema = object({\n  name: string(),\n  age: number(),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: superstructResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      <input type=\"number\" {...register('age', { valueAsNumber: true })} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Joi](https://github.com/sideway/joi)\n\nThe most powerful data validation library for JS.\n\n[![npm](https://img.shields.io/bundlephobia/minzip/joi?style=for-the-badge)](https://bundlephobia.com/result?p=joi)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { joiResolver } from '@hookform/resolvers/joi';\nimport Joi from 'joi';\n\nconst schema = Joi.object({\n  name: Joi.string().required(),\n  age: Joi.number().required(),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: joiResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      <input type=\"number\" {...register('age')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Vest](https://github.com/ealush/vest)\n\nVest 🦺 Declarative Validation Testing.\n\n[![npm](https://img.shields.io/bundlephobia/minzip/vest?style=for-the-badge)](https://bundlephobia.com/result?p=vest)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { vestResolver } from '@hookform/resolvers/vest';\nimport { create, test, enforce } from 'vest';\n\nconst validationSuite = create((data = {}) => {\n  test('username', 'Username is required', () => {\n    enforce(data.username).isNotEmpty();\n  });\n\n  test('password', 'Password is required', () => {\n    enforce(data.password).isNotEmpty();\n  });\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: vestResolver(validationSuite),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((data) => console.log(data))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Class Validator](https://github.com/typestack/class-validator)\n\nDecorator-based property validation for classes.\n\n[![npm](https://img.shields.io/bundlephobia/minzip/class-validator?style=for-the-badge)](https://bundlephobia.com/result?p=class-validator)\n\n> ⚠️ Remember to add these options to your `tsconfig.json`!\n\n```\n\"strictPropertyInitialization\": false,\n\"experimentalDecorators\": true\n```\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { classValidatorResolver } from '@hookform/resolvers/class-validator';\nimport { Length, Min, IsEmail } from 'class-validator';\n\nclass User {\n  @Length(2, 30)\n  username: string;\n\n  @IsEmail()\n  email: string;\n}\n\nconst resolver = classValidatorResolver(User);\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm<User>({ resolver });\n\n  return (\n    <form onSubmit={handleSubmit((data) => console.log(data))}>\n      <input type=\"text\" {...register('username')} />\n      {errors.username && <span>{errors.username.message}</span>}\n      <input type=\"text\" {...register('email')} />\n      {errors.email && <span>{errors.email.message}</span>}\n      <input type=\"submit\" value=\"Submit\" />\n    </form>\n  );\n};\n```\n\n### [io-ts](https://github.com/gcanti/io-ts)\n\nValidate your data with powerful decoders.\n\n[![npm](https://img.shields.io/bundlephobia/minzip/io-ts?style=for-the-badge)](https://bundlephobia.com/result?p=io-ts)\n\n```tsx\nimport React from 'react';\nimport { useForm } from 'react-hook-form';\nimport { ioTsResolver } from '@hookform/resolvers/io-ts';\nimport t from 'io-ts';\n// you don't have to use io-ts-types, but it's very useful\nimport tt from 'io-ts-types';\n\nconst schema = t.type({\n  username: t.string,\n  age: tt.NumberFromString,\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: ioTsResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"number\" {...register('age')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n\nexport default App;\n```\n\n### [Nope](https://github.com/bvego/nope-validator)\n\nA small, simple, and fast JS validator\n\n[![npm](https://img.shields.io/bundlephobia/minzip/nope-validator?style=for-the-badge)](https://bundlephobia.com/result?p=nope-validator)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { nopeResolver } from '@hookform/resolvers/nope';\nimport Nope from 'nope-validator';\n\nconst schema = Nope.object().shape({\n  name: Nope.string().required(),\n  age: Nope.number().required(),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: nopeResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      <input type=\"number\" {...register('age')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [computed-types](https://github.com/neuledge/computed-types)\n\nTypeScript-first schema validation with static type inference\n\n[![npm](https://img.shields.io/bundlephobia/minzip/computed-types?style=for-the-badge)](https://bundlephobia.com/result?p=computed-types)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { computedTypesResolver } from '@hookform/resolvers/computed-types';\nimport Schema, { number, string } from 'computed-types';\n\nconst schema = Schema({\n  username: string.min(1).error('username field is required'),\n  age: number,\n});\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: computedTypesResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      {errors.name?.message && <p>{errors.name?.message}</p>}\n      <input type=\"number\" {...register('age', { valueAsNumber: true })} />\n      {errors.age?.message && <p>{errors.age?.message}</p>}\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [typanion](https://github.com/arcanis/typanion)\n\nStatic and runtime type assertion library with no dependencies\n\n[![npm](https://img.shields.io/bundlephobia/minzip/typanion?style=for-the-badge)](https://bundlephobia.com/result?p=typanion)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { typanionResolver } from '@hookform/resolvers/typanion';\nimport * as t from 'typanion';\n\nconst isUser = t.isObject({\n  username: t.applyCascade(t.isString(), [t.hasMinLength(1)]),\n  age: t.applyCascade(t.isNumber(), [\n    t.isInteger(),\n    t.isInInclusiveRange(1, 100),\n  ]),\n});\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: typanionResolver(isUser),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      {errors.name?.message && <p>{errors.name?.message}</p>}\n      <input type=\"number\" {...register('age')} />\n      {errors.age?.message && <p>{errors.age?.message}</p>}\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Ajv](https://github.com/ajv-validator/ajv)\n\nThe fastest JSON validator for Node.js and browser\n\n[![npm](https://img.shields.io/bundlephobia/minzip/ajv?style=for-the-badge)](https://bundlephobia.com/result?p=ajv)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { ajvResolver } from '@hookform/resolvers/ajv';\n\n// must use `minLength: 1` to implement required field\nconst schema = {\n  type: 'object',\n  properties: {\n    username: {\n      type: 'string',\n      minLength: 1,\n      errorMessage: { minLength: 'username field is required' },\n    },\n    password: {\n      type: 'string',\n      minLength: 1,\n      errorMessage: { minLength: 'password field is required' },\n    },\n  },\n  required: ['username', 'password'],\n  additionalProperties: false,\n};\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: ajvResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((data) => console.log(data))}>\n      <input {...register('username')} />\n      {errors.username && <span>{errors.username.message}</span>}\n      <input {...register('password')} />\n      {errors.password && <span>{errors.password.message}</span>}\n      <button type=\"submit\">submit</button>\n    </form>\n  );\n};\n```\n\n### [TypeBox](https://github.com/sinclairzx81/typebox)\n\nJSON Schema Type Builder with Static Type Resolution for TypeScript\n\n[![npm](https://img.shields.io/bundlephobia/minzip/typebox?style=for-the-badge)](https://bundlephobia.com/result?p=typebox)\n\n> Requires `typebox` 1.x (`npm install typebox`). The legacy `@sinclair/typebox` 0.x package is no longer supported.\n\n#### With `Value`\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { typeboxResolver } from '@hookform/resolvers/typebox';\nimport { Type } from 'typebox';\n\nconst schema = Type.Object({\n  username: Type.String({ minLength: 1 }),\n  password: Type.String({ minLength: 1 }),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: typeboxResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n#### With `Compile`\n\nA high-performance JIT of `TypeBox`, [read more](https://sinclairzx81.github.io/typebox/#/docs/compile/overview)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { typeboxResolver } from '@hookform/resolvers/typebox';\nimport { Type } from 'typebox';\nimport { Compile } from 'typebox/compile';\n\nconst schema = Type.Object({\n  username: Type.String({ minLength: 1 }),\n  password: Type.String({ minLength: 1 }),\n});\n\nconst typecheck = Compile(schema);\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: typeboxResolver(typecheck),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n#### Custom formats\n\n`typeboxResolver` validates using `typebox`'s own `Value.Errors` (or the compiled `Validator`), so custom\nstring formats must be registered with TypeBox's `Format` registry before they're used:\n\n```tsx\nimport { Format } from 'typebox/format';\n\nFormat.Set('slug', (value) => /^[a-z0-9-]+$/.test(value));\n```\n\nMake sure this registration runs against the same `typebox` module instance the schema was built with.\n\n### [ArkType](https://github.com/arktypeio/arktype)\n\nTypeScript's 1:1 validator, optimized from editor to runtime\n\n[![npm](https://img.shields.io/bundlephobia/minzip/arktype?style=for-the-badge)](https://bundlephobia.com/result?p=arktype)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { arktypeResolver } from '@hookform/resolvers/arktype';\nimport { type } from 'arktype';\n\nconst schema = type({\n  username: 'string>1',\n  password: 'string>1',\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: arktypeResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [Valibot](https://github.com/fabian-hiller/valibot)\n\nThe modular and type safe schema library for validating structural data\n\n[![npm](https://img.shields.io/bundlephobia/minzip/valibot?style=for-the-badge)](https://bundlephobia.com/result?p=valibot)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { valibotResolver } from '@hookform/resolvers/valibot';\nimport * as v from 'valibot';\n\nconst schema = v.object({\n  username: v.pipe(\n    v.string('username is required'),\n    v.minLength(3, 'Needs to be at least 3 characters'),\n    v.endsWith('cool', 'Needs to end with `cool`'),\n  ),\n  password: v.string('password is required'),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: valibotResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n> ⚠️ If your schema uses `v.transform(...)` (or `v.pipe(..., v.transform(...))`) on a field, that field's\n> parsed _output_ type can differ from what the user actually types (its _input_ type) — e.g. a string\n> input transformed into a number. Passing a single generic to `useForm<T>` pins both the submitted values\n> and the `handleSubmit` payload to that one type, which conflicts with `valibotResolver`, since it infers\n> input and output separately. Either omit the generic and let it infer from `resolver`, or specify all\n> three explicitly:\n>\n> ```tsx\n> const schema = v.object({\n>   name: v.string(),\n>   number: v.pipe(v.string(), v.transform(Number)),\n> });\n>\n> useForm<v.InferInput<typeof schema>, unknown, v.InferOutput<typeof schema>>({\n>   resolver: valibotResolver(schema),\n> });\n> ```\n\n### [TypeSchema](https://typeschema.com)\n\nUniversal adapter for schema validation, compatible with [any validation library](https://typeschema.com/#coverage)\n\n[![npm](https://img.shields.io/bundlephobia/minzip/@typeschema/main?style=for-the-badge)](https://bundlephobia.com/result?p=@typeschema/main)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { typeschemaResolver } from '@hookform/resolvers/typeschema';\nimport { z } from 'zod';\n\n// Use your favorite validation library\nconst schema = z.object({\n  username: z.string().min(1, { message: 'Required' }),\n  password: z.number().min(1, { message: 'Required' }),\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: typeschemaResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [effect-ts](https://github.com/Effect-TS/effect)\n\nA powerful TypeScript framework that provides a fully-fledged functional effect system with a rich standard library. Requires `effect` v4 (use `@hookform/resolvers` v5 for `effect` v3).\n\n[![npm](https://img.shields.io/bundlephobia/minzip/effect?style=for-the-badge)](https://bundlephobia.com/result?p=effect)\n\n```tsx\nimport React from 'react';\nimport { useForm } from 'react-hook-form';\nimport { effectTsResolver } from '@hookform/resolvers/effect-ts';\nimport { Schema } from 'effect';\n\nconst schema = Schema.Struct({\n  username: Schema.String.check(\n    Schema.isNonEmpty({ message: 'username required' }),\n  ),\n  password: Schema.String.check(\n    Schema.isNonEmpty({ message: 'password required' }),\n  ),\n});\n\ntype FormData = typeof schema.Type;\n\ninterface Props {\n  onSubmit: (data: FormData) => void;\n}\n\nfunction TestComponent({ onSubmit }: Props) {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n    // provide generic if TS has issues inferring types\n  } = useForm<FormData>({\n    resolver: effectTsResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit(onSubmit)}>\n      <input {...register('username')} />\n      {errors.username && <span role=\"alert\">{errors.username.message}</span>}\n\n      <input {...register('password')} />\n      {errors.password && <span role=\"alert\">{errors.password.message}</span>}\n\n      <button type=\"submit\">submit</button>\n    </form>\n  );\n}\n```\n\n### [VineJS](https://github.com/vinejs/vine)\n\nVineJS is a form data validation library for Node.js\n\n[![npm](https://img.shields.io/bundlephobia/minzip/@vinejs/vine?style=for-the-badge)](https://bundlephobia.com/result?p=@vinejs/vine)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { vineResolver } from '@hookform/resolvers/vine';\nimport vine from '@vinejs/vine';\n\nconst schema = vine.create({\n  username: vine.string().minLength(1),\n  password: vine.string().minLength(1),\n});\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: vineResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      {errors.username && <span role=\"alert\">{errors.username.message}</span>}\n      <input {...register('password')} />\n      {errors.password && <span role=\"alert\">{errors.password.message}</span>}\n      <button type=\"submit\">submit</button>\n    </form>\n  );\n};\n```\n\n### [fluentvalidation-ts](https://github.com/AlexJPotter/fluentvalidation-ts)\n\nA TypeScript-first library for building strongly-typed validation rules\n\n[![npm](https://img.shields.io/bundlephobia/minzip/fluentvalidation-ts?style=for-the-badge)](https://bundlephobia.com/result?p=fluentvalidation-ts)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { fluentValidationResolver } from '@hookform/resolvers/fluentvalidation-ts';\nimport { Validator } from 'fluentvalidation-ts';\n\nclass FormDataValidator extends Validator<FormData> {\n  constructor() {\n    super();\n\n    this.ruleFor('username')\n      .notEmpty()\n      .withMessage('username is a required field');\n    this.ruleFor('password')\n      .notEmpty()\n      .withMessage('password is a required field');\n  }\n}\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: fluentValidationResolver(new FormDataValidator()),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      {errors.username && <span role=\"alert\">{errors.username.message}</span>}\n      <input {...register('password')} />\n      {errors.password && <span role=\"alert\">{errors.password.message}</span>}\n      <button type=\"submit\">submit</button>\n    </form>\n  );\n};\n```\n\n### [standard-schema](https://github.com/standard-schema/standard-schema)\n\nA standard interface for TypeScript schema validation libraries\n\n[![npm](https://img.shields.io/bundlephobia/minzip/@standard-schema/spec?style=for-the-badge)](https://bundlephobia.com/result?p=@standard-schema/spec)\n\nExample zod\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { standardSchemaResolver } from '@hookform/resolvers/standard-schema';\nimport { z } from 'zod';\n\nconst schema = z.object({\n  name: z.string().min(1, { message: 'Required' }),\n  age: z.number().min(10),\n});\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: standardSchemaResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('name')} />\n      {errors.name?.message && <p>{errors.name?.message}</p>}\n      <input type=\"number\" {...register('age', { valueAsNumber: true })} />\n      {errors.age?.message && <p>{errors.age?.message}</p>}\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\nExample arkType\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { standardSchemaResolver } from '@hookform/resolvers/standard-schema';\nimport { type } from 'arktype';\n\nconst schema = type({\n  username: 'string>1',\n  password: 'string>1',\n});\n\nconst App = () => {\n  const { register, handleSubmit } = useForm({\n    resolver: standardSchemaResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((d) => console.log(d))}>\n      <input {...register('username')} />\n      <input type=\"password\" {...register('password')} />\n      <input type=\"submit\" />\n    </form>\n  );\n};\n```\n\n### [ata-validator](https://github.com/nicholasgasior/ata-validator)\n\nA JSON Schema-based validator for JavaScript and TypeScript\n\n[![npm](https://img.shields.io/bundlephobia/minzip/ata-validator?style=for-the-badge)](https://bundlephobia.com/result?p=ata-validator)\n\n```tsx\nimport { useForm } from 'react-hook-form';\nimport { ataResolver } from '@hookform/resolvers/ata-validator';\n\nconst schema = {\n  type: 'object',\n  properties: {\n    username: {\n      type: 'string',\n      minLength: 1,\n    },\n    password: {\n      type: 'string',\n      minLength: 1,\n    },\n  },\n  required: ['username', 'password'],\n};\n\nconst App = () => {\n  const {\n    register,\n    handleSubmit,\n    formState: { errors },\n  } = useForm({\n    resolver: ataResolver(schema),\n  });\n\n  return (\n    <form onSubmit={handleSubmit((data) => console.log(data))}>\n      <input {...register('username')} />\n      {errors.username && <span>{errors.username.message}</span>}\n      <input {...register('password')} />\n      {errors.password && <span>{errors.password.message}</span>}\n      <button type=\"submit\">submit</button>\n    </form>\n  );\n};\n```\n\n## Backers\n\nThanks go to all our backers! [[Become a backer](https://opencollective.com/react-hook-form#backer)].\n\n<a href=\"https://opencollective.com/react-hook-form#backers\">\n    <img src=\"https://opencollective.com/react-hook-form/backers.svg?width=950\" alt=\"React Hook Form backers\" />\n</a>\n\n## Contributors\n\nThanks go to these wonderful people! [[Become a contributor](CONTRIBUTING.md)].\n"
+        }
+      },
+      "downloads": {
+        "source": "npm",
+        "url": "https://api.npmjs.org/downloads/point/last-week/@hookform/resolvers",
+        "page": "https://www.npmjs.com/package/@hookform/resolvers/v/7.0.10",
+        "fetchedAt": "2026-12-03T14:15:52.974Z",
+        "data": {
+          "weekly": 52071874
+        }
+      },
+      "dependencies": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/systems/npm/packages/%40hookform%2Fresolvers/versions/7.0.10:dependencies",
+        "page": "https://deps.dev/npm/%40hookform%2Fresolvers/7.0.10",
+        "fetchedAt": "2026-12-03T14:15:52.969Z",
+        "unavailable": "https://api.deps.dev/v3/systems/npm/packages/%40hookform%2Fresolvers/versions/7.0.10:dependencies returned status 404"
+      },
+      "project": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/projects/github.com%2Freact-hook-form%2Fresolvers",
+        "page": "https://deps.dev/project/github/react-hook-form%2Fresolvers",
+        "fetchedAt": "2026-12-03T14:15:53.306Z",
+        "data": {
+          "openIssues": 0,
+          "scorecardScore": 5.3,
+          "scorecardDate": "2026-08-24T00:00:00Z"
+        }
+      },
+      "vulnerabilities": {
+        "source": "OSV",
+        "url": "https://api.osv.dev/v1/query",
+        "page": "https://osv.dev/list?ecosystem=npm&q=%40hookform%2Fresolvers",
+        "fetchedAt": "2026-12-03T14:15:53.199Z",
+        "data": {
+          "known": []
+        }
+      },
+      "github": {
+        "source": "GitHub",
+        "url": "https://api.github.com/repos/react-hook-form/resolvers",
+        "page": "https://github.com/react-hook-form/resolvers",
+        "fetchedAt": "2026-12-03T14:15:53.698Z",
+        "data": {
+          "stars": 2267,
+          "lastPush": "2026-11-30T15:50:45Z",
+          "archived": false
+        }
+      }
+    },
+    "checkVulnerabilities @hookform/resolvers": {
+      "source": "OSV",
+      "url": "https://api.osv.dev/v1/query",
+      "page": "https://osv.dev/list?ecosystem=npm&q=%40hookform%2Fresolvers",
+      "fetchedAt": "2026-12-03T14:15:54.415Z",
+      "data": {
+        "known": []
+      }
+    },
+    "getPackageData zod": {
+      "name": "zod",
+      "version": "4.6.7",
+      "npm": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/zod",
+        "page": "https://www.npmjs.com/package/zod/v/4.6.7",
+        "fetchedAt": "2026-12-03T14:15:54.743Z",
+        "data": {
+          "description": "TypeScript-first schema declaration and validation library with static type inference",
+          "license": "MIT",
+          "maintainers": [
+            "colinhacks"
+          ],
+          "directDependencies": 0,
+          "peerDependencies": {},
+          "types": "./index.d.cts",
+          "unpackedSize": 6148944,
+          "deprecated": null,
+          "firstReleaseDate": "2020-03-07T21:19:15.387Z",
+          "versionReleaseDate": "2026-10-12T16:29:37.778Z",
+          "releasesLastYear": 209,
+          "githubRepo": "colinhacks/zod"
+        }
+      },
+      "readme": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/zod",
+        "page": "https://www.npmjs.com/package/zod/v/4.6.7",
+        "fetchedAt": "2026-12-03T14:15:54.743Z",
+        "data": {
+          "text": "<p align=\"center\">\n  <img src=\"logo.svg\" width=\"200px\" align=\"center\" alt=\"Zod logo\" />\n  <h1 align=\"center\">Zod</h1>\n  <p align=\"center\">\n    TypeScript-first schema validation with static type inference\n    <br/>\n    by <a href=\"https://x.com/colinhacks\">@colinhacks</a>\n  </p>\n</p>\n<br/>\n\n<p align=\"center\">\n<a href=\"https://github.com/colinhacks/zod/actions?query=branch%3Amain\"><img src=\"https://github.com/colinhacks/zod/actions/workflows/test.yml/badge.svg?event=push&branch=main\" alt=\"Zod CI status\" /></a>\n<a href=\"https://opensource.org/licenses/MIT\" rel=\"nofollow\"><img src=\"https://img.shields.io/github/license/colinhacks/zod\" alt=\"License\"></a>\n<a href=\"https://www.npmjs.com/package/zod\" rel=\"nofollow\"><img src=\"https://img.shields.io/npm/dw/zod.svg\" alt=\"npm\"></a>\n<a href=\"https://discord.gg/KaSRdyX2vc\" rel=\"nofollow\"><img src=\"https://img.shields.io/discord/893487829802418277?label=Discord&logo=discord&logoColor=white\" alt=\"discord server\"></a>\n<a href=\"https://github.com/colinhacks/zod\" rel=\"nofollow\"><img src=\"https://img.shields.io/github/stars/colinhacks/zod\" alt=\"stars\"></a>\n</p>\n\n<div align=\"center\">\n  <a href=\"https://zod.dev/api\">Docs</a>\n  <span>&nbsp;&nbsp;•&nbsp;&nbsp;</span>\n  <a href=\"https://discord.gg/RcG33DQJdf\">Discord</a>\n  <span>&nbsp;&nbsp;•&nbsp;&nbsp;</span>\n  <a href=\"https://twitter.com/colinhacks\">𝕏</a>\n  <span>&nbsp;&nbsp;•&nbsp;&nbsp;</span>\n  <a href=\"https://bsky.app/profile/zod.dev\">Bluesky</a>\n  <br />\n</div>\n\n<br/>\n<br/>\n\n### [Read the docs →](https://zod.dev/api)\n\n<br/>\n<br/>\n\n## What is Zod?\n\nZod is a TypeScript-first validation library. Define a schema and parse some data with it. You'll get back a strongly typed, validated result.\n\n```ts\nimport * as z from \"zod\";\n\nconst User = z.object({\n  name: z.string(),\n});\n\n// some untrusted data...\nconst input = {\n  /* stuff */\n};\n\n// the parsed result is validated and type safe!\nconst data = User.parse(input);\n\n// so you can use it with confidence :)\nconsole.log(data.name);\n```\n\n<br/>\n\n## Features\n\n- Zero external dependencies\n- Works in Node.js and all modern browsers\n- Tiny: `2kb` core bundle (gzipped)\n- Immutable API: methods return a new instance\n- Concise interface\n- Works with TypeScript and plain JS\n- Built-in JSON Schema conversion\n- Extensive ecosystem\n\n<br/>\n\n## Installation\n\n```sh\nnpm install zod\n```\n\n<br/>\n\n## Basic usage\n\nBefore you can do anything else, you need to define a schema. For the purposes of this guide, we'll use a simple object schema.\n\n```ts\nimport * as z from \"zod\";\n\nconst Player = z.object({\n  username: z.string(),\n  xp: z.number(),\n});\n```\n\n### Parsing data\n\nGiven any Zod schema, use `.parse` to validate an input. If it's valid, Zod returns a strongly-typed _deep clone_ of the input.\n\n```ts\nPlayer.parse({ username: \"billie\", xp: 100 });\n// => returns { username: \"billie\", xp: 100 }\n```\n\n**Note** — If your schema uses certain asynchronous APIs like `async` [refinements](https://zod.dev/api#refinements) or [transforms](https://zod.dev/api#transforms), you'll need to use the `.parseAsync()` method instead.\n\n```ts\nconst schema = z.string().refine(async (val) => val.length <= 8);\n\nawait schema.parseAsync(\"hello\");\n// => \"hello\"\n```\n\n### AOT compilation\n\nFor hot validation paths, `z.compile(schema)` returns a schema clone with an ahead-of-time compiled fast path. Valid inputs take the compiled path; invalid inputs fall back to the regular parser so error reporting stays identical.\n\nAcross a 55-schema benchmark the median speedup is **2.4x**, and it scales with how much work the schema does per parse: a large array of objects is ~9x, a 20-key object ~9x, a nested object ~4.5x, while a bare `z.string()` gains nothing — compilation removes per-node dispatch and allocation, and a single `typeof` has none to remove.\n\n```ts\nconst CompiledPlayer = z.compile(Player);\n\nCompiledPlayer.parse({ username: \"billie\", xp: 100 });\n```\n\nTo enable compilation globally for schemas constructed after import:\n\n```ts\nimport \"zod/compile\"; // place before modules that define schemas\n```\n\nThings to know:\n\n- Compilation uses `new Function`. Global mode is automatically disabled when `z.config({ jitless: true })` is set (e.g. CSP environments); calling `z.compile()` directly is an explicit opt-in.\n- Schemas with async refinements or transforms can't be compiled, and neither can a few other constructs. That is not an error: `z.compile()` hands the schema back unchanged and it keeps using the regular parser, exactly as global mode leaves it. Pass `{ strict: true }` to throw `ZodCompileAsyncError` / `ZodCompileUnsupportedError` instead.\n- On invalid input, refinements and transforms may run twice (fast path, then fallback).\n- Deriving a new schema from a compiled one (`.refine()`, `.extend()`, etc.) returns an uncompiled schema — compile the final schema.\n\nSee [`compile` docs](https://zod.dev/compile) for details.\n\n### Handling errors\n\nWhen validation fails, the `.parse()` method will throw a `ZodError` instance with granular information about the validation issues.\n\n```ts\ntry {\n  Player.parse({ username: 42, xp: \"100\" });\n} catch (err) {\n  if (err instanceof z.ZodError) {\n    err.issues;\n    /* [\n      {\n        expected: 'string',\n        code: 'invalid_type',\n        path: [ 'username' ],\n        message: 'Invalid input: expected string, received number'\n      },\n      {\n        expected: 'number',\n        code: 'invalid_type',\n        path: [ 'xp' ],\n        message: 'Invalid input: expected number, received string'\n      }\n    ] */\n  }\n}\n```\n\nTo avoid a `try/catch` block, you can use the `.safeParse()` method to get back a plain result object containing either the successfully parsed data or a `ZodError`. The result type is a [discriminated union](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions), so you can handle both cases conveniently.\n\n```ts\nconst result = Player.safeParse({ username: 42, xp: \"100\" });\nif (!result.success) {\n  result.error; // ZodError instance\n} else {\n  result.data; // { username: string; xp: number }\n}\n```\n\n**Note** — If your schema uses certain asynchronous APIs like `async` [refinements](https://zod.dev/api#refinements) or [transforms](https://zod.dev/api#transforms), you'll need to use the `.safeParseAsync()` method instead.\n\n```ts\nconst schema = z.string().refine(async (val) => val.length <= 8);\n\nawait schema.safeParseAsync(\"hello\");\n// => { success: true; data: \"hello\" }\n```\n\n### Inferring types\n\nZod infers a static type from your schema definitions. You can extract this type with the `z.infer<>` utility and use it however you like.\n\n```ts\nconst Player = z.object({\n  username: z.string(),\n  xp: z.number(),\n});\n\n// extract the inferred type\ntype Player = z.infer<typeof Player>;\n\n// use it in your code\nconst player: Player = { username: \"billie\", xp: 100 };\n```\n\nIn some cases, the input & output types of a schema can diverge. For instance, the `.transform()` API can convert the input from one type to another. In these cases, you can extract the input and output types independently:\n\n```ts\nconst mySchema = z.string().transform((val) => val.length);\n\ntype MySchemaIn = z.input<typeof mySchema>;\n// => string\n\ntype MySchemaOut = z.output<typeof mySchema>; // equivalent to z.infer<typeof mySchema>\n// number\n```\n"
+        }
+      },
+      "downloads": {
+        "source": "npm",
+        "url": "https://api.npmjs.org/downloads/point/last-week/zod",
+        "page": "https://www.npmjs.com/package/zod/v/4.6.7",
+        "fetchedAt": "2026-12-03T14:15:54.631Z",
+        "data": {
+          "weekly": 438538364
+        }
+      },
+      "dependencies": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/systems/npm/packages/zod/versions/4.6.7:dependencies",
+        "page": "https://deps.dev/npm/zod/4.6.7",
+        "fetchedAt": "2026-12-03T14:15:54.608Z",
+        "data": {
+          "total": 0
+        }
+      },
+      "project": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/projects/github.com%2Fcolinhacks%2Fzod",
+        "page": "https://deps.dev/project/github/colinhacks%2Fzod",
+        "fetchedAt": "2026-12-03T14:15:54.943Z",
+        "data": {
+          "openIssues": 133,
+          "scorecardScore": 5.1,
+          "scorecardDate": "2026-08-24T00:00:00Z"
+        }
+      },
+      "vulnerabilities": {
+        "source": "OSV",
+        "url": "https://api.osv.dev/v1/query",
+        "page": "https://osv.dev/list?ecosystem=npm&q=zod",
+        "fetchedAt": "2026-12-03T14:15:54.862Z",
+        "data": {
+          "known": []
+        }
+      },
+      "github": {
+        "source": "GitHub",
+        "url": "https://api.github.com/repos/colinhacks/zod",
+        "page": "https://github.com/colinhacks/zod",
+        "fetchedAt": "2026-12-03T14:15:55.247Z",
+        "data": {
+          "stars": 44595,
+          "lastPush": "2026-12-02T17:10:13Z",
+          "archived": false
+        }
+      }
+    },
+    "checkVulnerabilities zod": {
+      "source": "OSV",
+      "url": "https://api.osv.dev/v1/query",
+      "page": "https://osv.dev/list?ecosystem=npm&q=zod",
+      "fetchedAt": "2026-12-03T14:15:55.710Z",
+      "data": {
+        "known": []
+      }
+    },
+    "getPackageData yup": {
+      "name": "yup",
+      "version": "1.7.1",
+      "npm": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/yup",
+        "page": "https://www.npmjs.com/package/yup/v/1.7.1",
+        "fetchedAt": "2026-12-03T14:15:55.924Z",
+        "data": {
+          "description": "Dead simple Object schema validation",
+          "license": "MIT",
+          "maintainers": [
+            "monastic.panic"
+          ],
+          "directDependencies": 4,
+          "peerDependencies": {},
+          "types": "./index.d.ts",
+          "unpackedSize": 270432,
+          "deprecated": null,
+          "firstReleaseDate": "2014-10-18T15:33:17.295Z",
+          "versionReleaseDate": "2025-09-21T13:59:55.107Z",
+          "releasesLastYear": 0,
+          "githubRepo": "jquense/yup"
+        }
+      },
+      "readme": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/yup",
+        "page": "https://www.npmjs.com/package/yup/v/1.7.1",
+        "fetchedAt": "2026-12-03T14:15:55.924Z",
+        "data": {
+          "text": "# Yup\n\nYup is a schema builder for runtime value parsing and validation. Define a schema, transform a value to match, assert the shape of an existing value, or both. Yup schema are extremely expressive and allow modeling complex, interdependent validations, or value transformation.\n\n> **You are viewing docs for the v1.0.0 of yup, pre-v1 docs are available: [here](https://github.com/jquense/yup/tree/pre-v1)**\n\n**Killer Features**:\n\n- Concise yet expressive schema interface, equipped to model simple to complex data models\n- Powerful TypeScript support. Infer static types from schema, or ensure schema correctly implement a type\n- Built-in async validation support. Model server-side and client-side validation equally well\n- Extensible: add your own type-safe methods and schema\n- Rich error details, make debugging a breeze\n- Compatible with [Standard Schema](https://github.com/standard-schema/standard-schema)\n\n## Getting Started\n\nSchema are comprised of parsing actions (transforms) as well as assertions (tests) about the input value.\nValidate an input value to parse it and run the configured set of assertions. Chain together methods to build a schema.\n\n```ts\nimport { object, string, number, date, InferType } from 'yup';\n\nlet userSchema = object({\n  name: string().required(),\n  age: number().required().positive().integer(),\n  email: string().email(),\n  website: string().url().nullable(),\n  createdOn: date().default(() => new Date()),\n});\n\n// parse and assert validity\nlet user = await userSchema.validate(await fetchUser());\n\ntype User = InferType<typeof userSchema>;\n/* {\n  name: string;\n  age: number;\n  email?: string | undefined\n  website?: string | null | undefined\n  createdOn: Date\n}*/\n```\n\nUse a schema to coerce or \"cast\" an input value into the correct type, and optionally\ntransform that value into more concrete and specific values, without making further assertions.\n\n```ts\n// Attempts to coerce values to the correct type\nlet parsedUser = userSchema.cast({\n  name: 'jimmy',\n  age: '24',\n  createdOn: '2014-09-23T19:25:25Z',\n});\n// ✅  { name: 'jimmy', age: 24, createdOn: Date }\n```\n\nKnow that your input value is already parsed? You can \"strictly\" validate an input, and avoid the overhead\nof running parsing logic.\n\n```ts\n// ❌  ValidationError \"age is not a number\"\nlet parsedUser = await userSchema.validate(\n  {\n    name: 'jimmy',\n    age: '24',\n  },\n  { strict: true },\n);\n```\n\n## Table of Contents\n\n<!-- START doctoc generated TOC please keep comment here to allow auto update -->\n<!-- DON'T EDIT THIS SECTION, INSTEAD RE-RUN doctoc TO UPDATE -->\n\n- [Schema basics](#schema-basics)\n  - [Parsing: Transforms](#parsing-transforms)\n  - [Validation: Tests](#validation-tests)\n    - [Customizing errors](#customizing-errors)\n  - [Composition and Reuse](#composition-and-reuse)\n- [TypeScript integration](#typescript-integration)\n  - [Schema defaults](#schema-defaults)\n  - [Ensuring a schema matches an existing type](#ensuring-a-schema-matches-an-existing-type)\n  - [Extending built-in schema with new methods](#extending-built-in-schema-with-new-methods)\n  - [TypeScript configuration](#typescript-configuration)\n- [Error message customization](#error-message-customization)\n  - [localization and i18n](#localization-and-i18n)\n- [Standard Schema Support](#standard-schema-support)\n- [API](#api)\n  - [`yup`](#yup)\n    - [`reach(schema: Schema, path: string, value?: object, context?: object): Schema`](#reachschema-schema-path-string-value-object-context-object-schema)\n    - [`addMethod(schemaType: Schema, name: string, method: ()=> Schema): void`](#addmethodschematype-schema-name-string-method--schema-void)\n    - [`ref(path: string, options: { contextPrefix: string }): Ref`](#refpath-string-options--contextprefix-string--ref)\n    - [`lazy((value: any) => Schema): Lazy`](#lazyvalue-any--schema-lazy)\n    - [`ValidationError(errors: string | Array<string>, value: any, path: string)`](#validationerrorerrors-string--arraystring-value-any-path-string)\n  - [`Schema`](#schema)\n    - [`Schema.clone(): Schema`](#schemaclone-schema)\n    - [`Schema.label(label: string): Schema`](#schemalabellabel-string-schema)\n    - [`Schema.meta(metadata: SchemaMetadata): Schema`](#schemametametadata-schemametadata-schema)\n    - [`Schema.describe(options?: ResolveOptions): SchemaDescription`](#schemadescribeoptions-resolveoptions-schemadescription)\n    - [`Schema.concat(schema: Schema): Schema`](#schemaconcatschema-schema-schema)\n    - [`Schema.validate(value: any, options?: object): Promise<InferType<Schema>, ValidationError>`](#schemavalidatevalue-any-options-object-promiseinfertypeschema-validationerror)\n    - [`Schema.validateSync(value: any, options?: object): InferType<Schema>`](#schemavalidatesyncvalue-any-options-object-infertypeschema)\n    - [`Schema.validateAt(path: string, value: any, options?: object): Promise<InferType<Schema>, ValidationError>`](#schemavalidateatpath-string-value-any-options-object-promiseinfertypeschema-validationerror)\n    - [`Schema.validateSyncAt(path: string, value: any, options?: object): InferType<Schema>`](#schemavalidatesyncatpath-string-value-any-options-object-infertypeschema)\n    - [`Schema.isValid(value: any, options?: object): Promise<boolean>`](#schemaisvalidvalue-any-options-object-promiseboolean)\n    - [`Schema.isValidSync(value: any, options?: object): boolean`](#schemaisvalidsyncvalue-any-options-object-boolean)\n    - [`Schema.cast(value: any, options = {}): InferType<Schema>`](#schemacastvalue-any-options---infertypeschema)\n    - [`Schema.isType(value: any): value is InferType<Schema>`](#schemaistypevalue-any-value-is-infertypeschema)\n    - [`Schema.strict(enabled: boolean = false): Schema`](#schemastrictenabled-boolean--false-schema)\n    - [`Schema.strip(enabled: boolean = true): Schema`](#schemastripenabled-boolean--true-schema)\n    - [`Schema.withMutation(builder: (current: Schema) => void): void`](#schemawithmutationbuilder-current-schema--void-void)\n    - [`Schema.default(value: any): Schema`](#schemadefaultvalue-any-schema)\n    - [`Schema.getDefault(options?: object): Any`](#schemagetdefaultoptions-object-any)\n    - [`Schema.nullable(message?: string | function): Schema`](#schemanullablemessage-string--function-schema)\n    - [`Schema.nonNullable(message?: string | function): Schema`](#schemanonnullablemessage-string--function-schema)\n    - [`Schema.defined(): Schema`](#schemadefined-schema)\n    - [`Schema.optional(): Schema`](#schemaoptional-schema)\n    - [`Schema.required(message?: string | function): Schema`](#schemarequiredmessage-string--function-schema)\n    - [`Schema.notRequired(): Schema`](#schemanotrequired-schema)\n    - [`Schema.typeError(message: string): Schema`](#schematypeerrormessage-string-schema)\n    - [`Schema.oneOf(arrayOfValues: Array<any>, message?: string | function): Schema` Alias: `equals`](#schemaoneofarrayofvalues-arrayany-message-string--function-schema-alias-equals)\n    - [`Schema.notOneOf(arrayOfValues: Array<any>, message?: string | function)`](#schemanotoneofarrayofvalues-arrayany-message-string--function)\n    - [`Schema.when(keys: string | string[], builder: object | (values: any[], schema) => Schema): Schema`](#schemawhenkeys-string--string-builder-object--values-any-schema--schema-schema)\n    - [`Schema.test(name: string, message: string | function | any, test: function): Schema`](#schematestname-string-message-string--function--any-test-function-schema)\n    - [`Schema.test(options: object): Schema`](#schematestoptions-object-schema)\n    - [`Schema.transform((currentValue: any, originalValue: any, schema: Schema,  options: object) => any): Schema`](#schematransformcurrentvalue-any-originalvalue-any-schema-schema--options-object--any-schema)\n  - [mixed](#mixed)\n  - [string](#string)\n    - [`string.required(message?: string | function): Schema`](#stringrequiredmessage-string--function-schema)\n    - [`string.length(limit: number | Ref, message?: string | function): Schema`](#stringlengthlimit-number--ref-message-string--function-schema)\n    - [`string.min(limit: number | Ref, message?: string | function): Schema`](#stringminlimit-number--ref-message-string--function-schema)\n    - [`string.max(limit: number | Ref, message?: string | function): Schema`](#stringmaxlimit-number--ref-message-string--function-schema)\n    - [`string.matches(regex: Regex, message?: string | function): Schema`](#stringmatchesregex-regex-message-string--function-schema)\n    - [`string.matches(regex: Regex, options: { message: string, excludeEmptyString: bool }): Schema`](#stringmatchesregex-regex-options--message-string-excludeemptystring-bool--schema)\n    - [`string.email(message?: string | function): Schema`](#stringemailmessage-string--function-schema)\n    - [`string.url(message?: string | function): Schema`](#stringurlmessage-string--function-schema)\n    - [`string.uuid(message?: string | function): Schema`](#stringuuidmessage-string--function-schema)\n    - [`string.datetime(options?: {message?: string | function, allowOffset?: boolean, precision?: number})`](#stringdatetimeoptions-message-string--function-allowoffset-boolean-precision-number)\n    - [`string.datetime(message?: string | function)`](#stringdatetimemessage-string--function)\n    - [`string.ensure(): Schema`](#stringensure-schema)\n    - [`string.trim(message?: string | function): Schema`](#stringtrimmessage-string--function-schema)\n    - [`string.lowercase(message?: string | function): Schema`](#stringlowercasemessage-string--function-schema)\n    - [`string.uppercase(message?: string | function): Schema`](#stringuppercasemessage-string--function-schema)\n  - [number](#number)\n    - [`number.min(limit: number | Ref, message?: string | function): Schema`](#numberminlimit-number--ref-message-string--function-schema)\n    - [`number.max(limit: number | Ref, message?: string | function): Schema`](#numbermaxlimit-number--ref-message-string--function-schema)\n    - [`number.lessThan(max: number | Ref, message?: string | function): Schema`](#numberlessthanmax-number--ref-message-string--function-schema)\n    - [`number.moreThan(min: number | Ref, message?: string | function): Schema`](#numbermorethanmin-number--ref-message-string--function-schema)\n    - [`number.positive(message?: string | function): Schema`](#numberpositivemessage-string--function-schema)\n    - [`number.negative(message?: string | function): Schema`](#numbernegativemessage-string--function-schema)\n    - [`number.integer(message?: string | function): Schema`](#numberintegermessage-string--function-schema)\n    - [`number.truncate(): Schema`](#numbertruncate-schema)\n    - [`number.round(type: 'floor' | 'ceil' | 'trunc' | 'round' = 'round'): Schema`](#numberroundtype-floor--ceil--trunc--round--round-schema)\n  - [boolean](#boolean)\n  - [date](#date)\n    - [`date.min(limit: Date | string | Ref, message?: string | function): Schema`](#dateminlimit-date--string--ref-message-string--function-schema)\n    - [`date.max(limit: Date | string | Ref, message?: string | function): Schema`](#datemaxlimit-date--string--ref-message-string--function-schema)\n  - [array](#array)\n    - [`array.of(type: Schema): this`](#arrayoftype-schema-this)\n    - [`array.json(): this`](#arrayjson-this)\n    - [`array.length(length: number | Ref, message?: string | function): this`](#arraylengthlength-number--ref-message-string--function-this)\n    - [`array.min(limit: number | Ref, message?: string | function): this`](#arrayminlimit-number--ref-message-string--function-this)\n    - [`array.max(limit: number | Ref, message?: string | function): this`](#arraymaxlimit-number--ref-message-string--function-this)\n    - [`array.ensure(): this`](#arrayensure-this)\n    - [`array.compact(rejector: (value) => boolean): Schema`](#arraycompactrejector-value--boolean-schema)\n  - [tuple](#tuple)\n  - [object](#object)\n    - [Object schema defaults](#object-schema-defaults)\n    - [`object.shape(fields: object, noSortEdges?: Array<[string, string]>): Schema`](#objectshapefields-object-nosortedges-arraystring-string-schema)\n    - [`object.json(): this`](#objectjson-this)\n    - [`object.concat(schemaB: ObjectSchema): ObjectSchema`](#objectconcatschemab-objectschema-objectschema)\n    - [`object.pick(keys: string[]): Schema`](#objectpickkeys-string-schema)\n    - [`object.omit(keys: string[]): Schema`](#objectomitkeys-string-schema)\n    - [`object.from(fromKey: string, toKey: string, alias: boolean = false): this`](#objectfromfromkey-string-tokey-string-alias-boolean--false-this)\n    - [`object.exact(message?: string | function): Schema`](#objectexactmessage-string--function-schema)\n    - [`object.stripUnknown(): Schema`](#objectstripunknown-schema)\n    - [`object.noUnknown(onlyKnownKeys: boolean = true, message?: string | function): Schema`](#objectnounknownonlyknownkeys-boolean--true-message-string--function-schema)\n    - [`object.camelCase(): Schema`](#objectcamelcase-schema)\n    - [`object.constantCase(): Schema`](#objectconstantcase-schema)\n\n<!-- END doctoc generated TOC please keep comment here to allow auto update -->\n\n## Schema basics\n\nSchema definitions, are comprised of parsing \"transforms\" which manipulate inputs into the desired shape and type, \"tests\", which make assertions over parsed data. Schema also store a bunch of \"metadata\", details about the schema itself, which can be used to improve error messages, build tools that dynamically consume schema, or serialize schema into another format.\n\nIn order to be maximally flexible yup allows running both parsing and assertions separately to match specific needs\n\n### Parsing: Transforms\n\nEach built-in type implements basic type parsing, which comes in handy when parsing serialized data, such as JSON.\nAdditionally types implement type specific transforms that can be enabled.\n\n```ts\nlet num = number().cast('1'); // 1\n\nlet obj = object({\n  firstName: string().lowercase().trim(),\n})\n  .json()\n  .camelCase()\n  .cast('{\"first_name\": \"jAnE \"}'); // { firstName: 'jane' }\n```\n\nCustom transforms can be added\n\n```ts\nlet reversedString = string()\n  .transform((currentValue) => currentValue.split('').reverse().join(''))\n  .cast('dlrow olleh'); // \"hello world\"\n```\n\nTransforms form a \"pipeline\", where the value of a previous transform is piped into the next one.\nWhen an input value is `undefined` yup will apply the schema default if it's configured.\n\n> Watch out! values are not guaranteed to be valid types in transform functions. Previous transforms\n> may have failed. For example a number transform may be receive the input value, `NaN`, or a number.\n\n### Validation: Tests\n\nYup schema run \"tests\" over input values. Tests assert that inputs conform to some\ncriteria. Tests are distinct from transforms, in that they do not change or alter the input (or its type)\nand are usually reserved for checks that are hard, if not impossible, to represent in static types.\n\n```ts\nstring()\n  .min(3, 'must be at least 3 characters long')\n  .email('must be a valid email')\n  .validate('no'); // ValidationError\n```\n\nAs with transforms, tests can be customized on the fly\n\n```ts\nlet jamesSchema = string().test(\n  'is-james',\n  (d) => `${d.path} is not James`,\n  (value) => value == null || value === 'James',\n);\n\njamesSchema.validateSync('James'); // \"James\"\n\njamesSchema.validateSync('Jane'); // ValidationError \"this is not James\"\n```\n\n> Heads up: unlike transforms, `value` in a custom test is guaranteed to be the correct type\n> (in this case an optional string). It still may be `undefined` or `null` depending on your schema\n> in those cases, you may want to return `true` for absent values unless your transform makes presence\n> related assertions. The test option `skipAbsent` will do this for you if set.\n\n#### Customizing errors\n\nIn the simplest case a test function returns `true` or `false` depending on the whether the check\npassed. In the case of a failing test, yup will throw\na [`ValidationError`](#validationerrorerrors-string--arraystring-value-any-path-string) with your (or the default)\nmessage for that test. ValidationErrors also contain a bunch of other metadata about the test,\nincluding it's name, what arguments (if any) it was called with, and the path to the failing field\nin the case of a nested validation.\n\nError messages can also be constructed on the fly to customize how the schema fails.\n\n```ts\nlet order = object({\n  no: number().required(),\n  sku: string().test({\n    name: 'is-sku',\n    skipAbsent: true,\n    test(value, ctx) {\n      if (!value.startsWith('s-')) {\n        return ctx.createError({ message: 'SKU missing correct prefix' });\n      }\n      if (!value.endsWith('-42a')) {\n        return ctx.createError({ message: 'SKU missing correct suffix' });\n      }\n      if (value.length < 10) {\n        return ctx.createError({ message: 'SKU is not the right length' });\n      }\n      return true;\n    },\n  }),\n});\n\norder.validate({ no: 1234, sku: 's-1a45-14a' });\n```\n\n### Composition and Reuse\n\nSchema are immutable, each method call returns a new schema object. Reuse and pass them around without\nfear of mutating another instance.\n\n```ts\nlet optionalString = string().optional();\n\nlet definedString = optionalString.defined();\n\nlet value = undefined;\noptionalString.isValid(value); // true\ndefinedString.isValid(value); // false\n```\n\n## TypeScript integration\n\nYup schema produce static TypeScript interfaces. Use `InferType` to extract that interface:\n\n```ts\nimport * as yup from 'yup';\n\nlet personSchema = yup.object({\n  firstName: yup.string().defined(),\n  nickName: yup.string().default('').nullable(),\n  sex: yup\n    .mixed()\n    .oneOf(['male', 'female', 'other'] as const)\n    .defined(),\n  email: yup.string().nullable().email(),\n  birthDate: yup.date().nullable().min(new Date(1900, 0, 1)),\n});\n\ninterface Person extends yup.InferType<typeof personSchema> {\n  // using interface instead of type generally gives nicer editor feedback\n}\n```\n\n### Schema defaults\n\nA schema's default is used when casting produces an `undefined` output value. Because of this,\nsetting a default affects the output type of the schema, essentially marking it as \"defined()\".\n\n```ts\nimport { string } from 'yup';\n\nlet value: string = string().default('hi').validate(undefined);\n\n// vs\n\nlet value: string | undefined = string().validate(undefined);\n```\n\n### Ensuring a schema matches an existing type\n\nIn some cases a TypeScript type already exists, and you want to ensure that\nyour schema produces a compatible type:\n\n```ts\nimport { object, number, string, ObjectSchema } from 'yup';\n\ninterface Person {\n  name: string;\n  age?: number;\n  sex: 'male' | 'female' | 'other' | null;\n}\n\n// will raise a compile-time type error if the schema does not produce a valid Person\nlet schema: ObjectSchema<Person> = object({\n  name: string().defined(),\n  age: number().optional(),\n  sex: string<'male' | 'female' | 'other'>().nullable().defined(),\n});\n\n// ❌ errors:\n// \"Type 'number | undefined' is not assignable to type 'string'.\"\nlet badSchema: ObjectSchema<Person> = object({\n  name: number(),\n});\n```\n\n### Extending built-in schema with new methods\n\nYou can use TypeScript's interface merging behavior to extend the schema types\nif needed. Type extensions should go in an \"ambient\" type definition file such as your\n`globals.d.ts`. Remember to actually extend the yup type in your application code!\n\n> Watch out! merging only works if the type definition is _exactly_ the same, including\n> generics. Consult the yup source code for each type to ensure you are defining it correctly\n\n```ts\n// globals.d.ts\ndeclare module 'yup' {\n  interface StringSchema<TType, TContext, TDefault, TFlags> {\n    append(appendStr: string): this;\n  }\n}\n\n// app.ts\nimport { addMethod, string } from 'yup';\n\naddMethod(string, 'append', function append(appendStr: string) {\n  return this.transform((value) => `${value}${appendStr}`);\n});\n\nstring().append('~~~~').cast('hi'); // 'hi~~~~'\n```\n\n### TypeScript configuration\n\nYou **must** have the `strictNullChecks` compiler option enabled for type inference to work.\n\nWe also recommend settings `strictFunctionTypes` to `false`, for functionally better types. Yes\nthis reduces overall soundness, however TypeScript already disables this check\nfor methods and constructors (note from TS docs):\n\n> During development of this feature, we discovered a large number of inherently\n> unsafe class hierarchies, including some in the DOM. Because of this,\n> the setting only applies to functions written in function syntax, not to those in method syntax:\n\nYour mileage will vary, but we've found that this check doesn't prevent many of\nreal bugs, while increasing the amount of onerous explicit type casting in apps.\n\n## Error message customization\n\nDefault error messages can be customized for when no message is provided with a validation test.\nIf any message is missing in the custom dictionary the error message will default to Yup's one.\n\n```js\nimport { setLocale } from 'yup';\n\nsetLocale({\n  mixed: {\n    default: 'Não é válido',\n  },\n  number: {\n    min: 'Deve ser maior que ${min}',\n  },\n});\n\n// now use Yup schemas AFTER you defined your custom dictionary\nlet schema = yup.object().shape({\n  name: yup.string(),\n  age: yup.number().min(18),\n});\n\ntry {\n  await schema.validate({ name: 'jimmy', age: 11 });\n} catch (err) {\n  err.name; // => 'ValidationError'\n  err.errors; // => ['Deve ser maior que 18']\n}\n```\n\n### localization and i18n\n\nIf you need multi-language support, yup has got you covered. The function `setLocale` accepts functions that can be used to\ngenerate error objects with translation keys and values. These can be fed it into your favorite i18n library.\n\n```js\nimport { setLocale } from 'yup';\n\nsetLocale({\n  // use constant translation keys for messages without values\n  mixed: {\n    default: 'field_invalid',\n  },\n  // use functions to generate an error object that includes the value from the schema\n  number: {\n    min: ({ min }) => ({ key: 'field_too_short', values: { min } }),\n    max: ({ max }) => ({ key: 'field_too_big', values: { max } }),\n  },\n});\n\n// ...\n\nlet schema = yup.object().shape({\n  name: yup.string(),\n  age: yup.number().min(18),\n});\n\ntry {\n  await schema.validate({ name: 'jimmy', age: 11 });\n} catch (err) {\n  messages = err.errors.map((err) => i18next.t(err.key));\n}\n```\n\n## Standard Schema Support\n\nYup is compatible with [Standard Schema](https://github.com/standard-schema/standard-schema).\n\n## API\n\n### `yup`\n\nThe module export.\n\n```ts\n// core schema\nimport {\n  mixed,\n  string,\n  number,\n  boolean,\n  bool,\n  date,\n  object,\n  array,\n  ref,\n  lazy,\n} from 'yup';\n\n// Classes\nimport {\n  Schema,\n  MixedSchema,\n  StringSchema,\n  NumberSchema,\n  BooleanSchema,\n  DateSchema,\n  ArraySchema,\n  ObjectSchema,\n} from 'yup';\n\n// Types\nimport type { InferType, ISchema, AnySchema, AnyObjectSchema } from 'yup';\n```\n\n#### `reach(schema: Schema, path: string, value?: object, context?: object): Schema`\n\nFor nested schemas, `reach` will retrieve an inner schema based on the provided path.\n\nFor nested schemas that need to resolve dynamically, you can provide a `value` and optionally\na `context` object.\n\n```js\nimport { reach } from 'yup';\n\nlet schema = object({\n  nested: object({\n    arr: array(object({ num: number().max(4) })),\n  }),\n});\n\nreach(schema, 'nested.arr.num');\nreach(schema, 'nested.arr[].num');\nreach(schema, 'nested.arr[1].num');\nreach(schema, 'nested[\"arr\"][1].num');\n```\n\n#### `addMethod(schemaType: Schema, name: string, method: ()=> Schema): void`\n\nAdds a new method to the core schema types. A friendlier convenience method for `schemaType.prototype[name] = method`.\n\n```ts\nimport { addMethod, date } from 'yup';\n\naddMethod(date, 'format', function format(formats, parseStrict) {\n  return this.transform((value, originalValue, ctx) => {\n    if (ctx.isType(value)) return value;\n\n    value = Moment(originalValue, formats, parseStrict);\n\n    return value.isValid() ? value.toDate() : new Date('');\n  });\n});\n```\n\nIf you want to add a method to ALL schema types, extend the abstract base class: `Schema`\n\n```ts\nimport { addMethod, Schema } from 'yup';\n\naddMethod(Schema, 'myMethod', ...)\n```\n\n#### `ref(path: string, options: { contextPrefix: string }): Ref`\n\nCreates a reference to another sibling or sibling descendant field. Refs are resolved\nat _validation/cast time_ and supported where specified. Refs are evaluated in the proper order so that\nthe ref value is resolved before the field using the ref (be careful of circular dependencies!).\n\n```js\nimport { ref, object, string } from 'yup';\n\nlet schema = object({\n  baz: ref('foo.bar'),\n  foo: object({\n    bar: string(),\n  }),\n  x: ref('$x'),\n});\n\nschema.cast({ foo: { bar: 'boom' } }, { context: { x: 5 } });\n// => { baz: 'boom',  x: 5, foo: { bar: 'boom' } }\n```\n\n#### `lazy((value: any) => Schema): Lazy`\n\nCreates a schema that is evaluated at validation/cast time. Useful for creating\nrecursive schema like Trees, for polymorphic fields and arrays.\n\n**CAUTION!** When defining parent-child recursive object schema, you want to reset the `default()`\nto `null` on the child—otherwise the object will infinitely nest itself when you cast it!\n\n```js\nlet node = object({\n  id: number(),\n  child: yup.lazy(() => node.default(undefined)),\n});\n\nlet renderable = yup.lazy((value) => {\n  switch (typeof value) {\n    case 'number':\n      return number();\n    case 'string':\n      return string();\n    default:\n      return mixed();\n  }\n});\n\nlet renderables = array().of(renderable);\n```\n\n#### `ValidationError(errors: string | Array<string>, value: any, path: string)`\n\nThrown on failed validations, with the following properties\n\n- `name`: \"ValidationError\"\n- `type`: the specific test type or test \"name\", that failed.\n- `value`: The field value that was tested;\n- `params`?: The test inputs, such as max value, regex, etc;\n- `path`: a string, indicating where there error was thrown. `path` is empty at the root level.\n- `errors`: array of error messages\n- `inner`: in the case of aggregate errors, inner is an array of `ValidationErrors` throw earlier in the\n  validation chain. When the `abortEarly` option is `false` this is where you can inspect each error thrown,\n  alternatively, `errors` will have all of the messages from each inner error.\n\n### `Schema`\n\n`Schema` is the abstract base class that all schema type inherit from. It provides a number of base methods and properties\nto all other schema types.\n\n> Note: unless you are creating a custom schema type, Schema should never be used directly. For unknown/any types use [`mixed()`](#mixed)\n\n#### `Schema.clone(): Schema`\n\nCreates a deep copy of the schema. Clone is used internally to return a new schema with every schema state change.\n\n#### `Schema.label(label: string): Schema`\n\nOverrides the key name which is used in error messages.\n\n#### `Schema.meta(metadata: SchemaMetadata): Schema`\n\nAdds to a metadata object, useful for storing data with a schema, that doesn't belong\nto the cast object itself.\n\nA custom `SchemaMetadata` interface can be defined through\n[merging](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#merging-interfaces)\nwith the `CustomSchemaMetadata` interface. Start by creating a `yup.d.ts` file\nin your package and creating your desired `CustomSchemaMetadata` interface:\n\n```ts\n// yup.d.ts\nimport 'yup';\n\ndeclare module 'yup' {\n  // Define your desired `SchemaMetadata` interface by merging the\n  // `CustomSchemaMetadata` interface.\n  export interface CustomSchemaMetadata {\n    placeholderText?: string;\n    tooltipText?: string;\n    // …\n  }\n}\n```\n\n#### `Schema.describe(options?: ResolveOptions): SchemaDescription`\n\nCollects schema details (like meta, labels, and active tests) into a serializable\ndescription object.\n\n```ts\nlet schema = object({\n  name: string().required(),\n});\n\nlet description = schema.describe();\n```\n\nFor schema with dynamic components (references, lazy, or conditions), describe requires\nmore context to accurately return the schema description. In these cases provide `options`\n\n```ts\nimport { ref, object, string, boolean } from 'yup';\n\nlet schema = object({\n  isBig: boolean(),\n  count: number().when('isBig', {\n    is: true,\n    then: (schema) => schema.min(5),\n    otherwise: (schema) => schema.min(0),\n  }),\n});\n\nschema.describe({ value: { isBig: true } });\n```\n\nAnd below are the description types, which differ a bit depending on the schema type.\n\n```ts\ninterface SchemaDescription {\n  type: string;\n  label?: string;\n  meta: object | undefined;\n  oneOf: unknown[];\n  notOneOf: unknown[];\n  default?: unknown;\n  nullable: boolean;\n  optional: boolean;\n  tests: Array<{ name?: string; params: ExtraParams | undefined }>;\n\n  // Present on object schema descriptions\n  fields: Record<string, SchemaFieldDescription>;\n\n  // Present on array schema descriptions\n  innerType?: SchemaFieldDescription;\n}\n\ntype SchemaFieldDescription =\n  | SchemaDescription\n  | SchemaRefDescription\n  | SchemaLazyDescription;\n\ninterface SchemaRefDescription {\n  type: 'ref';\n  key: string;\n}\n\ninterface SchemaLazyDescription {\n  type: string;\n  label?: string;\n  meta: object | undefined;\n}\n```\n\n#### `Schema.concat(schema: Schema): Schema`\n\nCreates a new instance of the schema by combining two schemas. Only schemas of the same type can be concatenated.\n`concat` is not a \"merge\" function in the sense that all settings from the provided schema, override ones in the\nbase, including type, presence and nullability.\n\n```ts\nmixed<string>().defined().concat(mixed<number>().nullable());\n\n// produces the equivalent to:\n\nmixed<number>().defined().nullable();\n```\n\n#### `Schema.validate(value: any, options?: object): Promise<InferType<Schema>, ValidationError>`\n\nReturns the parses and validates an input value, returning the parsed value or throwing an error. This method is **asynchronous** and returns a Promise object, that is fulfilled with the value, or rejected\nwith a `ValidationError`.\n\n```js\nvalue = await schema.validate({ name: 'jimmy', age: 24 });\n```\n\nProvide `options` to more specifically control the behavior of `validate`.\n\n```js\ninterface Options {\n  // when true, parsing is skipped and the input is validated \"as-is\"\n  strict: boolean = false;\n  // Throw on the first error or collect and return all\n  abortEarly: boolean = true;\n  // Remove unspecified keys from objects\n  stripUnknown: boolean = false;\n  // when `false` validations will be performed shallowly\n  recursive: boolean = true;\n  // External values that can be provided to validations and conditionals\n  context?: object;\n}\n```\n\n#### `Schema.validateSync(value: any, options?: object): InferType<Schema>`\n\nRuns validatations synchronously _if possible_ and returns the resulting value,\nor throws a ValidationError. Accepts all the same options as `validate`.\n\nSynchronous validation only works if there are no configured async tests, e.g tests that return a Promise.\nFor instance this will work:\n\n```js\nlet schema = number().test(\n  'is-42',\n  \"this isn't the number i want\",\n  (value) => value != 42,\n);\n\nschema.validateSync(23); // throws ValidationError\n```\n\nhowever this will not:\n\n```js\nlet schema = number().test('is-42', \"this isn't the number i want\", (value) =>\n  Promise.resolve(value != 42),\n);\n\nschema.validateSync(42); // throws Error\n```\n\n#### `Schema.validateAt(path: string, value: any, options?: object): Promise<InferType<Schema>, ValidationError>`\n\nValidate a deeply nested path within the schema. Similar to how `reach` works,\nbut uses the resulting schema as the subject for validation.\n\n> Note! The `value` here is the _root_ value relative to the starting schema, not the value at the nested path.\n\n```js\nlet schema = object({\n  foo: array().of(\n    object({\n      loose: boolean(),\n      bar: string().when('loose', {\n        is: true,\n        otherwise: (schema) => schema.strict(),\n      }),\n    }),\n  ),\n});\n\nlet rootValue = {\n  foo: [{ bar: 1 }, { bar: 1, loose: true }],\n};\n\nawait schema.validateAt('foo[0].bar', rootValue); // => ValidationError: must be a string\n\nawait schema.validateAt('foo[1].bar', rootValue); // => '1'\n```\n\n#### `Schema.validateSyncAt(path: string, value: any, options?: object): InferType<Schema>`\n\nSame as `validateAt` but synchronous.\n\n#### `Schema.isValid(value: any, options?: object): Promise<boolean>`\n\nReturns `true` when the passed in value matches the schema. `isValid`\nis **asynchronous** and returns a Promise object.\n\nTakes the same options as `validate()`.\n\n#### `Schema.isValidSync(value: any, options?: object): boolean`\n\nSynchronously returns `true` when the passed in value matches the schema.\n\nTakes the same options as `validateSync()` and has the same caveats around async tests.\n\n#### `Schema.cast(value: any, options = {}): InferType<Schema>`\n\nAttempts to coerce the passed in value to a value that matches the schema. For example: `'5'` will\ncast to `5` when using the `number()` type. Failed casts generally return `null`, but may also\nreturn results like `NaN` and unexpected strings.\n\nProvide `options` to more specifically control the behavior of `validate`.\n\n```js\ninterface CastOptions<TContext extends {}> {\n  // Remove undefined properties from objects\n  stripUnknown: boolean = false;\n\n  // Throws a TypeError if casting doesn't produce a valid type\n  // note that the TS return type is inaccurate when this is `false`, use with caution\n  assert?: boolean = true;\n\n  // External values that used to resolve conditions and references\n  context?: TContext;\n}\n```\n\n#### `Schema.isType(value: any): value is InferType<Schema>`\n\nRuns a type check against the passed in `value`. It returns true if it matches,\nit does not cast the value. When `nullable()` is set `null` is considered a valid value of the type.\nYou should use `isType` for all Schema type checks.\n\n#### `Schema.strict(enabled: boolean = false): Schema`\n\nSets the `strict` option to `true`. Strict schemas skip coercion and transformation attempts,\nvalidating the value \"as is\".\n\n#### `Schema.strip(enabled: boolean = true): Schema`\n\nMarks a schema to be removed from an output object. Only works as a nested schema.\n\n```js\nlet schema = object({\n  useThis: number(),\n  notThis: string().strip(),\n});\n\nschema.cast({ notThis: 'foo', useThis: 4 }); // => { useThis: 4 }\n```\n\nSchema with `strip` enabled have an inferred type of `never`, allowing them to be\nremoved from the overall type:\n\n```ts\nlet schema = object({\n  useThis: number(),\n  notThis: string().strip(),\n});\n\nInferType<typeof schema>; /*\n{\n   useThis?: number | undefined\n}\n*/\n```\n\n#### `Schema.withMutation(builder: (current: Schema) => void): void`\n\nFirst the legally required Rich Hickey quote:\n\n> If a tree falls in the woods, does it make a sound?\n>\n> If a pure function mutates some local data in order to produce an immutable return value, is that ok?\n\n`withMutation` allows you to mutate the schema in place, instead of the default behavior which clones before each change. Generally this isn't necessary since the vast majority of schema changes happen during the initial\ndeclaration, and only happen once over the lifetime of the schema, so performance isn't an issue.\nHowever certain mutations _do_ occur at cast/validation time, (such as conditional schema using [`when()`](#schemawhenkeys-string--string-builder-object--values-any-schema--schema-schema)), or\nwhen instantiating a schema object.\n\n```js\nobject()\n  .shape({ key: string() })\n  .withMutation((schema) => {\n    return arrayOfObjectTests.forEach((test) => {\n      schema.test(test);\n    });\n  });\n```\n\n#### `Schema.default(value: any): Schema`\n\nSets a default value to use when the value is `undefined`.\nDefaults are created after transformations are executed, but before validations, to help ensure that safe\ndefaults are specified. The default value will be cloned on each use, which can incur performance penalty\nfor objects and arrays. To avoid this overhead you can also pass a function that returns a new default.\nNote that `null` is considered a separate non-empty value.\n\n```js\nyup.string.default('nothing');\n\nyup.object.default({ number: 5 }); // object will be cloned every time a default is needed\n\nyup.object.default(() => ({ number: 5 })); // this is cheaper\n\nyup.date.default(() => new Date()); // also helpful for defaults that change over time\n```\n\n#### `Schema.getDefault(options?: object): Any`\n\nRetrieve a previously set default value. `getDefault` will resolve any conditions that may alter the default. Optionally pass `options` with `context` (for more info on `context` see `Schema.validate`).\n\n#### `Schema.nullable(message?: string | function): Schema`\n\nIndicates that `null` is a valid value for the schema. Without `nullable()`\n`null` is treated as a different type and will fail `Schema.isType()` checks.\n\n```ts\nlet schema = number().nullable();\n\nschema.cast(null); // null\n\nInferType<typeof schema>; // number | null\n```\n\n#### `Schema.nonNullable(message?: string | function): Schema`\n\nThe opposite of `nullable`, removes `null` from valid type values for the schema.\n**Schema are non nullable by default**.\n\n```ts\nlet schema = number().nonNullable();\n\nschema.cast(null); // TypeError\n\nInferType<typeof schema>; // number\n```\n\n#### `Schema.defined(): Schema`\n\nRequire a value for the schema. All field values apart from `undefined` meet this requirement.\n\n```ts\nlet schema = string().defined();\n\nschema.cast(undefined); // TypeError\n\nInferType<typeof schema>; // string\n```\n\n#### `Schema.optional(): Schema`\n\nThe opposite of `defined()` allows `undefined` values for the given type.\n\n```ts\nlet schema = string().optional();\n\nschema.cast(undefined); // undefined\n\nInferType<typeof schema>; // string | undefined\n```\n\n#### `Schema.required(message?: string | function): Schema`\n\nMark the schema as required, which will not allow `undefined` or `null` as a value. `required`\nnegates the effects of calling `optional()` and `nullable()`\n\n> Watch out! [`string().required`](#stringrequiredmessage-string--function-schema)) works a little\n> different and additionally prevents empty string values (`''`) when required.\n\n#### `Schema.notRequired(): Schema`\n\nMark the schema as not required. This is a shortcut for `schema.nullable().optional()`;\n\n#### `Schema.typeError(message: string): Schema`\n\nDefine an error message for failed type checks. The `${value}` and `${type}` interpolation can\nbe used in the `message` argument.\n\n#### `Schema.oneOf(arrayOfValues: Array<any>, message?: string | function): Schema` Alias: `equals`\n\nOnly allow values from set of values. Values added are removed from any `notOneOf` values if present.\nThe `${values}` interpolation can be used in the `message` argument. If a ref or refs are provided,\nthe `${resolved}` interpolation can be used in the message argument to get the resolved values that were checked\nat validation time.\n\nNote that `undefined` does not fail this validator, even when `undefined` is not included in `arrayOfValues`.\nIf you don't want `undefined` to be a valid value, you can use `Schema.required`.\n\n```js\nlet schema = yup.mixed().oneOf(['jimmy', 42]);\n\nawait schema.isValid(42); // => true\nawait schema.isValid('jimmy'); // => true\nawait schema.isValid(new Date()); // => false\n```\n\n#### `Schema.notOneOf(arrayOfValues: Array<any>, message?: string | function)`\n\nDisallow values from a set of values. Values added are removed from `oneOf` values if present.\nThe `${values}` interpolation can be used in the `message` argument. If a ref or refs are provided,\nthe `${resolved}` interpolation can be used in the message argument to get the resolved values that were checked\nat validation time.\n\n```js\nlet schema = yup.mixed().notOneOf(['jimmy', 42]);\n\nawait schema.isValid(42); // => false\nawait schema.isValid(new Date()); // => true\n```\n\n#### `Schema.when(keys: string | string[], builder: object | (values: any[], schema) => Schema): Schema`\n\nAdjust the schema based on a sibling or sibling children fields. You can provide an object\nliteral where the key `is` is value or a matcher function, `then` provides the true schema and/or\n`otherwise` for the failure condition.\n\n`is` conditions are strictly compared (`===`) if you want to use a different form of equality you\ncan provide a function like: `is: (value) => value == true`.\n\nYou can also prefix properties with `$` to specify a property that is dependent\non `context` passed in by `validate()` or `cast` instead of the input value.\n\n`when` conditions are additive.\n\n`then` and `otherwise` are specified functions `(schema: Schema) => Schema`.\n\n```js\nlet schema = object({\n  isBig: boolean(),\n  count: number()\n    .when('isBig', {\n      is: true, // alternatively: (val) => val == true\n      then: (schema) => schema.min(5),\n      otherwise: (schema) => schema.min(0),\n    })\n    .when('$other', ([other], schema) =>\n      other === 4 ? schema.max(6) : schema,\n    ),\n});\n\nawait schema.validate(value, { context: { other: 4 } });\n```\n\nYou can also specify more than one dependent key, in which case each value will be spread as an argument.\n\n```js\nlet schema = object({\n  isSpecial: boolean(),\n  isBig: boolean(),\n  count: number().when(['isBig', 'isSpecial'], {\n    is: true, // alternatively: (isBig, isSpecial) => isBig && isSpecial\n    then: (schema) => schema.min(5),\n    otherwise: (schema) => schema.min(0),\n  }),\n});\n\nawait schema.validate({\n  isBig: true,\n  isSpecial: true,\n  count: 10,\n});\n```\n\nAlternatively you can provide a function that returns a schema, called with an array of values for each provided key the current schema.\n\n```js\nlet schema = yup.object({\n  isBig: yup.boolean(),\n  count: yup.number().when('isBig', ([isBig], schema) => {\n    return isBig ? schema.min(5) : schema.min(0);\n  }),\n});\n\nawait schema.validate({ isBig: false, count: 4 });\n```\n\n#### `Schema.test(name: string, message: string | function | any, test: function): Schema`\n\nAdds a test function to the validation chain. Tests are run after any object is cast.\nMany types have some tests built in, but you can create custom ones easily.\nIn order to allow asynchronous custom validations _all_ (or no) tests are run asynchronously.\nA consequence of this is that test execution order cannot be guaranteed.\n\nAll tests must provide a `name`, an error `message` and a validation function that must return\n`true` when the current `value` is valid and `false` or a `ValidationError` otherwise.\nTo make a test async return a promise that resolves `true` or `false` or a `ValidationError`.\n\nFor the `message` argument you can provide a string which will interpolate certain values\nif specified using the `${param}` syntax. By default all test messages are passed a `path` value\nwhich is valuable in nested schemas.\n\nThe `test` function is called with the current `value`. For more advanced validations you can\nuse the alternate signature to provide more options (see below):\n\n```js\nlet jimmySchema = string().test(\n  'is-jimmy',\n  '${path} is not Jimmy',\n  (value, context) => value === 'jimmy',\n);\n\n// or make it async by returning a promise\nlet asyncJimmySchema = string()\n  .label('First name')\n  .test(\n    'is-jimmy',\n    ({ label }) => `${label} is not Jimmy`, // a message can also be a function\n    async (value, testContext) =>\n      (await fetch('/is-jimmy/' + value)).responseText === 'true',\n  );\n\nawait schema.isValid('jimmy'); // => true\nawait schema.isValid('john'); // => false\n```\n\nTest functions are called with a special context value, as the second argument, that exposes some useful metadata\nand functions. For non arrow functions, the test context is also set as the function `this`. Watch out, if you access\nit via `this` it won't work in an arrow function.\n\n- `testContext.path`: the string path of the current validation\n- `testContext.schema`: the resolved schema object that the test is running against.\n- `testContext.options`: the `options` object that validate() or isValid() was called with\n- `testContext.parent`: in the case of nested schema, this is the value of the parent object\n- `testContext.originalValue`: the original value that is being tested\n- `testContext.createError(Object: { path: String, message: String, params: Object })`: create and return a\n  validation error. Useful for dynamically setting the `path`, `params`, or more likely, the error `message`.\n  If either option is omitted it will use the current path, or default message.\n\n#### `Schema.test(options: object): Schema`\n\nAlternative `test(..)` signature. `options` is an object containing some of the following options:\n\n```js\nOptions = {\n  // unique name identifying the test\n  name: string;\n  // test function, determines schema validity\n  test: (value: any) => boolean;\n  // the validation error message\n  message: string;\n  // values passed to message for interpolation\n  params: ?object;\n  // mark the test as exclusive, meaning only one test of the same name can be active at once\n  exclusive: boolean = false;\n}\n```\n\nIn the case of mixing exclusive and non-exclusive tests the following logic is used.\nIf a non-exclusive test is added to a schema with an exclusive test of the same name\nthe exclusive test is removed and further tests of the same name will be stacked.\n\nIf an exclusive test is added to a schema with non-exclusive tests of the same name\nthe previous tests are removed and further tests of the same name will replace each other.\n\n```js\nlet max = 64;\nlet schema = yup.string().test({\n  name: 'max',\n  exclusive: true,\n  params: { max },\n  message: '${path} must be less than ${max} characters',\n  test: (value) => value == null || value.length <= max,\n});\n```\n\n#### `Schema.transform((currentValue: any, originalValue: any, schema: Schema,  options: object) => any): Schema`\n\nAdds a transformation to the transform chain. Transformations are central to the casting process,\ndefault transforms for each type coerce values to the specific type (as verified by [`isType()`](#schemaistypevalue-any-value-is-infertypeschema)). transforms are run before validations and only applied when the schema is not marked as `strict` (the default). Some types have built in transformations.\n\nTransformations are useful for arbitrarily altering how the object is cast, **however, you should take care\nnot to mutate the passed in value.** Transforms are run sequentially so each `value` represents the\ncurrent state of the cast, you can use the `originalValue` param if you need to work on the raw initial value.\n\n```js\nlet schema = string().transform((value, originalValue) => {\n  return this.isType(value) && value !== null ? value.toUpperCase() : value;\n});\n\nschema.cast('jimmy'); // => 'JIMMY'\n```\n\nEach types will handle basic coercion of values to the proper type for you, but occasionally\nyou may want to adjust or refine the default behavior. For example, if you wanted to use a different\ndate parsing strategy than the default one you could do that with a transform.\n\n```js\nmodule.exports = function (formats = 'MMM dd, yyyy') {\n  return date().transform((value, originalValue, context) => {\n    // check to see if the previous transform already parsed the date\n    if (context.isType(value)) return value;\n\n    // the default coercion failed so let's try it with Moment.js instead\n    value = Moment(originalValue, formats);\n\n    // if it's valid return the date object, otherwise return an `InvalidDate`\n    return value.isValid() ? value.toDate() : new Date('');\n  });\n};\n```\n\n### mixed\n\nCreates a schema that matches all types, or just the ones you configure. Inherits from [`Schema`](#Schema).\nMixed types extends `{}` by default instead of `any` or `unknown`. This is because in TypeScript `{}` means\nanything that isn't `null` or `undefined` which yup treats distinctly.\n\n```ts\nimport { mixed, InferType } from 'yup';\n\nlet schema = mixed().nullable();\n\nschema.validateSync('string'); // 'string';\n\nschema.validateSync(1); // 1;\n\nschema.validateSync(new Date()); // Date;\n\nInferType<typeof schema>; // {} | undefined\n\nInferType<typeof schema.nullable().defined()>; // {} | null\n```\n\nCustom types can be implemented by passing a type `check` function. This will also\nnarrow the TypeScript type for the schema.\n\n```ts\nimport { mixed, InferType } from 'yup';\n\nlet objectIdSchema = yup\n  .mixed((input): input is ObjectId => input instanceof ObjectId)\n  .transform((value: any, input, ctx) => {\n    if (ctx.isType(value)) return value;\n    return new ObjectId(value);\n  });\n\nawait objectIdSchema.validate(ObjectId('507f1f77bcf86cd799439011')); // ObjectId(\"507f1f77bcf86cd799439011\")\n\nawait objectIdSchema.validate('507f1f77bcf86cd799439011'); // ObjectId(\"507f1f77bcf86cd799439011\")\n\nInferType<typeof objectIdSchema>; // ObjectId\n```\n\n### string\n\nDefine a string schema. Inherits from [`Schema`](#Schema).\n\n```js\nlet schema = yup.string();\n\nawait schema.isValid('hello'); // => true\n```\n\nBy default, the `cast` logic of `string` is to call `toString` on the value if it exists.\n\nempty values are not coerced (use `ensure()` to coerce empty values to empty strings).\n\nFailed casts return the input value.\n\n#### `string.required(message?: string | function): Schema`\n\nThe same as the `mixed()` schema required, **except** that empty strings are also considered 'missing' values.\n\n#### `string.length(limit: number | Ref, message?: string | function): Schema`\n\nSet a required length for the string value. The `${length}` interpolation can be used in the `message` argument\n\n#### `string.min(limit: number | Ref, message?: string | function): Schema`\n\nSet a minimum length limit for the string value. The `${min}` interpolation can be used in the `message` argument\n\n#### `string.max(limit: number | Ref, message?: string | function): Schema`\n\nSet a maximum length limit for the string value. The `${max}` interpolation can be used in the `message` argument\n\n#### `string.matches(regex: Regex, message?: string | function): Schema`\n\nProvide an arbitrary `regex` to match the value against.\n\n```js\nlet schema = string().matches(/(hi|bye)/);\n\nawait schema.isValid('hi'); // => true\nawait schema.isValid('nope'); // => false\n```\n\n#### `string.matches(regex: Regex, options: { message: string, excludeEmptyString: bool }): Schema`\n\nAn alternate signature for `string.matches` with an options object. `excludeEmptyString`, when true,\nshort circuits the regex test when the value is an empty string, making it a easier to avoid\nmatching nothing without complicating the regex.\n\n```js\nlet schema = string().matches(/(hi|bye)/, { excludeEmptyString: true });\n\nawait schema.isValid(''); // => true\n```\n\n#### `string.email(message?: string | function): Schema`\n\nValidates the value as an email address using the same regex as defined by the HTML spec.\n\nWATCH OUT: Validating email addresses is nearly impossible with just code. Different\nclients and servers accept different things and many diverge from the various specs defining\n\"valid\" emails. The ONLY real way to validate an email address is to send a verification email\nto it and check that the user got it. With that in mind, yup picks a relatively simple regex\nthat does not cover all cases, but aligns with browser input validation behavior since HTML\nforms are a common use case for yup.\n\nIf you have more specific needs please override the email method with your own logic or regex:\n\n```ts\nyup.addMethod(yup.string, 'email', function validateEmail(message) {\n  return this.matches(myEmailRegex, {\n    message,\n    name: 'email',\n    excludeEmptyString: true,\n  });\n});\n```\n\n#### `string.url(message?: string | function): Schema`\n\nValidates the value as a valid URL via a regex.\n\n#### `string.uuid(message?: string | function): Schema`\n\nValidates the value as a valid UUID via a regex.\n\n#### `string.datetime(options?: {message?: string | function, allowOffset?: boolean, precision?: number})`\n\nValidates the value as an ISO datetime via a regex. Defaults to UTC validation; timezone offsets are not permitted (see `options.allowOffset`).\n\nUnlike `.date()`, `datetime` will not convert the string to a `Date` object. `datetime` also provides greater customization over the required format of the datetime string than `date` does.\n\n`options.allowOffset`: Allow a time zone offset. False requires UTC 'Z' timezone. _(default: false)_\n`options.precision`: Require a certain sub-second precision on the date. _(default: null -- any (or no) sub-second precision)_\n\n#### `string.datetime(message?: string | function)`\n\nAn alternate signature for `string.datetime` that can be used when you don't need to pass options other than `message`.\n\n#### `string.ensure(): Schema`\n\nTransforms `undefined` and `null` values to an empty string along with\nsetting the `default` to an empty string.\n\n#### `string.trim(message?: string | function): Schema`\n\nTransforms string values by removing leading and trailing whitespace. If\n`strict()` is set it will only validate that the value is trimmed.\n\n#### `string.lowercase(message?: string | function): Schema`\n\nTransforms the string value to lowercase. If `strict()` is set it\nwill only validate that the value is lowercase.\n\n#### `string.uppercase(message?: string | function): Schema`\n\nTransforms the string value to uppercase. If `strict()` is set it\nwill only validate that the value is uppercase.\n\n### number\n\nDefine a number schema. Inherits from [`Schema`](#Schema).\n\n```js\nlet schema = yup.number();\n\nawait schema.isValid(10); // => true\n```\n\nThe default `cast` logic of `number` is: [`parseFloat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/parseFloat).\n\nFailed casts return `NaN`.\n\n#### `number.min(limit: number | Ref, message?: string | function): Schema`\n\nSet the minimum value allowed. The `${min}` interpolation can be used in the\n`message` argument.\n\n#### `number.max(limit: number | Ref, message?: string | function): Schema`\n\nSet the maximum value allowed. The `${max}` interpolation can be used in the\n`message` argument.\n\n#### `number.lessThan(max: number | Ref, message?: string | function): Schema`\n\nValue must be less than `max`. The `${less}` interpolation can be used in the\n`message` argument.\n\n#### `number.moreThan(min: number | Ref, message?: string | function): Schema`\n\nValue must be strictly greater than `min`. The `${more}` interpolation can be used in the\n`message` argument.\n\n#### `number.positive(message?: string | function): Schema`\n\nValue must be a positive number.\n\n#### `number.negative(message?: string | function): Schema`\n\nValue must be a negative number.\n\n#### `number.integer(message?: string | function): Schema`\n\nValidates that a number is an integer.\n\n#### `number.truncate(): Schema`\n\nTransformation that coerces the value to an integer by stripping off the digits\nto the right of the decimal point.\n\n#### `number.round(type: 'floor' | 'ceil' | 'trunc' | 'round' = 'round'): Schema`\n\nAdjusts the value via the specified method of `Math` (defaults to 'round').\n\n### boolean\n\nDefine a boolean schema. Inherits from [`Schema`](#Schema).\n\n```js\nlet schema = yup.boolean();\n\nawait schema.isValid(true); // => true\n```\n\n### date\n\nDefine a Date schema. By default ISO date strings will parse correctly,\nfor more robust parsing options see the extending schema types at the end of the readme.\nInherits from [`Schema`](#Schema).\n\n```js\nlet schema = yup.date();\n\nawait schema.isValid(new Date()); // => true\n```\n\nThe default `cast` logic of `date` is pass the value to the `Date` constructor, failing that, it will attempt\nto parse the date as an ISO date string.\n\n> If you would like ISO strings to not be cast to a `Date` object, use `.datetime()` instead.\n\nFailed casts return an invalid Date.\n\n#### `date.min(limit: Date | string | Ref, message?: string | function): Schema`\n\nSet the minimum date allowed. When a string is provided it will attempt to cast to a date first\nand use the result as the limit.\n\n#### `date.max(limit: Date | string | Ref, message?: string | function): Schema`\n\nSet the maximum date allowed, When a string is provided it will attempt to cast to a date first\nand use the result as the limit.\n\n### array\n\nDefine an array schema. Arrays can be typed or not, When specifying the element type, `cast` and `isValid`\nwill apply to the elements as well. Options passed into `isValid` are also passed to child schemas.\n\nInherits from [`Schema`](#Schema).\n\n```js\nlet schema = yup.array().of(yup.number().min(2));\n\nawait schema.isValid([2, 3]); // => true\nawait schema.isValid([1, -24]); // => false\n\nschema.cast(['2', '3']); // => [2, 3]\n```\n\nYou can also pass a subtype schema to the array constructor as a convenience.\n\n```js\narray().of(yup.number());\n// or\narray(yup.number());\n```\n\nArrays have no default casting behavior.\n\n#### `array.of(type: Schema): this`\n\nSpecify the schema of array elements. `of()` is optional and when omitted the array schema will\nnot validate its contents.\n\n#### `array.json(): this`\n\nAttempt to parse input string values as JSON using [`JSON.parse`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse).\n\n#### `array.length(length: number | Ref, message?: string | function): this`\n\nSet a specific length requirement for the array. The `${length}` interpolation can be used in the `message` argument.\n\n#### `array.min(limit: number | Ref, message?: string | function): this`\n\nSet a minimum length limit for the array. The `${min}` interpolation can be used in the `message` argument.\n\n#### `array.max(limit: number | Ref, message?: string | function): this`\n\nSet a maximum length limit for the array. The `${max}` interpolation can be used in the `message` argument.\n\n#### `array.ensure(): this`\n\nEnsures that the value is an array, by setting the default to `[]` and transforming `null` and `undefined`\nvalues to an empty array as well. Any non-empty, non-array value will be wrapped in an array.\n\n```js\narray().ensure().cast(null); // => []\narray().ensure().cast(1); // => [1]\narray().ensure().cast([1]); // => [1]\n```\n\n#### `array.compact(rejector: (value) => boolean): Schema`\n\nRemoves falsey values from the array. Providing a rejecter function lets you specify the rejection criteria yourself.\n\n```js\narray().compact().cast(['', 1, 0, 4, false, null]); // => [1, 4]\n\narray()\n  .compact(function (v) {\n    return v == null;\n  })\n  .cast(['', 1, 0, 4, false, null]); // => ['', 1, 0, 4, false]\n```\n\n### tuple\n\nTuples, are fixed length arrays where each item has a distinct type.\n\nInherits from [`Schema`](#Schema).\n\n```js\nimport { tuple, string, number, InferType } from 'yup';\n\nlet schema = tuple([\n  string().label('name'),\n  number().label('age').positive().integer(),\n]);\n\nawait schema.validate(['James', 3]); // ['James', 3]\n\nawait schema.validate(['James', -24]); // => ValidationError: age must be a positive number\n\nInferType<typeof schema> // [string, number] | undefined\n```\n\ntuples have no default casting behavior.\n\n### object\n\nDefine an object schema. Options passed into `isValid` are also passed to child schemas.\nInherits from [`Schema`](#Schema).\n\n```js\nyup.object({\n  name: string().required(),\n  age: number().required().positive().integer(),\n  email: string().email(),\n  website: string().url(),\n});\n```\n\nobject schema do not have any default transforms applied.\n\n#### Object schema defaults\n\nObject schema come with a default value already set, which \"builds\" out the object shape, a\nsets any defaults for fields:\n\n```js\nlet schema = object({\n  name: string().default(''),\n});\n\nschema.default(); // -> { name: '' }\n```\n\nThis may be a bit surprising, but is usually helpful since it allows large, nested\nschema to create default values that fill out the whole shape and not just the root object. There is\none gotcha! though. For nested object schema that are optional but include non optional fields\nmay fail in unexpected ways:\n\n```js\nlet schema = object({\n  id: string().required(),\n  names: object({\n    first: string().required(),\n  }),\n});\n\nschema.isValid({ id: 1 }); // false! names.first is required\n```\n\nThis is because yup casts the input object before running validation\nwhich will produce:\n\n> `{ id: '1', names: { first: undefined }}`\n\nDuring the validation phase `names` exists, and is validated, finding `names.first` missing.\nIf you wish to avoid this behavior do one of the following:\n\n- Set the nested default to undefined: `names.default(undefined)`\n- mark it nullable and default to null: `names.nullable().default(null)`\n\n#### `object.shape(fields: object, noSortEdges?: Array<[string, string]>): Schema`\n\nDefine the keys of the object and the schemas for said keys.\n\nNote that you can chain `shape` method, which acts like `Object.assign`.\n\n```ts\nobject({\n  a: string(),\n  b: number(),\n}).shape({\n  b: string(),\n  c: number(),\n});\n```\n\nwould be exactly the same as:\n\n```ts\nobject({\n  a: string(),\n  b: string(),\n  c: number(),\n});\n```\n\n#### `object.json(): this`\n\nAttempt to parse input string values as JSON using [`JSON.parse`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/parse).\n\n#### `object.concat(schemaB: ObjectSchema): ObjectSchema`\n\nCreates a object schema, by applying all settings and fields from `schemaB` to the base, producing a new schema.\nThe object shape is shallowly merged with common fields from `schemaB` taking precedence over the base\nfields.\n\n#### `object.pick(keys: string[]): Schema`\n\nCreate a new schema from a subset of the original's fields.\n\n```js\nlet person = object({\n  age: number().default(30).required(),\n  name: string().default('pat').required(),\n  color: string().default('red').required(),\n});\n\nlet nameAndAge = person.pick(['name', 'age']);\nnameAndAge.getDefault(); // => { age: 30, name: 'pat'}\n```\n\n#### `object.omit(keys: string[]): Schema`\n\nCreate a new schema with fields omitted.\n\n```js\nlet person = object({\n  age: number().default(30).required(),\n  name: string().default('pat').required(),\n  color: string().default('red').required(),\n});\n\nlet nameAndAge = person.omit(['color']);\nnameAndAge.getDefault(); // => { age: 30, name: 'pat'}\n```\n\n#### `object.from(fromKey: string, toKey: string, alias: boolean = false): this`\n\nTransforms the specified key to a new key. If `alias` is `true` then the old key will be left.\n\n```js\nlet schema = object({\n  myProp: mixed(),\n  Other: mixed(),\n})\n  .from('prop', 'myProp')\n  .from('other', 'Other', true);\n\nschema.cast({ prop: 5, other: 6 }); // => { myProp: 5, other: 6, Other: 6 }\n```\n\n#### `object.exact(message?: string | function): Schema`\n\nValidates that the object does not contain extra or unknown properties\n\n#### `object.stripUnknown(): Schema`\n\nThe same as `object().validate(value, { stripUnknown: true})`, but as a transform method. When set\nany unknown properties will be removed.\n\n#### `object.noUnknown(onlyKnownKeys: boolean = true, message?: string | function): Schema`\n\nValidate that the object value only contains keys specified in `shape`, pass `false` as the first\nargument to disable the check. Restricting keys to known, also enables `stripUnknown` option, when not in strict mode.\n\n> Watch Out!: this method performs a transform and a validation, which may produce unexpected results.\n> For more explicit behavior use `object().stripUnknown` and `object().exact()`\n\n#### `object.camelCase(): Schema`\n\nTransforms all object keys to camelCase\n\n#### `object.constantCase(): Schema`\n\nTransforms all object keys to CONSTANT_CASE.\n"
+        }
+      },
+      "downloads": {
+        "source": "npm",
+        "url": "https://api.npmjs.org/downloads/point/last-week/yup",
+        "page": "https://www.npmjs.com/package/yup/v/1.7.1",
+        "fetchedAt": "2026-12-03T14:15:55.896Z",
+        "data": {
+          "weekly": 15427765
+        }
+      },
+      "dependencies": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/systems/npm/packages/yup/versions/1.7.1:dependencies",
+        "page": "https://deps.dev/npm/yup/1.7.1",
+        "fetchedAt": "2026-12-03T14:15:55.901Z",
+        "data": {
+          "total": 4
+        }
+      },
+      "project": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/projects/github.com%2Fjquense%2Fyup",
+        "page": "https://deps.dev/project/github/jquense%2Fyup",
+        "fetchedAt": "2026-12-03T14:15:56.228Z",
+        "data": {
+          "openIssues": 274,
+          "scorecardScore": 3.1,
+          "scorecardDate": "2026-08-24T00:00:00Z"
+        }
+      },
+      "vulnerabilities": {
+        "source": "OSV",
+        "url": "https://api.osv.dev/v1/query",
+        "page": "https://osv.dev/list?ecosystem=npm&q=yup",
+        "fetchedAt": "2026-12-03T14:15:56.125Z",
+        "data": {
+          "known": []
+        }
+      },
+      "github": {
+        "source": "GitHub",
+        "url": "https://api.github.com/repos/jquense/yup",
+        "page": "https://github.com/jquense/yup",
+        "fetchedAt": "2026-12-03T14:15:56.548Z",
+        "data": {
+          "stars": 23645,
+          "lastPush": "2026-12-03T09:55:41Z",
+          "archived": false
+        }
+      }
+    },
+    "checkVulnerabilities yup": {
+      "source": "OSV",
+      "url": "https://api.osv.dev/v1/query",
+      "page": "https://osv.dev/list?ecosystem=npm&q=yup",
+      "fetchedAt": "2026-12-03T14:15:56.950Z",
+      "data": {
+        "known": []
+      }
+    },
+    "getPackageData formik": {
+      "name": "formik",
+      "version": "2.4.9",
+      "npm": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/formik",
+        "page": "https://www.npmjs.com/package/formik/v/2.4.9",
+        "fetchedAt": "2026-12-03T14:15:57.161Z",
+        "data": {
+          "description": "Build forms in React, without the tears",
+          "license": "Apache-2.0",
+          "maintainers": [
+            "jaredpalmer"
+          ],
+          "directDependencies": 8,
+          "peerDependencies": {
+            "react": ">=16.8.0"
+          },
+          "types": "dist/index.d.ts",
+          "unpackedSize": 585028,
+          "deprecated": null,
+          "firstReleaseDate": "2017-06-14T19:53:09.868Z",
+          "versionReleaseDate": "2025-11-10T17:02:05.434Z",
+          "releasesLastYear": 0,
+          "githubRepo": "jaredpalmer/formik"
+        }
+      },
+      "readme": {
+        "source": "npm",
+        "url": "https://registry.npmjs.org/formik",
+        "page": "https://www.npmjs.com/package/formik/v/2.4.9",
+        "fetchedAt": "2026-12-03T14:15:57.161Z",
+        "data": {
+          "text": "<p align=\"center\">\n  <img src=\"https://user-images.githubusercontent.com/4060187/61057426-4e5a4600-a3c3-11e9-9114-630743e05814.png\" width=\"211\" height=\"182\" alt=\"Formik.js\" />\n</p>\n\n<h3 align=\"center\">\n  Build forms in React, without the tears.\n</h3>\n\n<br>\n\n[![Stable Release](https://img.shields.io/npm/v/formik.svg)](https://npm.im/formik)\n[![Blazing Fast](https://badgen.now.sh/badge/speed/blazing%20%F0%9F%94%A5/green)](https://npm.im/formik)\n[![gzip size](http://img.badgesize.io/https://unpkg.com/formik@latest/dist/formik.esm.js?compression=gzip)](https://unpkg.com/formik@latest/dist/formik.esm.js)\n[![license](https://badgen.now.sh/badge/license/Apache-2.0)](./LICENSE)\n[![Discord](https://img.shields.io/discord/769256827007139912.svg?style=flat-square)](https://discord.gg/pJSg287)\n\n**Visit [https://formik.org](https://formik.org) to get started with Formik.**\n\n## Organizations and projects using Formik\n\n[List of organizations and projects using Formik](https://github.com/jaredpalmer/formik/issues/87)\n\n## Authors\n\n- Jared Palmer [@jaredpalmer](https://twitter.com/jaredpalmer)\n- Ian White [@eonwhite](https://twitter.com/eonwhite)\n\n## Contributing\n\nThis monorepo uses `yarn`, so to start you'll need the package manager installed.\n\nTo run E2E tests you'll also need Playwright set up, which can be done locally via `npx playwright install`. Afterward, run `yarn start:app` and in a separate tab run `yarn e2e:ui` to boot up the test runner.\n\nWhen you're done with your changes, we use [changesets](https://github.com/changesets/changesets) to manage release notes. Run `yarn changeset` to autogenerate notes to be appended to your pull request.\n\nThank you!\n\n## Contributors\n\nFormik is made with <3 thanks to these wonderful people\n([emoji key](https://github.com/kentcdodds/all-contributors#emoji-key)):\n\n<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->\n<!-- prettier-ignore -->\n| [<img src=\"https://avatars2.githubusercontent.com/u/4060187?v=4\" width=\"100px;\"/><br /><sub><b>Jared Palmer</b></sub>](http://jaredpalmer.com)<br />[💬](#question-jaredpalmer \"Answering Questions\") [💻](https://github.com/jaredpalmer/formik/commits?author=jaredpalmer \"Code\") [🎨](#design-jaredpalmer \"Design\") [📖](https://github.com/jaredpalmer/formik/commits?author=jaredpalmer \"Documentation\") [💡](#example-jaredpalmer \"Examples\") [🤔](#ideas-jaredpalmer \"Ideas, Planning, & Feedback\") [👀](#review-jaredpalmer \"Reviewed Pull Requests\") [⚠️](https://github.com/jaredpalmer/formik/commits?author=jaredpalmer \"Tests\") | [<img src=\"https://avatars0.githubusercontent.com/u/109324?v=4\" width=\"100px;\"/><br /><sub><b>Ian White</b></sub>](https://www.stardog.io)<br />[💬](#question-eonwhite \"Answering Questions\") [🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Aeonwhite \"Bug reports\") [💻](https://github.com/jaredpalmer/formik/commits?author=eonwhite \"Code\") [📖](https://github.com/jaredpalmer/formik/commits?author=eonwhite \"Documentation\") [🤔](#ideas-eonwhite \"Ideas, Planning, & Feedback\") [👀](#review-eonwhite \"Reviewed Pull Requests\") | [<img src=\"https://avatars0.githubusercontent.com/u/829963?v=4\" width=\"100px;\"/><br /><sub><b>Andrej Badin</b></sub>](http://andrejbadin.com)<br />[💬](#question-Andreyco \"Answering Questions\") [🐛](https://github.com/jaredpalmer/formik/issues?q=author%3AAndreyco \"Bug reports\") [📖](https://github.com/jaredpalmer/formik/commits?author=Andreyco \"Documentation\") | [<img src=\"https://avatars2.githubusercontent.com/u/91115?v=4\" width=\"100px;\"/><br /><sub><b>Adam Howard</b></sub>](http://adz.co.de)<br />[💬](#question-skattyadz \"Answering Questions\") [🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Askattyadz \"Bug reports\") [🤔](#ideas-skattyadz \"Ideas, Planning, & Feedback\") [👀](#review-skattyadz \"Reviewed Pull Requests\") | [<img src=\"https://avatars1.githubusercontent.com/u/6711845?v=4\" width=\"100px;\"/><br /><sub><b>Vlad Shcherbin</b></sub>](https://github.com/VladShcherbin)<br />[💬](#question-VladShcherbin \"Answering Questions\") [🐛](https://github.com/jaredpalmer/formik/issues?q=author%3AVladShcherbin \"Bug reports\") [🤔](#ideas-VladShcherbin \"Ideas, Planning, & Feedback\") | [<img src=\"https://avatars3.githubusercontent.com/u/383212?v=4\" width=\"100px;\"/><br /><sub><b>Brikou CARRE</b></sub>](https://github.com/brikou)<br />[🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Abrikou \"Bug reports\") [📖](https://github.com/jaredpalmer/formik/commits?author=brikou \"Documentation\") | [<img src=\"https://avatars0.githubusercontent.com/u/5314713?v=4\" width=\"100px;\"/><br /><sub><b>Sam Kvale</b></sub>](http://skvale.github.io)<br />[🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Askvale \"Bug reports\") [💻](https://github.com/jaredpalmer/formik/commits?author=skvale \"Code\") [⚠️](https://github.com/jaredpalmer/formik/commits?author=skvale \"Tests\") |\n| :---: | :---: | :---: | :---: | :---: | :---: | :---: |\n| [<img src=\"https://avatars0.githubusercontent.com/u/13765558?v=4\" width=\"100px;\"/><br /><sub><b>Jon Tansey</b></sub>](http://jon.tansey.info)<br />[🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Ajontansey \"Bug reports\") [💻](https://github.com/jaredpalmer/formik/commits?author=jontansey \"Code\") | [<img src=\"https://avatars0.githubusercontent.com/u/6819171?v=4\" width=\"100px;\"/><br /><sub><b>Tyler Martinez</b></sub>](http://slightlytyler.com)<br />[🐛](https://github.com/jaredpalmer/formik/issues?q=author%3Aslightlytyler \"Bug reports\") [📖](https://github.com/jaredpalmer/formik/commits?author=slightlytyler \"Documentation\") | [<img src=\"https://avatars0.githubusercontent.com/u/1285032?v=4\" width=\"100px;\"/><br /><sub><b>Tobias Lohse</b></sub>](http://MrLoh.se)<br />[🐛](https://github.com/jaredpalmer/formik/issues?q=author%3AMrLoh \"Bug reports\") [💻](https://github.com/jaredpalmer/formik/commits?author=MrLoh \"Code\") |\n\n<!-- ALL-CONTRIBUTORS-LIST:END -->\n\nThis project follows the\n[all-contributors](https://github.com/kentcdodds/all-contributors)\nspecification. Contributions of any kind welcome!\n\n## Related\n\n- [TSDX](https://github.com/jaredpalmer/tsdx) - Zero-config CLI for TypeScript used by this repo. (Formik's Rollup configuration as a CLI)\n\n---\n\n[Apache 2.0 License.](https://github.com/jaredpalmer/formik/blob/master/LICENSE)\n"
+        }
+      },
+      "downloads": {
+        "source": "npm",
+        "url": "https://api.npmjs.org/downloads/point/last-week/formik",
+        "page": "https://www.npmjs.com/package/formik/v/2.4.9",
+        "fetchedAt": "2026-12-03T14:15:57.128Z",
+        "data": {
+          "weekly": 5941667
+        }
+      },
+      "dependencies": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/systems/npm/packages/formik/versions/2.4.9:dependencies",
+        "page": "https://deps.dev/npm/formik/2.4.9",
+        "fetchedAt": "2026-12-03T14:15:57.116Z",
+        "data": {
+          "total": 9
+        }
+      },
+      "project": {
+        "source": "deps.dev",
+        "url": "https://api.deps.dev/v3/projects/github.com%2Fjaredpalmer%2Fformik",
+        "page": "https://deps.dev/project/github/jaredpalmer%2Fformik",
+        "fetchedAt": "2026-12-03T14:15:57.462Z",
+        "data": {
+          "openIssues": 842,
+          "scorecardScore": 5,
+          "scorecardDate": "2026-08-24T00:00:00Z"
+        }
+      },
+      "vulnerabilities": {
+        "source": "OSV",
+        "url": "https://api.osv.dev/v1/query",
+        "page": "https://osv.dev/list?ecosystem=npm&q=formik",
+        "fetchedAt": "2026-12-03T14:15:57.361Z",
+        "data": {
+          "known": []
+        }
+      },
+      "github": {
+        "source": "GitHub",
+        "url": "https://api.github.com/repos/jaredpalmer/formik",
+        "page": "https://github.com/jaredpalmer/formik",
+        "fetchedAt": "2026-12-03T14:15:57.838Z",
+        "data": {
+          "stars": 34296,
+          "lastPush": "2025-11-10T17:02:06Z",
+          "archived": false
+        }
+      }
+    },
+    "checkVulnerabilities formik": {
+      "source": "OSV",
+      "url": "https://api.osv.dev/v1/query",
+      "page": "https://osv.dev/list?ecosystem=npm&q=formik",
+      "fetchedAt": "2026-12-03T14:15:58.254Z",
+      "data": {
+        "known": []
+      }
+    }
+  }
+}

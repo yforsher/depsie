@@ -15,7 +15,7 @@ import {
   timestamp,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Dependency } from 'shared';
+import type { Dependency, EvidenceRef } from 'shared';
 
 // Anonymous analytics: one row per visit and per report request. Never the need text,
 // dependency names, the report or the IP address.
@@ -184,6 +184,31 @@ export const reportVersions = pgTable(
       'report_versions_source_check',
       sql`${table.source} in ('pipeline', 'refresh', 'chat', 'agent')`,
     ),
+  ],
+);
+
+// The chat about a saved report: the owner's messages and the replies, deleted with the report and
+// with the user. The identity id orders them, since one turn can write two rows in the same instant.
+export const reportMessages = pgTable(
+  'report_messages',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    report_id: uuid()
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    user_id: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    role: text().notNull(),
+    text: text().notNull(),
+    // Replies only: the checked evidence references and whether the data answered the question.
+    evidence: jsonb().$type<EvidenceRef[]>(),
+    answered: boolean(),
+    created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('report_messages_report_id_idx').on(table.report_id),
+    check('report_messages_role_check', sql`${table.role} in ('user', 'assistant')`),
   ],
 );
 

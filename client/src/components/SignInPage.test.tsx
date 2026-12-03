@@ -145,6 +145,35 @@ describe('privacy note', () => {
     );
   });
 
+  it('says how chat messages are kept while chat is on', async () => {
+    stubServer({ enabled: ['accounts', 'chat'], signIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () =>
+      expect(await openNote()).toHaveTextContent(
+        'Chat messages are stored with their report and deleted with it and with your account. Do not paste a package.json or anything private into the chat.',
+      ),
+    );
+  });
+
+  it('says that package names the chat looks up appear in the traces while chat is on', async () => {
+    stubServer({ enabled: ['accounts', 'chat'], signIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () =>
+      expect(await openNote()).toHaveTextContent(
+        "The names of packages the chat looks up appear in the server's traces of those lookups.",
+      ),
+    );
+  });
+
+  it('does not mention the chat while chat is off', async () => {
+    stubServer({ enabled: ['accounts'], signIn: true }, null);
+    renderAt('/');
+
+    expect(await openNote()).not.toHaveTextContent('Chat messages');
+  });
+
   it('does not mention API keys while mcp is off', async () => {
     stubServer({ enabled: ['accounts'], signIn: true }, null);
     renderAt('/');

@@ -18,6 +18,7 @@ import * as z from 'zod';
 import { recordVisit, reportAnalytics, setFramework } from './analytics.js';
 import { createApiKey, listApiKeys, revokeApiKey } from './apiKeys.js';
 import { createAuth } from './auth.js';
+import { chatRoutes } from './chatRoute.js';
 import { NpmError } from './candidates.js';
 import { enabledFor, isOn, readFlags } from './features.js';
 import {
@@ -147,6 +148,17 @@ export function createApp(clientDir: string) {
     if (flags.mcp !== false) {
       mountApiKeyRoutes();
       app.all('/api/mcp', ...mcpRoute(flags, reportStore));
+    }
+
+    // The chat about a saved report, for signed-in users chat is on for; anyone else gets 404.
+    if (flags.chat !== false) {
+      const requireChat: RequestHandler = (_req, res, next) => {
+        if (isOn(flags.chat, loginOf(res))) next();
+        else next('route');
+      };
+      const chat = chatRoutes([...withUser, requireAccounts, requireChat]);
+      app.get('/api/reports/:id/chat', ...chat.read);
+      app.post('/api/reports/:id/chat', ...chat.turn);
     }
 
     // 401, not 404, without a session: there is no report id to hide.

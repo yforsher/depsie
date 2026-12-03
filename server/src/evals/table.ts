@@ -22,14 +22,14 @@ interface Results {
   totals: ReturnType<typeof totals>;
 }
 
-const dollars = (cost: number) => `$${cost.toFixed(4)}`;
-const seconds = (value: number) => `${value.toFixed(0)}s`;
-const share = (part: number, whole: number) =>
+export const dollars = (cost: number) => `$${cost.toFixed(4)}`;
+export const seconds = (value: number) => `${value.toFixed(0)}s`;
+export const share = (part: number, whole: number) =>
   `${part} of ${whole}${whole ? ` (${Math.round((part / whole) * 100)}%)` : ''}`;
 // Error messages can hold line breaks and pipes, which would break a table row.
 const cell = (text: string) => text.replaceAll('\n', ' ').replaceAll('|', '\\|');
 
-function table(headings: string[], rows: string[][]): string {
+export function table(headings: string[], rows: string[][]): string {
   return [headings, headings.map(() => '---'), ...rows]
     .map((row) => `| ${row.map(cell).join(' | ')} |`)
     .join('\n');

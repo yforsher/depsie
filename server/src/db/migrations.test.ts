@@ -29,7 +29,7 @@ it('builds the events table on an empty database and applies each migration once
     'status',
   ]);
   const applied = await client.query('select * from drizzle.__drizzle_migrations');
-  expect(applied.rows).toHaveLength(8);
+  expect(applied.rows).toHaveLength(9);
 });
 
 it('builds the ai_usage table, one row per AI call', async () => {
@@ -86,6 +86,7 @@ it('builds the account tables, and deleting a user deletes their AI usage', asyn
     'ai_usage',
     'api_keys',
     'events',
+    'report_messages',
     'report_versions',
     'reports',
     'session',

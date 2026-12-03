@@ -2,7 +2,12 @@ import { sql } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { db, openDatabase } from './db/client.js';
 import { aiUsage } from './db/schema.js';
-import { dailyCapReached, USER_DAILY_REPORTS } from './limits.js';
+import {
+  CHAT_TURNS_PER_DAY,
+  chatCapReached,
+  dailyCapReached,
+  USER_DAILY_REPORTS,
+} from './limits.js';
 import { signedInUser } from './testUsers.js';
 import { recordAiUsage, withUsageUser } from './usage.js';
 
@@ -23,9 +28,13 @@ afterEach(async () => {
 
 // One report of the user today, as the pipeline records it.
 async function reportsToday(userId: string, count: number) {
+  await callsToday(userId, 'query_expansion', count);
+}
+
+async function callsToday(userId: string, source: string, count: number) {
   const rows = Array.from({ length: count }, () => ({
     user_id: userId,
-    source: 'query_expansion',
+    source,
     model: 'm',
     prompt_tokens: 1,
     completion_tokens: 1,
@@ -51,6 +60,36 @@ describe('dailyCapReached', () => {
     });
 
     await expect(dailyCapReached('user-1')).rejects.toThrow('database unreachable');
+  });
+});
+
+describe('chatCapReached', () => {
+  it('counts the first call of each turn today: false under the cap and true at it', async () => {
+    const alice = await signedInUser('alice');
+    await callsToday(alice.id, 'chat_turn', CHAT_TURNS_PER_DAY - 1);
+    expect(await chatCapReached(alice.id)).toBe(false);
+
+    await callsToday(alice.id, 'chat_turn', 1);
+
+    expect(await chatCapReached(alice.id)).toBe(true);
+  });
+
+  it("does not count later steps of a turn, reports or another user's turns", async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    await callsToday(alice.id, 'chat_turn', CHAT_TURNS_PER_DAY - 1);
+    await callsToday(alice.id, 'chat_step', 5);
+    await callsToday(alice.id, 'query_expansion', 5);
+    await callsToday(bob.id, 'chat_turn', 5);
+
+    expect(await chatCapReached(alice.id)).toBe(false);
+  });
+
+  it('leaves the report cap alone', async () => {
+    const alice = await signedInUser('alice');
+    await callsToday(alice.id, 'chat_turn', CHAT_TURNS_PER_DAY);
+
+    expect(await dailyCapReached(alice.id)).toBe(false);
   });
 });
 

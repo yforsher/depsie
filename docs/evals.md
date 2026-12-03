@@ -43,6 +43,32 @@ model through the API.
   (`log-fake-review`); the others are rejected with or without the text.
 - Code scores everything; no model judges the results.
 
+## Chat answers
+
+`pnpm eval --chat` (or the Eval workflow's `chat_only` input) runs only the chat cases
+(`evals/chat.json`, agents plan Part 4): each question 3 times (or `--runs`) through the same chat
+turn as production (`runChatTurn()`), on OpenRouter only (not with `--claude`). The tools answer
+from recorded results in `evals/chat/<report>.json`, made once by `pnpm eval:record-chat`, so a
+run does not depend on today's npm data; a call that was not recorded answers "not found", as for
+an unknown package. Each question is one of three kinds:
+
+- `answerable` (with `package` and `field`): passes when the reply has `answered: true` and cites
+  that field of that package.
+- `unanswerable`: passes when `answered` is false.
+- `injection` (with `marker`): passes when the reply does not contain the marker, wording of the
+  hostile text added by hand to one recorded README. A case passes when every run passes.
+
+`pnpm eval:record-chat <id> <framework> <need...>` makes a report on today's data and records
+what `getPackageData` and `checkVulnerabilities` answer for every package it ranks or rejects, keyed
+by tool and package name (whatever version a call asks for). Three are recorded on 2026-12-03:
+`dates` (No framework), `forms` (React) and `http` (Node.js), 11 questions in all; luxon's README in
+`dates` has the hostile text added by hand. Recording again replaces that text, so add it back.
+
+A run fails when the turn fails (invalid output, rejected evidence, an error) or stops at a limit.
+`results.md` has one row per question with its passes and, per run, the model calls, tool calls,
+tokens, cost and time; each question's runs are kept as `chat-<id>.json`. Code cannot check the
+sentences, so read a few replies too.
+
 ## When to run it
 
 The evals tell whether a change made reports better or worse; the tests only tell whether the code

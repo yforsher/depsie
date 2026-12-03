@@ -45,7 +45,14 @@ async function fetchJson(url: string): Promise<unknown> {
     },
   );
   if (res.status === 404) return undefined;
-  if (!res.ok) throw new NpmError(`npm registry request failed with status ${res.status}: ${url}`);
+  if (!res.ok) {
+    // Without the query: a search's keywords come from the user's need or a chat turn, and this
+    // message is logged and shown.
+    const { origin, pathname } = new URL(url);
+    throw new NpmError(
+      `npm registry request failed with status ${res.status}: ${origin}${pathname}`,
+    );
+  }
   return res.json();
 }
 
