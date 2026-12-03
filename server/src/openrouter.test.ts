@@ -252,7 +252,8 @@ describe('chatTools', () => {
     );
   });
 
-  it('records the call in ai_usage with the step it is given', async () => {
+  // It builds an in-memory database, over a second here and several on a CI runner.
+  it('records the call in ai_usage with the step it is given', { timeout: 30_000 }, async () => {
     vi.stubEnv('DATABASE_URL', 'memory');
     await openDatabase();
     mockToolCalls([toolCall]);
