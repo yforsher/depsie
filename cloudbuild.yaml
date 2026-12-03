@@ -53,10 +53,11 @@ steps:
     args:
       - -c
       - |
-        labels=$$(curl -sf https://api.github.com/repos/$REPO_FULL_NAME/commits/$COMMIT_SHA/pulls \
-          | python3 -c "import json, sys; print(*[l['name'] for p in json.load(sys.stdin) for l in p['labels']])") \
+        # The image has no python3 or jq, so the label is found as text. The answer's other "name"
+        # fields are the repository's and its license's.
+        pulls=$$(curl -sf https://api.github.com/repos/$REPO_FULL_NAME/commits/$COMMIT_SHA/pulls) \
           || { echo "Held: the pull request's labels could not be read. Run pnpm promote."; exit 0; }
-        if [[ " $$labels " == *" hold "* ]]; then
+        if grep -q '"name": *"hold"' <<< "$$pulls"; then
           echo "Held: the pull request is labelled hold. Run pnpm promote."
           exit 0
         fi
