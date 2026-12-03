@@ -32,6 +32,16 @@ uses the service's secrets, variables, database and scaling, and runs on its own
 the first such deploy, traffic is pinned to a revision rather than following the latest, so only
 Promote or the commands below move it. A full build with smoke takes about 4 to 5 minutes.
 
+To test a release on production before it gets traffic, merge it with `pnpm release --hold`: it
+labels the pull request `hold`, and Promote, which reads the merged pull request's labels from
+GitHub, then moves no traffic and leaves the cleanup job alone. When the labels cannot be read it
+holds too, so a release never goes live by mistake. `pnpm release` reads the traffic at the end and
+says whether the release is live or held. Test the held revision at the candidate URL (sign-in
+does not work there: GitHub returns to the live URL, which has no sign-in state for it), then
+`pnpm promote` moves all traffic to it and points the cleanup job at its image. To drop it instead,
+revert or fix it with a pull request, as after a failed smoke test. Hold one release at a time:
+the next deploy moves the `candidate` tag to its own revision.
+
 Merge one pull request at a time and wait until its deploy ends (`pnpm release` reports it): the
 trigger cannot be limited to one build at a time, and two overlapping builds share the
 `candidate` tag, so one could promote the other's revision.

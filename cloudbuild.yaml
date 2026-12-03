@@ -41,26 +41,29 @@ steps:
       - -c
       - npm install -g $$(node -p "require('./package.json').packageManager") && pnpm install --frozen-lockfile --filter depsie && pnpm e2e
     env: [CI=true, 'BASE_URL=${_CANDIDATE_URL}']
-  # By tag, so traffic goes to the revision just tested, not to whatever is latest.
+  # By tag, so traffic goes to the revision just tested, not to whatever is latest. The daily cleanup
+  # job (docs/hosting.md) then runs the image just promoted, so it never runs code that did not pass
+  # the smoke test, and matches the live revision and the migrated schema.
+  # A merged pull request labelled `hold` (pnpm release --hold) is not promoted: the owner tests the
+  # candidate, then runs pnpm promote. When its labels cannot be read, it holds too, so nothing goes
+  # live by mistake.
   - id: Promote
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: gcloud
+    entrypoint: bash
     args:
-      [
-        run,
-        services,
-        update-traffic,
-        $_SERVICE_NAME,
-        --to-tags=candidate=100,
-        --region=$_DEPLOY_REGION,
-        --quiet,
-      ]
-  # The daily cleanup job (docs/hosting.md) runs the image just promoted, so it never runs code that
-  # did not pass the smoke test, and matches the live revision and the migrated schema.
-  - id: Update cleanup job
-    name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
-    entrypoint: gcloud
-    args: [run, jobs, update, depsie-cleanup, --image=$_IMAGE, --region=$_DEPLOY_REGION, --quiet]
+      - -c
+      - |
+        labels=$$(curl -sf https://api.github.com/repos/$REPO_FULL_NAME/commits/$COMMIT_SHA/pulls \
+          | python3 -c "import json, sys; print(*[l['name'] for p in json.load(sys.stdin) for l in p['labels']])") \
+          || { echo "Held: the pull request's labels could not be read. Run pnpm promote."; exit 0; }
+        if [[ " $$labels " == *" hold "* ]]; then
+          echo "Held: the pull request is labelled hold. Run pnpm promote."
+          exit 0
+        fi
+        set -e
+        gcloud run services update-traffic $_SERVICE_NAME --to-tags=candidate=100 \
+          --region=$_DEPLOY_REGION --quiet
+        gcloud run jobs update depsie-cleanup --image=$_IMAGE --region=$_DEPLOY_REGION --quiet
 
 images: [$_IMAGE]
 
