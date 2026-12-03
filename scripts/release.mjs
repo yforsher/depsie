@@ -1,17 +1,27 @@
 // Merges a pull request whose checks all passed (or picks up one already merged), then watches the
 // deploy that Cloud Build reports on the merge commit and prints its steps, the smoke test results
 // and whether the release is live. Needs gh, and gcloud signed in to the project for the details.
-// Usage: pnpm release [pull request number]; defaults to the current branch's pull request.
+// Usage: pnpm release [pull request number] [--hold]; defaults to the current branch's pull request.
+// --hold labels the pull request `hold`, so the deploy tests the new revision but gives it no
+// traffic: test it at the candidate URL, then run `pnpm promote`.
 import { execFileSync, execSync, spawnSync } from 'node:child_process';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
+
+const { values, positionals } = parseArgs({
+  options: { hold: { type: 'boolean' } },
+  allowPositionals: true,
+});
+const CANDIDATE_URL = 'https://candidate---depsie-kud34vyt4q-ew.a.run.app';
 
 // The merge and the end of the script switch to master, which local changes can block after the
 // merge already happened.
 if (read('git', ['status', '--porcelain'])) stop('Commit or stash local changes first.');
 
-let pr = prView(process.argv[2]);
+let pr = prView(positionals[0]);
 const number = String(pr.number);
 if (pr.state === 'CLOSED') stop(`${pr.url} is closed without a merge.`);
+if (values.hold && pr.state !== 'OPEN') stop(`${pr.url} is already merged: too late to hold.`);
 if (pr.state === 'OPEN') {
   // gh exits non-zero while a check is pending (8) or failed, with the JSON still on stdout.
   const output = spawnSync('gh', ['pr', 'checks', number, '--json', 'name,bucket'], {
@@ -23,6 +33,20 @@ if (pr.state === 'OPEN') {
     stop(
       `Not merged: checks not passed (${notPassed.map((c) => `${c.name} ${c.bucket}`).join(', ') || 'none reported'}).`,
     );
+  }
+  // The Promote step of cloudbuild.yaml reads this label from the merged pull request.
+  if (values.hold) {
+    run('gh', [
+      'label',
+      'create',
+      'hold',
+      '--force',
+      '--color',
+      'FBCA04',
+      '--description',
+      'Deploy without promoting: pnpm promote',
+    ]);
+    run('gh', ['pr', 'edit', number, '--add-label', 'hold']);
   }
   run('gh', ['pr', 'merge', number, '--squash', '--delete-branch']);
   pr = prView(number);
@@ -37,7 +61,14 @@ if (!deploy || deploy.conclusion === 'neutral') {
 } else {
   printBuild(deploy.details_url.match(/builds\/([0-9a-f-]{36})/)[1]);
   if (deploy.conclusion === 'success') {
-    console.log('Live: the smoke test passed and the new revision gets all traffic.');
+    // Read from Cloud Run rather than assumed from --hold: Promote also holds when it cannot read
+    // the labels.
+    if (candidateIsLive()) {
+      console.log('Live: the smoke test passed and the new revision gets all traffic.');
+    } else {
+      console.log(`Held: the smoke test passed and the new revision has no traffic yet.`);
+      console.log(`Test it at ${CANDIDATE_URL}, then run pnpm promote.`);
+    }
   } else {
     // A failure before Promote (usually Smoke) leaves users on the previous version.
     console.log('Deploy failed at the step marked FAILURE above.');
@@ -66,6 +97,13 @@ async function watchDeploy(commit) {
     if (!deploy && waited >= 180) return undefined;
     await sleep(15_000);
   }
+}
+
+function candidateIsLive() {
+  const traffic = JSON.parse(
+    gcloud('run services describe depsie --region=europe-west1 --format="json(status.traffic)"'),
+  ).status.traffic;
+  return traffic.some((target) => target.tag === 'candidate' && target.percent === 100);
 }
 
 // Steps that did not run (after a failure) are QUEUED with no timing.
