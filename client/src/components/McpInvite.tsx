@@ -9,16 +9,16 @@ export function McpInvite({ place }: { place: 'empty' | 'report' | 'reports' }) 
   if (stage === 'visitor') {
     return (
       <p className="mcp-invite">
-        Save your reports and use the Depsie MCP server in your favorite AI agent (Claude Code,
-        Codex, Cursor). <Link to="/signin">Sign in</Link>
+        Save your reports and use the <Link to="/mcp">Depsie MCP server</Link> in your favorite AI
+        agent (Claude Code, Codex, Cursor). <Link to="/signin">Sign in</Link>
       </p>
     );
   }
   if (stage === 'setup') {
     return (
       <p className="mcp-invite">
-        Use the Depsie MCP server in your favorite AI agent (Claude Code, Codex, Cursor).{' '}
-        <Link to="/account">Set up</Link>
+        Use the <Link to="/mcp">Depsie MCP server</Link> in your favorite AI agent (Claude Code,
+        Codex, Cursor). <Link to="/account">Set up</Link>
       </p>
     );
   }

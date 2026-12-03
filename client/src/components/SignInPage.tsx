@@ -45,7 +45,8 @@ export function SignInPage({ failed }: { failed: boolean }) {
               <li>Refresh a report with the latest data</li>
               <li>Share a report with a link you can revoke</li>
               <li>
-                Use the Depsie MCP server in your favorite AI agent (Claude Code, Codex, Cursor)
+                Use the <Link to="/mcp">Depsie MCP server</Link> in your favorite AI agent (Claude
+                Code, Codex, Cursor)
               </li>
             </ul>
           </>

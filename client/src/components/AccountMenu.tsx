@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { authClient, useMe } from '../account';
 import { useFeature } from '../features';
 
@@ -10,6 +10,17 @@ export function AccountMenu() {
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
+  const menu = useRef<HTMLElement>(null);
+
+  // A click anywhere outside the open menu closes it, as menus do.
+  useEffect(() => {
+    if (!open) return;
+    function closeOutside(event: PointerEvent) {
+      if (!menu.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
 
   if (!accounts || me.isPending) return null;
   if (!me.data) {
@@ -17,7 +28,7 @@ export function AccountMenu() {
     if (pathname === '/signin') return null;
     return (
       <nav className="account-menu">
-        <Link to="/signin" className="sign-in-link">
+        <Link to="/signin" className="secondary-link">
           Sign in
         </Link>
       </nav>
@@ -32,7 +43,7 @@ export function AccountMenu() {
   }
 
   return (
-    <nav className="account-menu">
+    <nav className="account-menu" ref={menu}>
       <button
         type="button"
         className="avatar-button"

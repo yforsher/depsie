@@ -13,15 +13,18 @@ import { App } from './App.tsx';
 import { useMe } from './account.ts';
 import { AccountMenu } from './components/AccountMenu.tsx';
 import { AccountPage } from './components/AccountPage.tsx';
+import { McpGuidePage } from './components/McpGuidePage.tsx';
 import { McpInvite } from './components/McpInvite.tsx';
+import { NewReportLink } from './components/NewReportLink.tsx';
 import { ReportsPage } from './components/ReportsPage.tsx';
 import { SavedReportPage } from './components/SavedReportPage.tsx';
 import { SharedReportPage } from './components/SharedReportPage.tsx';
 import { SignInPage } from './components/SignInPage.tsx';
 import { UsagePage } from './components/UsagePage.tsx';
-import { useFeaturesSettled, useSignIn } from './features.ts';
+import { useFeature, useFeaturesSettled, useSignIn } from './features.ts';
 
-// Every page shares the top bar: the Depsie logo, which leads home, and the account control.
+// Every page shares the top bar: the Depsie logo, which leads home, New report and the account
+// control.
 const rootRoute = createRootRoute({
   component: () => (
     <>
@@ -30,7 +33,10 @@ const rootRoute = createRootRoute({
           <img src="/logo.svg" alt="" />
           Depsie
         </Link>
-        <AccountMenu />
+        <div className="site-actions">
+          <NewReportLink />
+          <AccountMenu />
+        </div>
       </header>
       <Outlet />
     </>
@@ -126,6 +132,20 @@ const savedReportRoute = createRoute({
   },
 });
 
+// The MCP setup guide, for anyone while mcp is on; otherwise home, as if the page did not exist.
+const mcpRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/mcp',
+  component: function Mcp() {
+    const settled = useFeaturesSettled();
+    const mcp = useFeature('mcp');
+    const me = useMe();
+    // Wait for the user too, so a signed-in user is not first told to sign in.
+    if (!settled || me.isLoading) return null;
+    return mcp ? <McpGuidePage /> : <Navigate to="/" replace />;
+  },
+});
+
 // A shared report, for anyone with the link; the server answers 404 when sharing is off.
 const sharedReportRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -144,6 +164,7 @@ const routeTree = rootRoute.addChildren([
   usageRoute,
   savedReportRoute,
   sharedReportRoute,
+  mcpRoute,
 ]);
 
 // Tests pass a memory history; the app uses the browser's.

@@ -37,6 +37,7 @@ describe('API keys panel', () => {
     expect(screen.queryByRole('region', { name: 'API keys' })).not.toBeInTheDocument();
   });
 
+  // Intended change: the setup guide is a page in the app, no longer docs/mcp.md on GitHub.
   it('lists the keys with a link to the setup guide', async () => {
     stubServer(mcpOn, alice, keyServer([laptop]));
     renderAt('/account');
@@ -45,7 +46,7 @@ describe('API keys panel', () => {
     expect(await within(panel).findByText('laptop')).toBeInTheDocument();
     expect(within(panel).getByRole('link', { name: /setup guide/i })).toHaveAttribute(
       'href',
-      expect.stringContaining('docs/mcp.md'),
+      '/mcp',
     );
   });
 

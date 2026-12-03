@@ -168,7 +168,9 @@ request limit and the daily cap hold through MCP.
 
 Flag: `mcp` on for the user's login only (`FEATURE_MCP=yforsher`) on 2026-12-02, revision
 `depsie-00070-cow` after the "Smoke live" run passed, for the manual check on the live endpoint.
-Turning it on for everyone is the user's decision after that check.
+Turning it on for everyone is the user's decision after that check. Turned on for everyone
+(`FEATURE_MCP=on`) on 2026-12-02 by the user's decision, revision `depsie-00074-fet` after the
+"Smoke live" run passed.
 
 Manual check on the live endpoint, 2026-12-02, in Claude Code: "find a date library that fits this
 project" called `createReport`, "show my last report" called `listReports`, and "does dayjs have

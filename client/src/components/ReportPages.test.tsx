@@ -42,7 +42,8 @@ describe('/s/:shareId', () => {
     expect(screen.queryByLabelText('What do you need?')).not.toBeInTheDocument();
   });
 
-  it('deletes an anonymous report after a confirmation', async () => {
+  // Intended change: the confirmation is now a dialog.
+  it('deletes an anonymous report after a confirmation in a dialog', async () => {
     const fetchMock = stubServer(flagsOn, null, {
       '/api/s/abc': () => Response.json(shared),
     });
@@ -52,7 +53,8 @@ describe('/s/:shareId', () => {
     await user.click(await screen.findByRole('button', { name: 'Delete report' }));
     expect(calledUrls(fetchMock).filter((url) => url.endsWith('/api/s/abc'))).toHaveLength(1);
     fetchMock.mockImplementation(async () => new Response(null, { status: 204 }));
-    await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this report?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }));
 
     expect(await screen.findByText('This report was deleted.')).toBeInTheDocument();
     expect(fetchMock).toHaveBeenLastCalledWith('/api/s/abc', { method: 'DELETE' });
@@ -162,7 +164,8 @@ describe('/reports', () => {
     expect(rows[1]).not.toHaveTextContent('Shared');
   });
 
-  it('deletes a report after a confirmation, then lists the rest', async () => {
+  // Intended change: the confirmation is now a dialog.
+  it('deletes a report after a confirmation in a dialog, then lists the rest', async () => {
     let list = summaries;
     const fetchMock = stubServer(flagsOn, alice, {
       '/api/reports': () => Response.json(list),
@@ -177,11 +180,39 @@ describe('/reports', () => {
     const first = (await screen.findAllByRole('listitem'))[0]!;
     await user.click(within(first).getByRole('button', { name: 'Delete' }));
     expect(calledUrls(fetchMock)).not.toContain(`/api/reports/${id}`);
-    await user.click(within(first).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this report?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }));
 
     await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(1));
     expect(fetchMock).toHaveBeenCalledWith(`/api/reports/${id}`, { method: 'DELETE' });
     expect(screen.queryByRole('link', { name: 'A date picker' })).not.toBeInTheDocument();
+  });
+
+  it("shows each report's framework logo", async () => {
+    stubServer(flagsOn, alice, { '/api/reports': () => Response.json(summaries) });
+    renderAt('/reports');
+
+    const rows = await screen.findAllByRole('listitem');
+    const logo = (row: HTMLElement) => row.querySelector('svg path')?.getAttribute('d');
+    expect(logo(rows[0]!)).toBeTruthy();
+    expect(logo(rows[1]!)).toBeTruthy();
+    expect(logo(rows[0]!)).not.toBe(logo(rows[1]!));
+  });
+
+  it('keeps the report when the dialog is cancelled', async () => {
+    const fetchMock = stubServer(flagsOn, alice, {
+      '/api/reports': () => Response.json(summaries),
+    });
+    renderAt('/reports');
+    const user = userEvent.setup();
+
+    const first = (await screen.findAllByRole('listitem'))[0]!;
+    await user.click(within(first).getByRole('button', { name: 'Delete' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(calledUrls(fetchMock)).not.toContain(`/api/reports/${id}`);
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
   });
 
   it('says when there are no saved reports yet', async () => {
@@ -311,7 +342,8 @@ describe('/reports/:id versions, refresh and delete', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete report' }));
     fetchMock.mockImplementationOnce(async () => new Response(null, { status: 204 }));
-    await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this report?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/reports'));
     expect(fetchMock).toHaveBeenCalledWith(`/api/reports/${id}`, { method: 'DELETE' });
@@ -329,10 +361,31 @@ describe('/reports/:id versions, refresh and delete', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete report' }));
     fetchMock.mockImplementationOnce(async () => notFound());
-    await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    const dialog = screen.getByRole('dialog', { name: 'Delete this report?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('The report could not be deleted.');
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'The report could not be deleted.',
+    );
     expect(router.state.location.pathname).toBe(`/reports/${id}`);
+  });
+
+  it("opens the dialog without the last failed delete's error", async () => {
+    const fetchMock = stubServer(flagsOn, alice, {
+      [`/api/reports/${id}`]: () => Response.json(owned),
+    });
+    renderAt(`/reports/${id}`);
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete report' }));
+    fetchMock.mockImplementationOnce(async () => notFound());
+    const dialog = screen.getByRole('dialog', { name: 'Delete this report?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Delete report' }));
+    await within(dialog).findByRole('alert');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await user.click(screen.getByRole('button', { name: 'Delete report' }));
+
+    expect(within(dialog).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
 

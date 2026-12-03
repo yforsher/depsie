@@ -1,11 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useState, type FormEvent } from 'react';
 import type { ApiKey, CreatedApiKey } from 'shared';
 import { createApiKey, fetchApiKeys, revokeApiKey } from '../api';
 import { MCP_EXAMPLES, mcpCommand, mcpUrl } from '../mcp';
 import { formatDate } from '../reportFormat';
-
-const GUIDE = 'https://github.com/yforsher/depsie/blob/master/docs/mcp.md';
+import { CopyButton } from './CopyButton';
 
 // Keys for the MCP endpoint (Claude Code and other agents). A new key is shown once, here.
 export function ApiKeysPanel() {
@@ -33,10 +33,7 @@ export function ApiKeysPanel() {
       <p>
         A key lets an agent such as Claude Code use Depsie for you through MCP: search packages,
         read your reports and create new ones, within your limits. See the{' '}
-        <a href={GUIDE} target="_blank" rel="noopener noreferrer">
-          setup guide
-        </a>
-        .
+        <Link to="/mcp">setup guide</Link>.
       </p>
       {keys.data?.length === 0 && !created && <SetupSteps />}
       {created && <NewKey created={created} />}
@@ -130,21 +127,6 @@ function NewKey({ created }: { created: CreatedApiKey }) {
         </li>
       </ul>
     </div>
-  );
-}
-
-function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    await navigator.clipboard.writeText(text);
-    setCopied(true);
-  }
-
-  return (
-    <button type="button" onClick={copy}>
-      {copied ? 'Copied' : label}
-    </button>
   );
 }
 

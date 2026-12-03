@@ -1,30 +1,33 @@
-import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { ConfirmDialog } from './ConfirmDialog';
 
 interface Props {
   label: string;
+  message: ReactNode;
   onConfirm: () => void;
+  onOpen: () => void;
   pending: boolean;
+  error: Error | null;
 }
 
-// Deleting cannot be undone, so the first click only asks; the second one deletes.
-export function DeleteButton({ label, onConfirm, pending }: Props) {
-  const [confirming, setConfirming] = useState(false);
-
-  if (!confirming) {
-    return (
-      <button type="button" className="danger-outline-button" onClick={() => setConfirming(true)}>
-        {label}
-      </button>
-    );
-  }
+// Deleting a report cannot be undone, so it asks in a dialog first. The error shows in the dialog,
+// since the modal covers the page; onOpen clears the last attempt's error.
+export function DeleteButton({ label, message, onConfirm, onOpen, pending, error }: Props) {
   return (
-    <div className="page-links">
-      <button type="button" className="danger-button" disabled={pending} onClick={onConfirm}>
-        Delete permanently
-      </button>
-      <button type="button" className="link-button" onClick={() => setConfirming(false)}>
-        Cancel
-      </button>
-    </div>
+    <ConfirmDialog
+      trigger={label}
+      title="Delete this report?"
+      confirmLabel="Delete report"
+      confirmDisabled={pending}
+      onConfirm={onConfirm}
+      onOpen={onOpen}
+    >
+      <p>{message}</p>
+      {error && (
+        <p className="error-text" role="alert">
+          {error.message}
+        </p>
+      )}
+    </ConfirmDialog>
   );
 }

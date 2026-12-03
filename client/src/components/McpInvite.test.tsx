@@ -35,6 +35,16 @@ afterEach(() => {
 
 describe('MCP in the app', () => {
   describe('a visitor who is not signed in', () => {
+    it('links to the setup guide', async () => {
+      stubServer(mcpOn, null, answers([]));
+      renderAt('/');
+
+      const column = await result();
+      expect(
+        await within(column).findByRole('link', { name: 'Depsie MCP server' }),
+      ).toHaveAttribute('href', '/mcp');
+    });
+
     it('is invited to sign in before any report', async () => {
       stubServer(mcpOn, null, answers([]));
       renderAt('/');
@@ -67,6 +77,17 @@ describe('MCP in the app', () => {
       const list = await screen.findByRole('list', { name: 'With an account' });
       expect(within(list).getByText(/Claude Code/)).toBeInTheDocument();
     });
+
+    it('links to the setup guide from the sign-in page', async () => {
+      stubServer(mcpOn, null);
+      renderAt('/signin');
+
+      const list = await screen.findByRole('list', { name: 'With an account' });
+      expect(within(list).getByRole('link', { name: 'Depsie MCP server' })).toHaveAttribute(
+        'href',
+        '/mcp',
+      );
+    });
   });
 
   describe('a signed-in user without a key', () => {
@@ -79,6 +100,16 @@ describe('MCP in the app', () => {
         'href',
         '/account',
       );
+    });
+
+    it('can read the setup guide from the invitation', async () => {
+      stubServer(mcpOn, alice, answers([]));
+      renderAt('/');
+
+      const column = await result();
+      expect(
+        await within(column).findByRole('link', { name: 'Depsie MCP server' }),
+      ).toHaveAttribute('href', '/mcp');
     });
 
     it('is invited to set up MCP under a finished report', async () => {
