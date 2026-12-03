@@ -5,6 +5,8 @@ comparison of candidates grounded in fetched public data.
 
 Live at https://depsie.cloud.run
 
+Use it from your AI agent (Claude Code, Codex, Cursor) through MCP: https://depsie.cloud.run/mcp
+
 An LLM finds the candidates, then compares and ranks them using only public data fetched for each
 report, citing that data for its claims.
 

@@ -143,17 +143,13 @@ function DeleteReport({ id }: { id: string }) {
   });
 
   return (
-    <>
-      <DeleteButton
-        label="Delete report"
-        onConfirm={() => remove.mutate()}
-        pending={remove.isPending}
-      />
-      {remove.error && (
-        <p className="errors" role="alert">
-          {remove.error.message}
-        </p>
-      )}
-    </>
+    <DeleteButton
+      label="Delete report"
+      message="This permanently deletes the report with all its versions and its share link, which stops working. This cannot be undone."
+      onConfirm={() => remove.mutate()}
+      onOpen={remove.reset}
+      pending={remove.isPending}
+      error={remove.error}
+    />
   );
 }

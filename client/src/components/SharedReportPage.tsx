@@ -1,10 +1,10 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useState } from 'react';
 import { useMe } from '../account';
 import { deleteSharedReport, fetchSharedReport } from '../api';
 import { useSignIn } from '../features';
 import { formatDate } from '../reportFormat';
+import { DeleteButton } from './DeleteButton';
 import { OlderFormatNote } from './OlderFormatNote';
 import { ReportView } from './ReportView';
 
@@ -15,7 +15,6 @@ export function SharedReportPage({ shareId }: { shareId: string }) {
     queryKey: ['shared', shareId],
     queryFn: () => fetchSharedReport(shareId),
   });
-  const [confirming, setConfirming] = useState(false);
   const remove = useMutation({ mutationFn: () => deleteSharedReport(shareId) });
 
   if (remove.isSuccess) return <Message text="This report was deleted." />;
@@ -32,29 +31,15 @@ export function SharedReportPage({ shareId }: { shareId: string }) {
         <p className="hint">
           A shared report, read-only. It is deleted on {formatDate(expiresAt)}.
         </p>
-        {deletable &&
-          (confirming ? (
-            <div className="page-links">
-              <button type="button" className="danger-button" onClick={() => remove.mutate()}>
-                Delete permanently
-              </button>
-              <button type="button" className="link-button" onClick={() => setConfirming(false)}>
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className="danger-outline-button"
-              onClick={() => setConfirming(true)}
-            >
-              Delete report
-            </button>
-          ))}
-        {remove.error && (
-          <p className="errors" role="alert">
-            {remove.error.message}
-          </p>
+        {deletable && (
+          <DeleteButton
+            label="Delete report"
+            message="This permanently deletes the report for everyone with its link. This cannot be undone."
+            onConfirm={() => remove.mutate()}
+            onOpen={remove.reset}
+            pending={remove.isPending}
+            error={remove.error}
+          />
         )}
       </section>
     </main>

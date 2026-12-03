@@ -44,6 +44,24 @@ main {
   gap: 16px;
 }
 
+.site-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* On a phone the wordmark, New report and Sign in share one line. */
+@media (max-width: 480px) {
+  .site-actions {
+    gap: 8px;
+  }
+
+  .site-actions .secondary-link {
+    padding: 6px 10px;
+    font-size: 0.875rem;
+  }
+}
+
 .brand {
   display: inline-flex;
   align-items: baseline;
@@ -257,30 +275,144 @@ summary {
   color: var(--text);
 }
 
-/* The reports page: one row per report, its delete control at the right end. */
-.report-list {
+/* The reports page: a grid of cards, one per report. */
+.reports-page {
+  align-content: start;
+}
+
+.reports-page header {
+  gap: 4px;
+}
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+  gap: 16px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.report-row {
+.report-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    transform 0.15s;
+}
+
+.report-card:hover {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.report-card:focus-within {
+  border-color: var(--accent);
+}
+
+.report-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.framework-tile {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  color: var(--accent);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.framework-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.report-card-framework {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.shared-badge {
+  margin-left: auto;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.report-card-need {
+  flex: 1;
+  margin: 0;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.report-card-need a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+/* Stretches the link over the whole card, so a click anywhere opens the report. */
+.report-card-need a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+
+.report-card-need a:focus-visible {
+  outline: none;
+}
+
+.report-card-need a:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.report-card-foot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
-  padding: 12px 0;
+  gap: 12px;
+  padding-top: 12px;
   border-top: 1px solid var(--border);
 }
 
-.report-row > div {
-  min-width: 0;
-  overflow-wrap: anywhere;
+.report-card-foot .hint {
+  margin: 0;
+  white-space: nowrap;
 }
 
-.report-row .hint {
-  margin: 4px 0 0;
+/* Above the stretched link, so it deletes rather than opens. */
+.report-card-foot .danger-outline-button {
+  position: relative;
+  z-index: 1;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
 }
 
 /* A saved report's versions; the one shown is not a link to follow. */
@@ -392,6 +524,14 @@ summary {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .report-card {
+    transition: none;
+  }
+
+  .report-card:hover {
+    transform: none;
+  }
+
   .progress {
     animation: none;
     background: var(--accent);
@@ -629,8 +769,9 @@ summary {
 
 /* A quiet secondary button in the style of the inputs, so the accent stays on each page's main
    action. */
-.sign-in-link {
+.secondary-link {
   display: inline-block;
+  white-space: nowrap;
   padding: 8px 16px;
   color: var(--text);
   background: var(--surface-raised);
@@ -640,7 +781,7 @@ summary {
   text-decoration: none;
 }
 
-.sign-in-link:hover {
+.secondary-link:hover {
   color: var(--text);
   border-color: var(--accent);
 }
@@ -713,6 +854,33 @@ summary {
   width: 100%;
   max-width: 480px;
   padding: 24px;
+}
+
+/* Account page: the profile and Delete account in a narrow column, the API keys in the wide one.
+   Without the API keys, the two panels share the row instead. */
+.account-page {
+  align-items: start;
+}
+
+.account-side {
+  display: grid;
+  gap: 24px;
+}
+
+.account-page .panel {
+  padding: 24px;
+}
+
+@media (min-width: 960px) {
+  .account-page {
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  }
+
+  .account-side:only-child {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
 }
 
 .stack {
@@ -817,6 +985,58 @@ summary {
   text-decoration: underline;
 }
 
+.danger-button:disabled:hover {
+  background: var(--danger);
+  text-decoration: none;
+}
+
+/* A quiet button beside a main action, in the style of the inputs. */
+.secondary-button {
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+}
+
+.secondary-button:hover {
+  background: var(--border);
+}
+
+/* The confirmation before a deletion: a modal over a dimmed page. */
+.confirm-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  padding: 24px;
+  color: var(--text-secondary);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.confirm-dialog:not([open]) {
+  display: none;
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+}
+
+.confirm-field {
+  gap: 6px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.confirm-field strong {
+  color: var(--text);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+}
+
 .error-text {
   color: var(--danger);
 }
@@ -877,6 +1097,83 @@ summary {
 }
 
 /* A terminal command: wraps instead of widening the panel. */
+/* The MCP setup guide: one readable column of sections, centered so the page stays balanced. */
+.guide > .panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 860px;
+  justify-self: center;
+  padding: 32px;
+  gap: 32px;
+}
+
+.guide section {
+  gap: 12px;
+}
+
+.guide ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding-left: 22px;
+}
+
+.guide code {
+  overflow-wrap: anywhere;
+}
+
+/* A command or file to paste, with its copy button at the side. */
+.snippet {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.snippet button {
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  padding: 8px 16px;
+}
+
+.snippet button:hover {
+  background: var(--border);
+}
+
+pre.command {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: 0.875rem;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.guide-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.guide-table th,
+.guide-table td {
+  padding: 8px 12px 8px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.guide-table td:first-child,
+.guide-table td:last-child {
+  white-space: nowrap;
+}
+
+.guide-table th {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
 .command {
   flex: 1;
   min-width: 0;

@@ -29,6 +29,19 @@ describe('account menu', () => {
     expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
   });
 
+  it('closes the menu on a click outside it, and keeps it open on a click inside', async () => {
+    stubServer({ enabled: ['accounts'], signIn: true }, alice);
+    renderAt('/');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Account menu for Alice' }));
+    await user.click(screen.getByRole('list'));
+    expect(screen.getByRole('link', { name: 'Reports' })).toBeInTheDocument();
+    await user.click(screen.getByRole('main'));
+
+    expect(screen.queryByRole('link', { name: 'Reports' })).not.toBeInTheDocument();
+  });
+
   it('signs out on the server from the menu', async () => {
     const fetchMock = stubServer({ enabled: ['accounts'], signIn: true }, alice);
     renderAt('/');

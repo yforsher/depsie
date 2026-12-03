@@ -37,7 +37,7 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   `Authorization: Bearer <API key>`. 401 without a valid key; then the same 404 as an unknown path
   unless `mcp` and `accounts` are on for the key's user. Tools: `searchPackages`,
   `getPackageData`, `checkVulnerabilities`, `listReports`, `getReport` and `createReport`; never
-  `saveReportVersion`. Setup guide for users: `docs/mcp.md`.
+  `saveReportVersion`. Setup guide for users: the app's `/mcp` page.
 - `GET /api/reports/:id?version=N` (same flag): the owner's report as `OwnedReport`, version N or
   the latest without `version`, with `version` (the one shown) and `versions` (number, source,
   time, oldest first). Missing, expired, another user's, anonymous or non-uuid ids, and a version

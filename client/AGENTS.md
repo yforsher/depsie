@@ -80,12 +80,12 @@ label or icon, never color alone.
 
 - `src/main.tsx`: entry point with the TanStack Query and Router providers.
 - `src/router.tsx`: code-based routes. The root route renders the top bar of every page: the
-  Depsie wordmark (a link home) and the account menu, in the content column;
+  Depsie wordmark (a link home), New report and the account menu, in the content column;
   `/` is the report app; `/signin` is the sign-in page while sign-in exists, and redirects home
   otherwise; `/account` is the signed-in user's page, and redirects anyone else to `/signin`
   while sign-in exists, else home; `/reports` lists the signed-in user's reports and
   `/reports/$id` (`?version=N` for an earlier version) is one of them, and `/usage` is the
-  user's AI usage, all redirecting the same way; `/s/$shareId` is a shared report for anyone. Any unknown path redirects home (the root route's
+  user's AI usage, all redirecting the same way; `/mcp` is the MCP setup guide while `mcp` is on, else home; `/s/$shareId` is a shared report for anyone. Any unknown path redirects home (the root route's
   `notFoundComponent`). Redirects replace the history entry, so Back does not return to them.
   Pages that depend on the flags or the user render nothing until both are known, so a
   signed-in user is never sent away by mistake. The server returns the app shell for every non-API path.
@@ -94,20 +94,25 @@ label or icon, never color alone.
   `GET /api/me` only while `accounts` is on for this visitor.
 - `src/components/AccountMenu.tsx`: the right end of the top bar, only while `accounts` is on for
   this visitor: a Sign in link styled as a quiet secondary button (not on `/signin` or `/account`),
-  or the avatar with a menu (Reports, Usage, Account, Sign out). Signing out reads the
+  or the avatar with a menu (Reports, Usage, Account, Sign out), which a click outside it closes. Signing out reads the
   flags and the user again, since a login list can depend on the user.
 - `src/components/SignInPage.tsx`: what Depsie reads (name, avatar, email), no repository access,
   how to revoke it in GitHub, the privacy note, a way back, in one panel; the GitHub button
   (`GitHubMark.tsx` is GitHub's mark) starts Better Auth's GitHub sign-in, returns to `/` also when
   sign-in is refused, and is disabled after one click so a second click starts no second sign-in.
   While `mcp` is on, it lists what an account gives, Depsie in Claude Code included.
-- `src/components/AccountPage.tsx`: the profile (avatar, name, login, email) in one panel and
-  Delete account in another, outlined in the danger color until confirmed, then filled;
-  when Better Auth asks for a recent sign-in (`SESSION_EXPIRED`) it says to sign in again. While
-  `mcp` is on for the user, `ApiKeysPanel` sits between them.
+- `src/components/AccountPage.tsx`: the profile (avatar, name, login, email) and Delete account
+  in a narrow column, and while `mcp` is on for the user `ApiKeysPanel` in the wide one (from
+  960px; without it the two panels share the row). Delete account opens a `ConfirmDialog` that
+  says what is deleted and enables its button only once the user types their GitHub login (any case) and
+  while no delete is running; when
+  Better Auth asks for a recent sign-in (`SESSION_EXPIRED`) the dialog says to sign in again.
+- `src/components/ConfirmDialog.tsx`: a destructive action's button (outlined in the danger
+  color) and its native modal `<dialog>`: title, message, Cancel first (focused when there is no
+  field) and the filled confirm button.
 - `src/components/ApiKeysPanel.tsx`: the user's API keys for MCP (name, date, Revoke, confirmed
   first), a form to create one by name, the new key once with a copy button and a note that it
-  will not be shown again, and a link to the setup guide (`docs/mcp.md` on GitHub). With no key it
+  will not be shown again, and a link to the setup guide (`/mcp`). With no key it
   gives three numbered setup steps; after a key is created, the ready `claude mcp add` command
   with that key and a Copy command button; with a key, the command for another computer (with
   `<your key>`) and example requests.
@@ -115,8 +120,14 @@ label or icon, never color alone.
   in with no key, or `using`: with a key; it shares the panel's `['api-keys']` query, so a new or
   revoked key updates every place), `mcpCommand(key)` built from this site's origin, and
   `MCP_EXAMPLES`. Having a key counts as using MCP; when a key was last used is not tracked.
+- `src/components/McpGuidePage.tsx`: `/mcp`, the MCP setup guide for anyone while `mcp` is on
+  (else home): get a key (Sign in, or Account when signed in), Claude Code, Codex, Cursor, other
+  agents, the tools, what is sent and revoking. Commands and config files name this site's server
+  (`mcpUrl()`), each with a copy button (`CopyButton.tsx`). It is the only setup guide.
+- `src/components/NewReportLink.tsx`: New report in the top bar, a link home on every page but
+  `/`, styled as a quiet secondary button (`secondary-link`, as the Sign in link).
 - `src/components/McpInvite.tsx`: the MCP line for the stage and place (`empty` result column,
-  under a `report`, the `reports` page): sign in, set up, or (empty column only) example requests;
+  under a `report`, the `reports` page), its "Depsie MCP server" a link to `/mcp`: sign in, set up, or (empty column only) example requests;
   nothing while `mcp` is off. The router passes it to `App` as `invite`, so `App` tests of the
   form alone need no flags.
 - `src/testRouter.tsx`: test helper that renders the router at a path with the server calls
@@ -135,14 +146,17 @@ label or icon, never color alone.
 - `src/components/ShareControls.tsx`: under a saved report (the result on `/`, with `openLink`, and
   `/reports/$id`): Create share link, then the link with a copy button and the deletion date; for
   a signed-in owner (`saved.owned`) also Revoke link, and on `/` a link to the saved report.
-- `src/components/ReportsPage.tsx`: the user's reports, most recently updated first: need (a link
-  to the report), framework, date, version count and Shared, with Delete; an empty list says so.
+- `src/components/ReportsPage.tsx`: the user's reports, most recently updated first, as a grid of
+  cards (one to three columns): the framework's logo and name, Shared, the need (a link stretched
+  over the whole card, up to 3 lines), date, version count and Delete; an empty list says so.
   `McpInvite` sits under the title.
+- `src/components/FrameworkIcon.tsx`: each framework's logo from Simple Icons (CC0) as an inline
+  path in the current color, so it follows the tokens; decorative, the name is always beside it.
 - `src/components/UsagePage.tsx`: "Today: N of 10 reports", then one table row per UTC day of the
   last 30 days with usage, newest first: date, reports and tokens; with no usage it says so. No
   dollar amount anywhere: the user does not pay for the AI calls.
-- `src/components/DeleteButton.tsx`: Delete, then Delete permanently or Cancel; used by the reports
-  list and the report page.
+- `src/components/DeleteButton.tsx`: deleting a report: a `ConfirmDialog` with the given message,
+  and the error inside it, cleared when it opens again; used by the reports list, the report page and the shared page.
 - `src/components/SavedReportPage.tsx`: the owner's report, latest version or the one in
   `?version`; "Report not found" on 404. The latest gets `ShareControls` and one Refresh button at any
   age: in the old-data warning once it shows, else in the history panel (disabled while it runs;
@@ -151,7 +165,7 @@ label or icon, never color alone.
   Delete report, which returns to `/reports` replacing the history entry, so Back does not reopen
   it; a failed delete stays on the page with its message.
 - `src/components/SharedReportPage.tsx`: a shared report, read-only, with its deletion date, and
-  for an anonymous report Delete report (confirmed first); with old data its warning links to Sign
+  for an anonymous report Delete report (confirmed in a dialog); with old data its warning links to Sign
   in (while sign-in exists and the viewer is not signed in) and to a new report, since a shared report cannot be refreshed; 404 says the link does not exist or has
   expired.
 - `src/components/OlderFormatNote.tsx`: the note over a report saved in an older format.
