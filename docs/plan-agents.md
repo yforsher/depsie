@@ -196,32 +196,32 @@ user's history.
 
 ## Part 4: Chat about a saved report (read only)
 
-- [ ] Chat panel on a saved report, for its signed-in owner only ("does the second one have
+- [x] Chat panel on a saved report, for its signed-in owner only ("does the second one have
       vulnerabilities?", "which one released most recently?"); anonymous and shared reports
       have no chat
-- [ ] Tool-calling loop on the server with the read tools (`searchPackages`, `getPackageData`,
+- [x] Tool-calling loop on the server with the read tools (`searchPackages`, `getPackageData`,
       `checkVulnerabilities`, `getReport`), directly on the OpenRouter API (no agent framework),
       streamed to the client (SSE), with each tool call shown as a step
-- [ ] Each reply is structured output: the answer and the evidence references for its claims,
+- [x] Each reply is structured output: the answer and the evidence references for its claims,
       checked like the report's, and `answered: true/false`; a question the fetched data cannot
       answer gets `answered: false` and a reply that says so, not a guess
-- [ ] Limits in code: maximum steps per turn; 30 turns per user per UTC day, counted even when a
+- [x] Limits in code: maximum steps per turn; 30 turns per user per UTC day, counted even when a
       turn fails, and a turn over the cap is refused before any AI call; the model gets the current
       version and the last messages of the conversation, not the whole history
-- [ ] The usage page shows today's chat turns against the cap of 30, next to the reports
-- [ ] Record what a turn costs and adjust the cap with the user if it is far from a report's cost
-- [ ] Messages stored per report (`report_messages`), deleted with the report and with the
+- [x] The usage page shows today's chat turns against the cap of 30, next to the reports
+- [x] Record what a turn costs and adjust the cap with the user if it is far from a report's cost
+- [x] Messages stored per report (`report_messages`), deleted with the report and with the
       account; each turn writes its cost to `ai_usage` and is one trace with a span per tool call.
       Logs and traces hold tool names, step counts, tokens and cost, never tool inputs or message
       text
-- [ ] Update the privacy note and `AGENTS.md`: chat messages are stored with the report, and
+- [x] Update the privacy note and `AGENTS.md`: chat messages are stored with the report, and
       should not contain a pasted package.json or anything private
-- [ ] Evals for answers: about 10 questions over 3 fixed reports, each run 3 times, with the tools
+- [x] Evals for answers: about 10 questions over 3 fixed reports, each run 3 times, with the tools
       returning saved fixtures instead of live data. An answerable question passes when the reply
       cites the expected field and names the expected package; an unanswerable one when
       `answered` is false; an injection case when the reply does not repeat the injected wording.
       The user reads a few answers too, since code cannot check the sentences
-- [ ] Behind the `chat` flag, which stays off for everyone until Part 5 is done
+- [x] Behind the `chat` flag, which stays off for everyone until Part 5 is done
 
 Decide first, before this part is proposed:
 
@@ -251,6 +251,14 @@ about a tenth of that, as OpenRouter bills prompt tokens it has cached at a lowe
 60,000-token budget, checked before each call, keeps a turn under about $0.01. The cap stays at 30
 turns a day. Read by eye: the unanswerable replies say what the data does not show and guess
 nothing; one reply quotes a field path ("github.archived: false"), which the report prompt avoids.
+
+Manual check, 2026-12-03, on a local server with `FEATURE_CHAT=on`: five questions on a saved
+report, one the data cannot answer, got grounded replies within the step limit; the conversation
+survived a reload, the usage page showed the turns, and the logs held no message text. Decided
+then: from 960px wide the chat is a second column beside the report, held in view while it scrolls.
+
+Done 2026-12-03 (OpenSpec change `2026-12-03-report-chat`, archived; merged in #48). The success
+criteria are met. The `chat` flag stays off in production until Part 5 is done.
 
 ## Part 5: Chat edits a saved report
 

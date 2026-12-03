@@ -11,11 +11,11 @@ change, so unfinished features never reach users.
 
 Each flag SHALL be read from an environment variable `FEATURE_<NAME>` (the flag name in upper
 case with dashes as underscores). A flag SHALL be on only when its variable is `on`, and off
-otherwise, including when the variable is unset. The `accounts` and `mcp` flags SHALL also accept
-a comma-separated list of GitHub logins (compared without regard to case): any value other than
-`on`, `off`, unset or empty is such a list, and the flag is then on only for signed-in users with
-one of those logins, and off for everyone else. The known flags are `report-links`, `accounts` and
-`mcp`.
+otherwise, including when the variable is unset. The `accounts`, `mcp` and `chat` flags SHALL also
+accept a comma-separated list of GitHub logins (compared without regard to case): any value other
+than `on`, `off`, unset or empty is such a list, and the flag is then on only for signed-in users
+with one of those logins, and off for everyone else. The known flags are `report-links`,
+`accounts`, `mcp` and `chat`.
 
 #### Scenario: Variable set to on
 
@@ -46,6 +46,11 @@ one of those logins, and off for everyone else. The known flags are `report-link
 
 - **WHEN** the server starts with `FEATURE_MCP=alice`
 - **THEN** the `mcp` flag is on for `alice` only, by session or by her API key, and `GET /api/features` lists it only for her
+
+#### Scenario: Chat for a list of logins
+
+- **WHEN** the server starts with `FEATURE_CHAT=alice`
+- **THEN** the `chat` flag is on for the signed-in user `alice` only, and `GET /api/features` lists it only for her
 
 ### Requirement: Routes behind an off flag do not exist
 
