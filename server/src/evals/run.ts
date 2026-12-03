@@ -44,7 +44,7 @@ let tracing = false;
 // One step in its own trace. A rejected or late answer is a failure of that run; anything else,
 // OpenRouter refusing the request included, stops the eval, since results with an outage in them
 // cannot be compared.
-async function traced<T>(fn: () => Promise<T>) {
+export async function traced<T>(fn: () => Promise<T>) {
   const start = performance.now();
   let traceId = '';
   const done = () => ({
@@ -122,6 +122,20 @@ function writeReports(dir: string, name: string, runs: Run[]) {
   });
 }
 
+// What every eval run needs before its first AI call; the chat evals use it too.
+export async function prepareRun(outDir: string) {
+  // Without a GitHub token the rate limit leaves GitHub fields unavailable and skews results.
+  for (const key of ['OPENROUTER_API_KEY', 'GITHUB_TOKEN']) {
+    if (!process.env[key]) throw new Error(`${key} is not set`);
+  }
+  // The AI calls record their usage; an in-memory database keeps it out of any real one.
+  process.env.DATABASE_URL = 'memory';
+  await openDatabase();
+  if (!tracing) startTracing([costRecorder]);
+  tracing = true;
+  mkdirSync(outDir, { recursive: true });
+}
+
 export interface EvalOptions {
   /** Skip the need cases, to measure prompt injection alone at a small cost. */
   injectionOnly?: boolean;
@@ -136,17 +150,7 @@ export async function runEvals(
 ) {
   const needCases = injectionOnly ? [] : readCases(casesDir, 'needs.json', needCaseSchema);
   const injectionCases = readCases(casesDir, 'injection.json', injectionCaseSchema);
-  // Without a GitHub token the rate limit leaves GitHub fields unavailable and skews results.
-  for (const key of ['OPENROUTER_API_KEY', 'GITHUB_TOKEN']) {
-    if (!process.env[key]) throw new Error(`${key} is not set`);
-  }
-  // The AI calls record their usage; an in-memory database keeps it out of any real one.
-  process.env.DATABASE_URL = 'memory';
-  await openDatabase();
-  if (!tracing) startTracing([costRecorder]);
-  tracing = true;
-
-  mkdirSync(outDir, { recursive: true });
+  await prepareRun(outDir);
   const needs = [];
   for (const testCase of needCases) {
     const result = await runNeed(testCase);

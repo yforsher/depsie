@@ -16,6 +16,7 @@
     "dev": "pnpm -r --parallel dev",
     "e2e": "playwright test",
     "eval": "pnpm --filter server eval",
+    "eval:record-chat": "pnpm --filter server eval:record-chat",
     "activity": "pnpm --filter server activity",
     "users": "pnpm --filter server users",
     "day": "pnpm --filter server day",

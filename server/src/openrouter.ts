@@ -105,17 +105,7 @@ async function callModel<T extends z.ZodType>(
   const answer = client
     ? await client.call(system, user, jsonSchema, signal)
     : await callOpenRouter(span, name, jsonSchema, system, user, signal);
-  const { prompt_tokens, completion_tokens, cost } = answer.usage;
-  span.setAttributes({
-    'ai.provider': answer.provider,
-    'ai.prompt_tokens': prompt_tokens,
-    'ai.completion_tokens': completion_tokens,
-    'ai.cost': cost,
-  });
-  recordAiUsage(name, modelName(), prompt_tokens, completion_tokens, cost);
-  log(
-    `${name} done in ${secondsSince(start)} by ${answer.provider}: ${prompt_tokens} prompt + ${completion_tokens} completion tokens, $${cost.toFixed(5)}`,
-  );
+  recordAnswer(span, name, answer.provider, answer.usage, start);
 
   const { content } = answer;
   if (answer.finishReason === 'length') {
@@ -146,39 +136,20 @@ async function callOpenRouter(
   user: string,
   signal: AbortSignal,
 ): Promise<ModelAnswer> {
-  const res = await fetch(CHAT_URL, {
-    method: 'POST',
-    signal,
-    headers: {
-      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
-      'Content-Type': 'application/json',
+  const data = (await postChat(span, name, signal, {
+    model: MODEL,
+    max_tokens: MAX_TOKENS,
+    // Route only to providers that honor response_format.
+    provider: { require_parameters: true },
+    messages: [
+      { role: 'system', content: system },
+      { role: 'user', content: user },
+    ],
+    response_format: {
+      type: 'json_schema',
+      json_schema: { name, strict: true, schema: jsonSchema },
     },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: MAX_TOKENS,
-      // Route only to providers that honor response_format.
-      provider: { require_parameters: true },
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      response_format: {
-        type: 'json_schema',
-        json_schema: { name, strict: true, schema: jsonSchema },
-      },
-    }),
-  }).catch(timedOut(name));
-  span.setAttribute('http.response.status_code', res.status);
-  if (!res.ok) {
-    throw new AiError(
-      name,
-      `OpenRouter request failed with status ${res.status}: ${await res.text()}`,
-      undefined,
-      res.status,
-    );
-  }
-
-  const data = (await res.json().catch(timedOut(name))) as {
+  })) as {
     provider: string;
     choices: { finish_reason: string; message: { content: string } }[];
     usage: Usage;
@@ -190,4 +161,106 @@ async function callOpenRouter(
     content: choice?.message.content ?? '',
     usage: data.usage,
   };
+}
+
+// Every AI call's usage, as soon as OpenRouter reports it, so a rejected answer still counts: on
+// its span, in ai_usage and in one log line.
+function recordAnswer(span: Span, name: string, provider: string, usage: Usage, start: number) {
+  const { prompt_tokens, completion_tokens, cost } = usage;
+  span.setAttributes({
+    'ai.provider': provider,
+    'ai.prompt_tokens': prompt_tokens,
+    'ai.completion_tokens': completion_tokens,
+    'ai.cost': cost,
+  });
+  recordAiUsage(name, modelName(), prompt_tokens, completion_tokens, cost);
+  log(
+    `${name} done in ${secondsSince(start)} by ${provider}: ${prompt_tokens} prompt + ${completion_tokens} completion tokens, $${cost.toFixed(5)}`,
+  );
+}
+
+async function postChat(span: Span, name: string, signal: AbortSignal, body: object) {
+  const res = await fetch(CHAT_URL, {
+    method: 'POST',
+    signal,
+    headers: {
+      Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(body),
+  }).catch(timedOut(name));
+  span.setAttribute('http.response.status_code', res.status);
+  if (!res.ok) {
+    throw new AiError(
+      name,
+      `OpenRouter request failed with status ${res.status}: ${await res.text()}`,
+      undefined,
+      res.status,
+    );
+  }
+  return res.json().catch(timedOut(name)) as Promise<unknown>;
+}
+
+// A chat turn's calls (agents plan, Part 4) answer with tool calls only, the last one with the
+// reply tool. A turn makes several calls, so each is capped lower than a report's.
+const TOOL_CALL_MAX_TOKENS = 4000;
+
+export interface ToolDefinition {
+  name: string;
+  description: string;
+  /** JSON schema of the tool's input. */
+  parameters: object;
+  /** Strict mode needs every property required, so only tools without optional inputs use it. */
+  strict: boolean;
+}
+
+export interface ToolCall {
+  id: string;
+  type: 'function';
+  function: { name: string; arguments: string };
+}
+
+export type ModelMessage =
+  | { role: 'system' | 'user'; content: string }
+  | { role: 'assistant'; content: string | null; tool_calls?: ToolCall[] }
+  | { role: 'tool'; tool_call_id: string; content: string };
+
+export interface ToolCallAnswer {
+  calls: ToolCall[];
+  usage: Usage;
+}
+
+// One call of a tool-calling loop. tool_choice required means the answer is never free text.
+// Recorded like chatJson(), under the step name given.
+export function chatTools(
+  name: string,
+  messages: ModelMessage[],
+  tools: ToolDefinition[],
+  signal: AbortSignal,
+): Promise<ToolCallAnswer> {
+  const attributes = { ...callAttributes(CHAT_URL), 'ai.step': name, 'ai.model': modelName() };
+  return withSpan(new URL(CHAT_URL).host, attributes, async (span) => {
+    const start = performance.now();
+    const data = (await postChat(span, name, signal, {
+      model: MODEL,
+      max_tokens: TOOL_CALL_MAX_TOKENS,
+      // Route only to providers that honor tool_choice and strict tool schemas.
+      provider: { require_parameters: true },
+      tool_choice: 'required',
+      messages,
+      tools: tools.map((tool) => ({ type: 'function', function: tool })),
+    })) as {
+      provider: string;
+      choices: { finish_reason: string; message: { tool_calls?: ToolCall[] } }[];
+      usage: Usage;
+    };
+    recordAnswer(span, name, data.provider, data.usage, start);
+    const choice = data.choices[0];
+    if (choice?.finish_reason === 'length') {
+      throw new AiError(name, `Model output stopped at the ${TOOL_CALL_MAX_TOKENS} token limit`);
+    }
+    const calls = choice?.message.tool_calls ?? [];
+    if (calls.length === 0) throw new AiError(name, 'Model answered without a tool call');
+    return { calls, usage: data.usage };
+  });
 }

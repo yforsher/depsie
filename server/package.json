@@ -9,6 +9,7 @@
     "test": "vitest run",
     "e2e": "tsx src/e2e.ts",
     "eval": "tsx --env-file-if-exists=../.env src/evals/main.ts",
+    "eval:record-chat": "tsx --env-file-if-exists=../.env src/evals/recordChatMain.ts",
     "activity": "tsx src/activity.ts",
     "users": "tsx src/listUsers.ts",
     "day": "tsx src/dayActivity.ts",

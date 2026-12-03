@@ -136,9 +136,9 @@ export const reportRequestSchema = z.object({
 });
 export type ReportRequest = z.infer<typeof reportRequestSchema>;
 
-// Each flag is turned on by FEATURE_<NAME>=on on the server; accounts and mcp can also be a list of
+// Each flag is turned on by FEATURE_<NAME>=on on the server; accounts, mcp and chat can also be a list of
 // GitHub logins (see server/src/features.ts).
-export const features = ['report-links', 'accounts', 'mcp'] as const;
+export const features = ['report-links', 'accounts', 'mcp', 'chat'] as const;
 export type Feature = (typeof features)[number];
 
 /** GET /api/features */
@@ -293,6 +293,16 @@ export interface OwnedReport extends SavedReport {
   olderFormat: boolean;
 }
 
+/** One message of the chat about a saved report; evidence and answered are set on replies only. */
+export interface ChatMessage {
+  role: 'user' | 'assistant';
+  text: string;
+  evidence: EvidenceRef[] | null;
+  /** False when the data did not answer the question. */
+  answered: boolean | null;
+  createdAt: string;
+}
+
 /** GET /api/reports: one of the signed-in user's reports, in the list. */
 export interface ReportSummary {
   id: string;
@@ -333,4 +343,8 @@ export interface UsageResponse {
   todayReports: number;
   /** Reports per UTC day. */
   dailyCap: number;
+  /** Chat turns today, counted apart from reports. */
+  todayChatTurns: number;
+  /** Chat turns per UTC day. */
+  chatDailyCap: number;
 }

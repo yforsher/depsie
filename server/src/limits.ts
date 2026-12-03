@@ -26,17 +26,20 @@ export function utcToday() {
   return new Date().toISOString().slice(0, 10);
 }
 
-// Today's reports of one signed-in user, or of all anonymous use together. Every report and
-// refresh makes one query expansion call first, recorded even when the report then fails.
-async function reportsToday(userId: string | null) {
+// Today's AI calls of one source by one signed-in user, or by all anonymous use together.
+async function callsToday(userId: string | null, source: string) {
   const owner = userId ? eq(aiUsage.user_id, userId) : isNull(aiUsage.user_id);
   const [row] = await db()
-    .select({ reports: count() })
+    .select({ calls: count() })
     .from(aiUsage)
-    .where(and(owner, eq(aiUsage.source, 'query_expansion'), eq(aiUsage.day, utcToday())));
+    .where(and(owner, eq(aiUsage.source, source), eq(aiUsage.day, utcToday())));
   // A count always returns one row.
-  return row!.reports;
+  return row!.calls;
 }
+
+// Every report and refresh makes one query expansion call first, recorded even when the report
+// then fails.
+const reportsToday = (userId: string | null) => callsToday(userId, 'query_expansion');
 
 export const DAILY_CAP_REACHED =
   'The daily limit for reports was reached; it resets at midnight UTC.';
@@ -45,6 +48,26 @@ export const DAILY_CAP_REACHED =
 export async function dailyCapReached(userId: string | null) {
   const reports = await reportsToday(userId);
   return reports >= (userId ? USER_DAILY_REPORTS : ANONYMOUS_DAILY_REPORTS);
+}
+
+// The chat (agents plan, Part 4) has its own cap in turns, apart from reports. A turn's first AI
+// call is recorded as chat_turn and the later ones as chat_step, so a turn counts once its first
+// call is recorded, even when it then fails.
+export const CHAT_TURNS_PER_DAY = 30;
+// Model calls per turn, and the tokens (prompt plus completion) all of a turn's calls may use
+// before another call: the step limit alone does not bound a turn's cost, since every later call
+// sends the earlier tool results again (decided 2026-12-03).
+export const CHAT_STEPS_PER_TURN = 6;
+export const CHAT_TOKENS_PER_TURN = 60_000;
+// Stored messages the model gets with a new one: the conversation is bounded, not the whole history.
+export const CHAT_HISTORY_MESSAGES = 10;
+export const CHAT_CAP_REACHED = `The daily limit of ${CHAT_TURNS_PER_DAY} chat turns was reached; it resets at midnight UTC.`;
+
+export const chatTurnsToday = (userId: string) => callsToday(userId, 'chat_turn');
+
+// Throws when the database cannot be read, so no turn runs unchecked.
+export async function chatCapReached(userId: string) {
+  return (await chatTurnsToday(userId)) >= CHAT_TURNS_PER_DAY;
 }
 
 // Runs before any AI call. Without the database the count cannot be checked, so no report runs.

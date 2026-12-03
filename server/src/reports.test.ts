@@ -10,7 +10,7 @@ import { createApp } from './app.js';
 import { deleteExpiredReports } from './cleanup.js';
 import { db, openDatabase } from './db/client.js';
 import { fakeFetch } from './fixtureResponses.js';
-import { appendVersion } from './reports.js';
+import { addMessage, appendVersion, recentMessages } from './reports.js';
 import { finishedSpans, recordSpans } from './testSpans.js';
 import { signedInUser } from './testUsers.js';
 
@@ -389,6 +389,68 @@ describe('appendVersion', () => {
     expect(await rows(sql`select source from report_versions where version = 2`)).toEqual([
       { source: 'chat' },
     ]);
+  });
+});
+
+describe('chat messages', () => {
+  const evidence = [
+    {
+      package: 'dayjs',
+      field: 'vulnerabilities.known',
+      source: 'OSV',
+      url: 'https://osv.dev/list?ecosystem=npm&q=dayjs',
+      fetchedAt: '2026-12-03T10:00:00.000Z',
+    },
+  ];
+
+  it('returns the messages oldest first, with the reply evidence and answered', async () => {
+    const alice = await signedInUser('alice');
+    const id = await insertReport({ userId: alice.id, expiresInDays: 3 });
+
+    await addMessage(id, alice.id, { role: 'user', text: 'any vulnerabilities?' });
+    await addMessage(id, alice.id, {
+      role: 'assistant',
+      text: 'None are known.',
+      evidence,
+      answered: true,
+    });
+
+    const messages = await recentMessages(id, alice.id);
+    expect(messages.map(({ createdAt, ...m }) => (expect(createdAt).toMatch(/Z$/), m))).toEqual([
+      { role: 'user', text: 'any vulnerabilities?', evidence: null, answered: null },
+      { role: 'assistant', text: 'None are known.', evidence, answered: true },
+    ]);
+  });
+
+  it('returns only the last messages when given a limit', async () => {
+    const alice = await signedInUser('alice');
+    const id = await insertReport({ userId: alice.id, expiresInDays: 3 });
+    for (let i = 1; i <= 40; i++) await addMessage(id, alice.id, { role: 'user', text: `m${i}` });
+
+    const messages = await recentMessages(id, alice.id, 10);
+    expect(messages.map((m) => m.text)).toEqual(Array.from({ length: 10 }, (_, i) => `m${i + 31}`));
+  });
+
+  it("returns none of another user's report", async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    const id = await insertReport({ userId: alice.id, expiresInDays: 3 });
+    await addMessage(id, alice.id, { role: 'user', text: 'hello' });
+
+    expect(await recentMessages(id, bob.id)).toEqual([]);
+  });
+
+  it('deletes the messages with the report and with the user', async () => {
+    const alice = await signedInUser('alice');
+    const first = await insertReport({ userId: alice.id, expiresInDays: 3 });
+    const second = await insertReport({ userId: alice.id, expiresInDays: 3 });
+    await addMessage(first, alice.id, { role: 'user', text: 'one' });
+    await addMessage(second, alice.id, { role: 'user', text: 'two' });
+
+    await db().execute(sql`delete from reports where id = ${first}`);
+    expect(await rows(sql`select text from report_messages`)).toEqual([{ text: 'two' }]);
+    await db().execute(sql`delete from "user" where id = ${alice.id}`);
+    expect(await rows(sql`select text from report_messages`)).toEqual([]);
   });
 });
 

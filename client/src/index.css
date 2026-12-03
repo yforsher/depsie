@@ -1183,3 +1183,69 @@ pre.command {
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
+/* The chat about a saved report: questions on the raised surface, replies on the panel. */
+.chat-messages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.chat-messages p {
+  margin: 0;
+}
+
+.chat-user {
+  align-self: flex-end;
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.chat-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+}
+
+.chat-steps {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.report-column {
+  display: grid;
+  gap: 24px;
+  min-width: 0;
+}
+
+/* A wide screen puts the chat in a second column that stays in view while the report scrolls;
+   its messages scroll inside it, so the question field stays visible. */
+@media (min-width: 960px) {
+  main.with-chat {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+    align-items: start;
+  }
+
+  .with-chat .chat {
+    position: sticky;
+    top: 16px;
+    max-height: calc(100vh - 32px);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .with-chat .chat-messages {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

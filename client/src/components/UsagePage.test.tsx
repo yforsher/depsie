@@ -11,6 +11,8 @@ const usage: UsageResponse = {
   ],
   todayReports: 1,
   dailyCap: 10,
+  todayChatTurns: 0,
+  chatDailyCap: 30,
 };
 
 afterEach(() => {
@@ -34,6 +36,23 @@ describe('/usage', () => {
       ['Nov 22, 2026', '1', '4,321'],
       ['Nov 21, 2026', '2', '8,642'],
     ]);
+  });
+
+  it("shows today's chat turns against their cap while chat is on", async () => {
+    stubServer({ ...flagsOn, enabled: [...flagsOn.enabled, 'chat'] }, alice, {
+      '/api/usage': () => Response.json({ ...usage, todayChatTurns: 4 }),
+    });
+    renderAt('/usage');
+
+    expect(await screen.findByText('Today: 4 of 30 chat turns')).toBeInTheDocument();
+  });
+
+  it('shows no chat turns while chat is off', async () => {
+    stubServer(flagsOn, alice, { '/api/usage': () => Response.json(usage) });
+    renderAt('/usage');
+
+    await screen.findByText('Today: 1 of 10 reports');
+    expect(screen.queryByText(/chat turns/)).not.toBeInTheDocument();
   });
 
   it('says when there is no usage yet', async () => {

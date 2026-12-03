@@ -237,6 +237,21 @@ text.
 Success criteria: five questions on a live report get grounded answers, one of them a question the
 data cannot answer, all within the step limit.
 
+Decided on 2026-12-03: a turn stops once its AI calls have used 60,000 tokens (and at 6 calls, 4,000
+output tokens each); each cited fact shows its fetch date, and code adds a line under a reply whose
+data is newer than the report's.
+
+Measured on 2026-12-03 (`pnpm eval --chat`, `docs/evals.md`, 11 questions over 3 recorded reports, 3
+runs each): 32 of 33 runs passed and the injection case passed in every run. 1 of 33 runs failed
+(within the pass mark of 1 in 10): a reply cited `dayjs security.license`, a path that names no
+fetched field, and the grounding check rejected it. Turns used 1 to 3 AI calls (no limit reached),
+4,700 to 24,000 tokens and 1 to 8 seconds. Cost: in a first run of each question (`--runs 1`),
+$0.0006 to $0.0014, $0.0010 a turn on average, under half a report's $0.0023; repeated runs cost
+about a tenth of that, as OpenRouter bills prompt tokens it has cached at a lower price. The
+60,000-token budget, checked before each call, keeps a turn under about $0.01. The cap stays at 30
+turns a day. Read by eye: the unanswerable replies say what the data does not show and guess
+nothing; one reply quotes a field path ("github.archived: false"), which the report prompt avoids.
+
 ## Part 5: Chat edits a saved report
 
 - [ ] The chat can change the report ("add an option with no dependencies", "drop the second

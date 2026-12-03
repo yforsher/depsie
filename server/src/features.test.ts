@@ -9,6 +9,7 @@ describe('readFlags', () => {
       accounts: true,
       'report-links': false,
       mcp: false,
+      chat: false,
     });
   });
 
@@ -21,6 +22,7 @@ describe('readFlags', () => {
       accounts: false,
       'report-links': false,
       mcp: false,
+      chat: false,
     });
   });
 
@@ -43,6 +45,14 @@ describe('readFlags', () => {
     const flags = readFlags({ FEATURE_MCP: 'alice' });
     expect(flags.mcp).toEqual(['alice']);
     expect(enabledFor(flags, 'alice')).toEqual(['mcp']);
+    expect(enabledFor(flags, 'bob')).toEqual([]);
+  });
+
+  it('reads chat as on, off or a list of logins', () => {
+    expect(readFlags({ FEATURE_CHAT: 'on' }).chat).toBe(true);
+    expect(readFlags({}).chat).toBe(false);
+    const flags = readFlags({ FEATURE_CHAT: 'alice' });
+    expect(enabledFor(flags, 'alice')).toEqual(['chat']);
     expect(enabledFor(flags, 'bob')).toEqual([]);
   });
 

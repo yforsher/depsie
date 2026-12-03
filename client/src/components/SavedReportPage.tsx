@@ -2,7 +2,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { dataAge, type OwnedReport, type ReportVersion } from 'shared';
 import { deleteReport, fetchOwnedReport, refreshReport } from '../api';
+import { useFeature } from '../features';
 import { formatDate } from '../reportFormat';
+import { ChatPanel } from './ChatPanel';
 import { DeleteButton } from './DeleteButton';
 import { OlderFormatNote } from './OlderFormatNote';
 import { ReportView } from './ReportView';
@@ -43,33 +45,41 @@ function OwnedReportView({ owned }: { owned: OwnedReport }) {
   // The latest version can be refreshed at any age: from the old-data warning once it shows, else
   // from the history panel, so there is only ever one Refresh button.
   const stale = dataAge(report.generatedAt, new Date()).stale;
+  const chat = useFeature('chat');
 
+  const showChat = isLatest && !olderFormat && chat;
+
+  // With the chat, the report and the chat sit side by side on a wide screen, so the chat is seen
+  // without scrolling past the report.
   return (
-    <main>
-      {olderFormat && <OlderFormatNote />}
-      {!isLatest && (
-        <p className="panel hint" role="note">
-          You are viewing version {version}, an earlier version of this report.
-        </p>
-      )}
-      <ReportView
-        report={report}
-        staleAction={
-          isLatest ? (
-            <RefreshButton id={saved.id} />
-          ) : (
-            <Link to="/reports/$id" params={{ id: saved.id }}>
-              Open the latest version
-            </Link>
-          )
-        }
-      />
-      {isLatest && !olderFormat && <ShareControls key={`${saved.id}-${version}`} saved={saved} />}
-      <section className="panel stack" aria-label="Report history">
-        <VersionList id={saved.id} shown={version} versions={versions} latest={latest} />
-        {isLatest && !stale && <RefreshButton id={saved.id} />}
-        <DeleteReport id={saved.id} />
-      </section>
+    <main className={showChat ? 'with-chat' : undefined}>
+      <div className="report-column">
+        {olderFormat && <OlderFormatNote />}
+        {!isLatest && (
+          <p className="panel hint" role="note">
+            You are viewing version {version}, an earlier version of this report.
+          </p>
+        )}
+        <ReportView
+          report={report}
+          staleAction={
+            isLatest ? (
+              <RefreshButton id={saved.id} />
+            ) : (
+              <Link to="/reports/$id" params={{ id: saved.id }}>
+                Open the latest version
+              </Link>
+            )
+          }
+        />
+        {isLatest && !olderFormat && <ShareControls key={`${saved.id}-${version}`} saved={saved} />}
+        <section className="panel stack" aria-label="Report history">
+          <VersionList id={saved.id} shown={version} versions={versions} latest={latest} />
+          {isLatest && !stale && <RefreshButton id={saved.id} />}
+          <DeleteReport id={saved.id} />
+        </section>
+      </div>
+      {showChat && <ChatPanel id={saved.id} report={report} />}
     </main>
   );
 }

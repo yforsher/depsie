@@ -165,7 +165,7 @@ function ExternalLink({
 }
 
 // A claim reads as plain text followed by its sources: "6.1 million weekly downloads (npm)".
-function ClaimText({ claim }: { claim: Claim }) {
+export function ClaimText({ claim }: { claim: Claim }) {
   return (
     <>
       {claim.text} <SourceLabels evidence={claim.evidence} />
@@ -173,7 +173,9 @@ function ClaimText({ claim }: { claim: Claim }) {
   );
 }
 
+// A chat reply that answers nothing cites nothing; a report claim always cites a source.
 function SourceLabels({ evidence }: { evidence: EvidenceRef[] }) {
+  if (evidence.length === 0) return null;
   const labels = uniqueSources(evidence).map((ref, i) => (
     <span key={ref.source}>
       {i > 0 && ', '}

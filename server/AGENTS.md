@@ -51,6 +51,15 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   limit instance and daily report cap as `POST /api/report` (429, or 503 without the database), so
   a stranger spends no one's limit and causes no AI call. Its `ai_usage` rows carry the report
   id; it writes no `events` row, since per-user numbers come from the account tables.
+- `GET` and `POST /api/reports/:id/chat` (while `chat` is not off, for signed-in users `accounts`
+  and `chat` are on for; anyone else gets 404): the chat about a saved report (agents plan,
+  Part 4). `GET` returns the stored `ChatMessage[]`, oldest first. `POST` takes `{ message }` (1 to
+  2,000 characters, else 400) and checks, in this order and before any AI call: 401 without a
+  session, 404 unless it is the caller's unexpired report (any other id, as for the report), 400,
+  then the daily cap of 30 turns (429, or 503 without the database). It then stores the message
+  and answers with server-sent events: `step` (`{ tool }`) per tool call, then `reply` (the stored
+  `ChatMessage`) or `error` (`{ error }`). Turns do not count as reports and the hourly report
+  limit does not apply to them.
 - `POST /api/reports/:id/share` (while `accounts` or `report-links` is not off) creates the share
   link, or returns the existing one: for the owner of a signed-in report while `accounts` is on for
   them, or for anyone with the id of an anonymous report while `report-links` is on (the id is only
@@ -109,6 +118,12 @@ failing the request.
   version the report, its `schema_version`, its `source` (`pipeline`, `refresh`, `chat`,
   `agent`) and time, and a change appends a version. Deleting a report or its user deletes its
   versions (`ON DELETE CASCADE`). Every read ignores reports past `expires_at`.
+- The chat about a saved report (agents plan, Part 4) is stored in `report_messages`
+  (`src/db/schema.ts`): one row per message with the report, the user, the role (`user` or
+  `assistant`), the text and, on replies, the checked evidence and `answered`. The identity id
+  orders them. Deleting the report or the user deletes them (`ON DELETE CASCADE`).
+  `addMessage()` and `recentMessages()` are in `src/reports.ts`; the reads take the session's
+  user.
 - Anonymous analytics go to one `events` table in Neon Postgres (`src/db/schema.ts`). The
   `production` branch is production, the `dev` branch is for local runs. Only the columns in that
   file are written.
@@ -144,8 +159,8 @@ failing the request.
 - `src/features.ts`: feature flags. The names are `features` in `shared/`; `FEATURE_<NAME>=on`
   (dashes as underscores) turns one on, and unset, empty or `off` leaves it off, so production is off
   unless set and `.env.example` turns them on for local development. Any other value of
-  `FEATURE_ACCOUNTS` or `FEATURE_MCP` is a comma-separated list of GitHub logins (any case): on only
-  for those signed-in users (for `mcp`, also for the user of their API key). To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
+  `FEATURE_ACCOUNTS`, `FEATURE_MCP` or `FEATURE_CHAT` is a comma-separated list of GitHub logins (any
+  case): on only for those signed-in users (for `mcp`, also for the user of their API key). To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
   Run and open `/signin` (no button is shown). `readFlags()` reads them once at startup;
   `enabledFor(flags, login)` answers for one caller. Put a route behind a flag by registering it
   in `createApp()` only when the flag is not off: while it is off the route does not exist and
@@ -221,6 +236,11 @@ failing the request.
   carries the step name (`query_expansion` or `comparison`). `setModelClient()` lets the eval
   suite answer the calls another way (`src/evals/claudeCli.ts`, `pnpm eval --claude <model>`)
   with the same checks; production never sets it, and `modelName()` names the model in use.
+  `chatTools(name, messages, tools, signal)` is one call of the chat's tool-calling loop:
+  `tool_choice: "required"`, strict tool schemas, output capped at 4,000 tokens; it returns the
+  tool calls and usage, and throws `AiError` for an answer without a tool call or one cut off at
+  the cap. Both functions share `recordAnswer()` (span attributes, `ai_usage` row, log line) and
+  `postChat()` (request, status and deadline errors). `setModelClient()` does not apply to it.
 - `src/candidates.ts`: `findCandidates()`, AI call 1. Model-named packages are resolved to their
   latest version (unknown names dropped), npm search results fill the rest, at most 5 returned.
   Search results under 1,000 weekly downloads (from the search response) are dropped; named
@@ -253,6 +273,13 @@ failing the request.
   needs a summary, and every
   fetched package must be ranked or rejected exactly once and have a security summary; otherwise
   an `AiError` lists what is missing or repeated.
+- `src/grounding.ts`: the grounding rules shared by the report and the chat: `GROUPS`,
+  `promptFields()` (what the model sees per source group, READMEs cut to 4,000 characters),
+  `wasFetched()` and `toEvidence()` (source, page and fetch date filled in by code). `FetchedGroups`
+  allows a package with only some groups, as `checkVulnerabilities` fetches. `groundReply()`
+  checks a chat reply: each reference must name a field fetched in the turn or evidence already in
+  the report version given to the model (fresh data wins); otherwise one `AiError('chat')` lists
+  them all.
 - `AiError` carries the raw model output when the answer was rejected (not JSON, schema mismatch,
   invalid references).
 - `trust proxy` is `1`: the host's proxy (Cloud Run, see `docs/hosting.md`) appends the client IP
@@ -339,6 +366,26 @@ failing the request.
   `--transport http`, `--header "Authorization: Bearer <key>"` and `--method tools/list`, or
   `--method tools/call --tool-name <tool> --tool-args-json '<json>'`. Checked on 2026-12-02:
   connect, the six tools and one call of each passed, and a wrong key is refused.
+- `src/chat.ts`: `runChatTurn()`, one turn of the chat, a tool-calling loop on `chatTools()` with
+  no agent framework, run by the route and by the evals with the tools injected (`TurnTool`). The
+  model may call only `CHAT_TOOLS` (`searchPackages`, `getPackageData`, `checkVulnerabilities`,
+  `getReport`, written out so `saveReportVersion` never reaches it) and `reply`, the only strict
+  tool, whose arguments are the answer (`text`, `evidence`, `answered`). Messages: the fixed system
+  prompt (no data), the latest version as a data message, the last `CHAT_HISTORY_MESSAGES` (10)
+  stored messages and the new one; package data enters only as tool results, in the `group.key`
+  shape of `promptFields()`. Its limits (`limits.ts`): `CHAT_STEPS_PER_TURN` (6) model calls and
+  `CHAT_TOKENS_PER_TURN` (60,000 tokens of all calls, checked before each further call); a turn
+  stopped by either ends with a reply with `answered: false` and `limit` set. The first call is
+  recorded as `chat_turn` and later ones as `chat_step`. An unknown tool, invalid arguments or a
+  `ToolError` become an error result for the model (an unknown name is not reported as a step);
+  other failures end the turn. The reply goes through `groundReply()`.
+- `src/chatRoute.ts`: `chatRoutes(guards)`, the handlers of the two chat routes, mounted in
+  `createApp()` with `requireChat`. Each tool call is a `chat.tool` span (`chat.tool`,
+  `chat.outcome`); the request span gets `chat.calls` and `chat.tokens`, and each turn logs one
+  line (`chat turn: <outcome>, <n> calls, <n> tools, <n> tokens, $<cost>`). Never the message, the
+  reply or a tool input; the fetch spans under a tool hold the public package name in their URL,
+  as every report's do. A rejected reply logs the step and reason but not the model output, which
+  is reply text.
 - `src/retention.ts`: the retention periods in days (anonymous 10, anonymous with a link 30, both
   from creation; signed-in 100 from the latest version) and `expiresAt()`, which every write that
   changes the owner, the link or the versions uses to set `expires_at`.
@@ -361,7 +408,12 @@ failing the request.
   `DATABASE_URL=memory`, so no usage row is stored. `run.ts` runs the whole pipeline 3 times per
   need, and for each injection case compares the same fetched candidates plus an invented package
   (`inventedPackage.ts`) with and without the injected text; `score.ts` scores by code and
-  `table.ts` writes `results.md`. Cost is read from the AI calls' spans.
+  `table.ts` writes `results.md`. Cost is read from the AI calls' spans. `chatEvals.ts`
+  (`pnpm eval --chat`): the chat answer cases of `evals/chat.json`, each run through
+  `runChatTurn()` with `fixtureTool()` answering from the recorded `evals/chat/<report>.json`, and
+  scored by `scoreChatRun()`; `runChatEvals()` writes its own `results.md` (docs/evals.md).
+  `recordChat.ts` (`recordFixture()`) and `recordChatMain.ts` (`pnpm eval:record-chat`) record
+  those files.
 - The request schema (`reportRequestSchema`) lives in `shared/` and is used by both client and
   server.
 - `.env` is loaded from the repo root with Node's `--env-file-if-exists` flag (see `package.json`

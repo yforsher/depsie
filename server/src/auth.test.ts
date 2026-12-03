@@ -345,6 +345,8 @@ describe('GET /api/usage', () => {
       ],
       todayReports: 1,
       dailyCap: 10,
+      todayChatTurns: 0,
+      chatDailyCap: 30,
     });
   });
 
@@ -354,7 +356,33 @@ describe('GET /api/usage', () => {
       .get('/api/usage')
       .set('Cookie', alice.cookie);
 
-    expect(response.body).toEqual({ days: [], todayReports: 0, dailyCap: 10 });
+    expect(response.body).toEqual({
+      days: [],
+      todayReports: 0,
+      dailyCap: 10,
+      todayChatTurns: 0,
+      chatDailyCap: 30,
+    });
+  });
+
+  it("counts today's chat turns apart from the reports, and their tokens in the day", async () => {
+    const alice = await signedInUser('alice');
+    await call(alice.id, 'query_expansion', 0, 0.001);
+    for (let i = 0; i < 4; i++) {
+      await call(alice.id, 'chat_turn', 0, 0.001);
+      await call(alice.id, 'chat_step', 0, 0.001);
+    }
+
+    const response = await request(createApp(clientDir))
+      .get('/api/usage')
+      .set('Cookie', alice.cookie);
+
+    expect(response.body).toMatchObject({
+      days: [{ day: utcDay(0), reports: 1, tokens: 1350 }],
+      todayReports: 1,
+      todayChatTurns: 4,
+      chatDailyCap: 30,
+    });
   });
 
   it('is 401 without a session', async () => {
@@ -413,6 +441,19 @@ describe('the accounts flag', () => {
     expect(listed.body).toEqual({ enabled: ['accounts'], signIn: true });
     const anonymous = await request(app).get('/api/features');
     expect(anonymous.body).toEqual({ enabled: [], signIn: true });
+  });
+
+  it('lists chat only for a user in its list of logins', async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    vi.stubEnv('FEATURE_CHAT', 'alice');
+    const app = createApp(clientDir);
+
+    const listed = await request(app).get('/api/features').set('Cookie', alice.cookie);
+    expect(listed.body.enabled).toContain('chat');
+    const other = await request(app).get('/api/features').set('Cookie', bob.cookie);
+    expect(other.body.enabled).not.toContain('chat');
+    vi.stubEnv('FEATURE_CHAT', '');
   });
 
   it('refuses sign-in for a login that is not listed, creating no user and no session', async () => {

@@ -9,8 +9,12 @@ on:
         description: Run only the prompt injection cases
         type: boolean
         default: false
+      chat_only:
+        description: Run only the chat answer cases
+        type: boolean
+        default: false
       runs:
-        description: Runs per side of each injection case
+        description: Runs per side of each injection case, or per chat question
         type: number
         default: 3
 
@@ -29,7 +33,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm eval ${{ inputs.injection_only && '--injection' || '' }} --runs ${{ inputs.runs }}
+      - run: pnpm eval ${{ inputs.injection_only && '--injection' || '' }} ${{ inputs.chat_only && '--chat' || '' }} --runs ${{ inputs.runs }}
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           # Only to raise GitHub's rate limit for the package data.
