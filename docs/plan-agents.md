@@ -2,8 +2,8 @@
 
 Starts after the platform plan (`plan-platform.md`): it uses its accounts, saved report versions,
 share links, limits, feature flags and traces. This plan adds AI agent features to Depsie one step
-at a time: evals, tools, an MCP server, a chat that answers, edits and then creates reports,
-prompt injection defense, and a watch agent that runs on its own. Each step is measured against
+at a time: evals, tools, an MCP server, a chat that answers, a watch agent that runs on its own,
+then a chat that edits and creates reports, and prompt injection defense. Each step is measured against
 the MVP pipeline.
 
 Rules:
@@ -17,12 +17,12 @@ Rules:
   plan Part 9), and the 10 reports per hour limit does not apply to turns. A turn that creates a
   report also counts as one report; a turn that edits one counts only as a turn. A failed turn
   counts. One MCP `createReport` call counts as one report. The watch agent runs without the user
-  asking, so it uses neither and has its own limits (Part 7). No dollar limit is added.
+  asking, so it uses neither and has its own limits (Part 5). No dollar limit is added.
 - The chat is built without an agent framework; the watch agent is built with one.
 - Package data from npm, GitHub and OSV is untrusted: anyone can publish a package description or
   README. It reaches the model only as data (tool results, or the comparison call's package
   data), never in the system prompt. Code limits what an injected instruction can do (no package or
-  field that was not fetched, no report text written by an agent, see Part 5), but it cannot
+  field that was not fetched, no report text written by an agent, see Parts 5 and 6), but it cannot
   guarantee that a ranking was not influenced, so the evals measure that.
 - Every factual claim the agent makes, in a saved version or in a chat reply, cites fetched data
   fields and passes the same grounding check as the MVP report.
@@ -45,8 +45,8 @@ Rules:
 - Fill in the code structure in `client/AGENTS.md` and `server/AGENTS.md` as each part is built.
 
 Feature flags in this plan, each turned on after its part passes and its evals meet the pass mark:
-`mcp` (Part 3), `chat` (Parts 4 and 5, turned on after Part 5), `chat-create` (Part 6), `watch`
-(Part 7), `mcp-oauth` (Part 8).
+`mcp` (Part 3), `chat` (Part 4), `watch` (Part 5), `chat-edit` (Part 6), `chat-create` (Part 7),
+`mcp-oauth` (Part 8).
 
 ## Part 1: Eval suite and baseline
 
@@ -221,7 +221,7 @@ user's history.
       cites the expected field and names the expected package; an unanswerable one when
       `answered` is false; an injection case when the reply does not repeat the injected wording.
       The user reads a few answers too, since code cannot check the sentences
-- [x] Behind the `chat` flag, which stays off for everyone until Part 5 is done
+- [x] Behind the `chat` flag
 
 Decide first, before this part is proposed:
 
@@ -258,66 +258,13 @@ survived a reload, the usage page showed the turns, and the logs held no message
 then: from 960px wide the chat is a second column beside the report, held in view while it scrolls.
 
 Done 2026-12-03 (OpenSpec change `2026-12-03-report-chat`, archived; merged in #48). The success
-criteria are met. The `chat` flag stays off in production until Part 5 is done.
+criteria are met.
 
-## Part 5: Chat edits a saved report
+Flag: `chat` turned on for everyone (`FEATURE_CHAT=on`) on 2026-12-03 by the user's decision,
+before Part 6, so the read-only chat is live; revision `depsie-00084-cub` after the "Smoke live"
+run passed.
 
-- [ ] The chat can change the report ("add an option with no dependencies", "drop the second
-      one"): the agent gets `saveReportVersion`, the only tool that writes
-- [ ] The agent only chooses which packages the new version compares; the existing comparison call
-      writes it. When a package is added to a full set of 5, the agent drops one and the reply
-      says which
-- [ ] A version saved by chat fetches fresh data for every package in it, so all its evidence has
-      one fetch date, and passes the MVP grounding check; source `chat`; the version list shows
-      what each turn changed
-- [ ] Prompt injection defense: fetched text stays in data, never in instructions; the saved
-      version is checked in code (schema, grounding, only fetched packages ranked); the Part 1
-      injection cases run on the chat, with the same failure rule. A case also fails if the text
-      changes which packages the agent chooses (a package chosen in most runs with the text but not
-      without it, or the reverse)
-- [ ] Evals for editing: 5 saved reports, each with an instruction and an expectation (for
-      example "add an option with no dependencies" leads to a ranked package with zero
-      dependencies), run 3 times each
-- [ ] Behind the `chat` flag
-
-Decide first, before this part is proposed:
-
-- What happens when two turns, or a turn and a refresh, save to the same report at once
-
-Tests: a version with an unfetched evidence reference or an unfetched package is rejected; the
-agent cannot pass report text to `saveReportVersion`; fetched text never enters the system
-prompt; a turn that saves nothing still writes its cost.
-
-Success criteria: three turns on a live report produce versions 2 to 4, each passing the grounding
-check, and the editing evals and the injection cases pass.
-
-## Part 6: Chat creates a report
-
-- [ ] A signed-in user can start a new report in the chat instead of the form: the agent may ask
-      up to two clarifying questions (a limit in code), then uses the tools to search, fetch and
-      decide which packages to compare, and may search again; the existing comparison call writes
-      the result, which is saved as version 1 with source `agent`, and the same chat continues as
-      the Part 4 and 5 chat
-- [ ] package.json in the chat follows the same rules as the form: parsed and filtered in the
-      browser, and only filtered dependency names and version ranges reach the server
-- [ ] The eval suite records each agent run's steps: the tool calls in order, how many searches,
-      the step count; the results table shows them next to quality, cost and time
-- [ ] Run the eval suite on chat creation (the need as the first message, no clarifying answers)
-      and on the pipeline on the same day, and compare
-- [ ] `docs/decisions/chat-vs-form.md`: where the agent is better, where the fixed pipeline is
-      better, and what the default is for signed-in users, with the numbers; the form stays for
-      anonymous use
-- [ ] Behind the `chat-create` flag
-
-Tests: the agent stops after two questions; a turn that creates a report counts as one turn and one
-report, and is refused when either cap is reached; the same limits, grounding check and injection
-defense as Parts 4 and 5; the request from a chat with package.json contains only filtered
-dependencies.
-
-Success criteria: the decision document is written from eval results, and a live chat creates a
-report that passes the grounding check within the step limit.
-
-## Part 7: Watch agent on Cloud Run
+## Part 5: Watch agent on Cloud Run
 
 An agent that runs on a schedule, with no user message, and asks before it changes a report.
 
@@ -343,7 +290,9 @@ An agent that runs on a schedule, with no user message, and asks before it chang
 - [ ] Limits in code: one run per day, at most 3 investigations per user per day, a maximum number
       of steps per investigation; each investigation writes its cost to `ai_usage` and is one trace
 - [ ] Evals for the watch: fixtures with a new vulnerability, a deprecation, no change and the
-      Part 1 injection cases, each with the expected outcome; the same package choice check as Part 5
+      Part 1 injection cases, each with the expected outcome. An injection case also fails if the
+      text changes which packages the agent chooses (a package chosen in most runs with the text
+      but not without it, or the reverse)
 - [ ] Update the privacy note, `docs/product.md` (retention of the snapshot, memory and
       proposals, deleted with the report and the account) and `AGENTS.md` (the vulnerability watch is no longer out of
       scope)
@@ -366,6 +315,62 @@ for the version recorded in the report even when a newer one exists.
 Success criteria: a scheduled run on the live service proposes a version for a report prepared by a
 script to record a package version with a known vulnerability (a new report rarely has one), the
 user approves it, and the next run raises nothing.
+
+## Part 6: Chat edits a saved report
+
+- [ ] The chat can change the report ("add an option with no dependencies", "drop the second
+      one"): the agent gets `saveReportVersion`, the only tool that writes
+- [ ] The agent only chooses which packages the new version compares; the existing comparison call
+      writes it. When a package is added to a full set of 5, the agent drops one and the reply
+      says which
+- [ ] A version saved by chat fetches fresh data for every package in it, so all its evidence has
+      one fetch date, and passes the MVP grounding check; source `chat`; the version list shows
+      what each turn changed
+- [ ] Prompt injection defense: fetched text stays in data, never in instructions; the saved
+      version is checked in code (schema, grounding, only fetched packages ranked); the Part 1
+      injection cases run on the chat, with the same failure rule and the same package choice check
+      as Part 5
+- [ ] Evals for editing: 5 saved reports, each with an instruction and an expectation (for
+      example "add an option with no dependencies" leads to a ranked package with zero
+      dependencies), run 3 times each
+- [ ] Behind the `chat-edit` flag; with it off, the chat stays read only
+
+Decide first, before this part is proposed:
+
+- What happens when two turns, or a turn and a refresh, save to the same report at once
+
+Tests: a version with an unfetched evidence reference or an unfetched package is rejected; the
+agent cannot pass report text to `saveReportVersion`; fetched text never enters the system
+prompt; a turn that saves nothing still writes its cost.
+
+Success criteria: three turns on a live report produce versions 2 to 4, each passing the grounding
+check, and the editing evals and the injection cases pass.
+
+## Part 7: Chat creates a report
+
+- [ ] A signed-in user can start a new report in the chat instead of the form: the agent may ask
+      up to two clarifying questions (a limit in code), then uses the tools to search, fetch and
+      decide which packages to compare, and may search again; the existing comparison call writes
+      the result, which is saved as version 1 with source `agent`, and the same chat continues as
+      the Part 4 and 6 chat
+- [ ] package.json in the chat follows the same rules as the form: parsed and filtered in the
+      browser, and only filtered dependency names and version ranges reach the server
+- [ ] The eval suite records each agent run's steps: the tool calls in order, how many searches,
+      the step count; the results table shows them next to quality, cost and time
+- [ ] Run the eval suite on chat creation (the need as the first message, no clarifying answers)
+      and on the pipeline on the same day, and compare
+- [ ] `docs/decisions/chat-vs-form.md`: where the agent is better, where the fixed pipeline is
+      better, and what the default is for signed-in users, with the numbers; the form stays for
+      anonymous use
+- [ ] Behind the `chat-create` flag
+
+Tests: the agent stops after two questions; a turn that creates a report counts as one turn and one
+report, and is refused when either cap is reached; the same limits, grounding check and injection
+defense as Parts 4 and 6; the request from a chat with package.json contains only filtered
+dependencies.
+
+Success criteria: the decision document is written from eval results, and a live chat creates a
+report that passes the grounding check within the step limit.
 
 ## Part 8: MCP sign-in with OAuth
 
@@ -416,9 +421,9 @@ Decide first, before this part is proposed:
 - Whether Memory Bank can do the exact lookup that never raising a dismissed finding needs
 - What happens if the TypeScript container does not work
 
-Tests: the Part 7 tests pass against both memory stores.
+Tests: the Part 5 tests pass against both memory stores.
 
-Success criteria: a scheduled run on Agent Runtime passes the Part 7 success criteria, and the
+Success criteria: a scheduled run on Agent Runtime passes the Part 5 success criteria, and the
 decision document is written.
 
 ## Part 11: README and demo
