@@ -15,14 +15,16 @@
     "start": "node server/dist/index.js",
     "dev": "pnpm -r --parallel dev",
     "e2e": "playwright test",
-    "eval": "pnpm --filter server eval",
+    "eval": "node scripts/eval.mjs",
     "eval:record-chat": "pnpm --filter server eval:record-chat",
+    "eval:record-watch": "pnpm --filter watch eval:record-watch",
     "activity": "pnpm --filter server activity",
     "users": "pnpm --filter server users",
     "day": "pnpm --filter server day",
     "ship": "node scripts/ship.mjs",
     "release": "node scripts/release.mjs",
-    "promote": "node scripts/promote.mjs"
+    "promote": "node scripts/promote.mjs",
+    "watch": "pnpm --filter watch... build && pnpm --filter watch start"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

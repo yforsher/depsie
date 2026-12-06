@@ -8,6 +8,7 @@ import {
   fetchVulnerabilities,
   fetchWeeklyDownloads,
   parseGithubRepo,
+  setRunCache,
 } from './sources.js';
 
 afterEach(() => {
@@ -31,6 +32,7 @@ describe('fetchNpm', () => {
       firstReleaseDate: '2020-05-20T11:33:35.328Z',
       versionReleaseDate: '2026-10-19T05:35:47.214Z',
       releasesLastYear: 3,
+      latestReleaseDate: '2026-10-19T05:35:47.214Z',
       readme: expect.stringContaining('React Hook Form'),
       githubRepo: 'react-hook-form/resolvers',
     });
@@ -120,5 +122,56 @@ describe('other fetchers', () => {
     expect(fetchMock.mock.calls[0][1]).toMatchObject({
       headers: { Authorization: 'Bearer test-token' },
     });
+  });
+});
+
+describe('setRunCache', () => {
+  const osvAnswer = () => new Response(JSON.stringify({ vulns: [] }));
+
+  afterEach(() => {
+    setRunCache(undefined);
+  });
+
+  it('fetches every call while no run cache is set, as every request does', async () => {
+    const fetch = vi.fn(async () => osvAnswer());
+    vi.stubGlobal('fetch', fetch);
+
+    await fetchVulnerabilities('axios', '0.21.1');
+    await fetchVulnerabilities('axios', '0.21.1');
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('fetches the same call once during a run, and other calls apart', async () => {
+    const fetch = vi.fn(async () => osvAnswer());
+    vi.stubGlobal('fetch', fetch);
+    setRunCache(new Map());
+
+    await fetchVulnerabilities('axios', '0.21.1');
+    await fetchVulnerabilities('axios', '0.21.1');
+    await fetchVulnerabilities('axios', '1.7.0');
+
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('runs at most 5 calls at once during a run', async () => {
+    let open = 0;
+    let most = 0;
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        most = Math.max(most, ++open);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        open--;
+        return osvAnswer();
+      }),
+    );
+    setRunCache(new Map());
+
+    await Promise.all(
+      Array.from({ length: 12 }, (_, i) => fetchVulnerabilities('axios', `0.${i}.0`)),
+    );
+
+    expect(most).toBe(5);
   });
 });

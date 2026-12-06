@@ -523,7 +523,58 @@ summary {
   }
 }
 
+/* A page's data is loading: a white arc turning on a faint ring, over whatever is behind it. It
+   fades in after a moment, so a page that loads at once never flashes it. */
+/* Centered in the window, over the page's chrome, without blocking it. */
+.loader-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.loader {
+  width: 72px;
+  height: 72px;
+  box-sizing: border-box;
+  border: 6px solid rgb(255 255 255 / 0.15);
+  border-top-color: #fff;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  animation:
+    loader-spin 0.8s linear infinite,
+    loader-in 0.3s ease-out 0.15s forwards;
+}
+
+@keyframes loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes loader-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes loader-pulse {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .loader {
+    border-color: #fff;
+    animation: loader-pulse 1.2s ease-in-out 0.15s infinite alternate both;
+  }
+
   .report-card {
     transition: none;
   }
@@ -1248,4 +1299,188 @@ pre.command {
     min-height: 0;
     overflow-y: auto;
   }
+}
+
+/* Above the stretched link on a report card, so it switches rather than opens. */
+.watch-switch {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+}
+
+/* One package version's findings: named once, collapsible, then a card per finding. */
+.watch-group {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.watch-group details {
+  display: grid;
+  gap: 8px;
+}
+
+.watch-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  cursor: pointer;
+}
+
+.watch-group h4 {
+  display: inline;
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.watch-count {
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* The group's leading line: what the latest version does about its findings. The first thing
+   read under the heading, so it is larger than the cards' text and carries an icon. */
+.watch-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+/* Facts with nothing to warn of or clear: the text's own color and a quiet border. */
+.watch-verdict-plain {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.watch-verdict span span {
+  color: var(--text);
+}
+
+.watch-verdict svg {
+  flex: none;
+  margin-top: 2px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.watch-group .hint {
+  margin: 8px 0 0;
+}
+
+.watch-source + .watch-source {
+  margin-left: 8px;
+}
+
+/* Cards wrap side by side where there is room; one column on narrow screens. */
+.watch-findings {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The left edge carries the severity's color; the chip carries its words. */
+.watch-finding {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--warning);
+  border-radius: 6px;
+  background: var(--surface-raised);
+}
+
+.watch-finding-danger,
+.watch-finding-critical {
+  border-left-color: var(--danger);
+}
+
+/* Critical outranks High: a wider edge and a filled chip. */
+.watch-finding-critical {
+  border-left-width: 6px;
+}
+
+.watch-finding p {
+  margin: 0;
+}
+
+.watch-finding-text {
+  color: var(--text);
+  line-height: 1.45;
+}
+
+.watch-finding-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+}
+
+/* A status chip: always text, so the color is never the only signal. */
+.chip {
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.chip-danger {
+  color: var(--danger);
+}
+
+.chip-critical {
+  border-color: var(--danger);
+  color: var(--bg);
+  background: var(--danger);
+}
+
+.chip-warning {
+  color: var(--warning);
+}
+
+.watch-latest {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.watch-latest svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* One line per package whose place or version changes in the proposal. */
+.watch-ranking {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.watch-actions {
+  display: flex;
+  gap: 12px;
 }

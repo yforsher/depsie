@@ -2,6 +2,12 @@
   "name": "server",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*.js": {
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "dev": "node dev.mjs",
     "build": "tsc",

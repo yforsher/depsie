@@ -1,0 +1,25 @@
+{
+  "name": "watch",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "start": "node --env-file-if-exists=../.env dist/run.js",
+    "eval": "tsx --tsconfig tsconfig.evals.json --env-file-if-exists=../.env src/evals/main.ts",
+    "eval:record-watch": "tsx --tsconfig tsconfig.evals.json --env-file-if-exists=../.env src/evals/recordMain.ts"
+  },
+  "dependencies": {
+    "@google/adk": "2.5.0",
+    "server": "workspace:*",
+    "shared": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "drizzle-orm": "^0.45.4",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^5.0.5"
+  }
+}

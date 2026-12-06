@@ -1,0 +1,8 @@
+{
+  // For pnpm eval --watch only: the evals import server modules that its build leaves out
+  // (src/evals), so tsx reads the server's sources, as vitest.config.ts does for the tests.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": { "server/*": ["../server/src/*"] }
+  }
+}

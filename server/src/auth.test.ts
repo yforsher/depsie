@@ -456,6 +456,19 @@ describe('the accounts flag', () => {
     vi.stubEnv('FEATURE_CHAT', '');
   });
 
+  it('lists watch only for a user in its list of logins', async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    vi.stubEnv('FEATURE_WATCH', 'alice');
+    const app = createApp(clientDir);
+
+    const listed = await request(app).get('/api/features').set('Cookie', alice.cookie);
+    expect(listed.body.enabled).toContain('watch');
+    const other = await request(app).get('/api/features').set('Cookie', bob.cookie);
+    expect(other.body.enabled).not.toContain('watch');
+    vi.stubEnv('FEATURE_WATCH', '');
+  });
+
   it('refuses sign-in for a login that is not listed, creating no user and no session', async () => {
     vi.stubEnv('FEATURE_ACCOUNTS', 'bob');
     stubGitHub();

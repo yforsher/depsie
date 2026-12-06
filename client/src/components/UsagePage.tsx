@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { fetchUsage } from '../api';
 import { useFeature } from '../features';
 import { formatDate } from '../reportFormat';
+import { Loader } from './Loader';
 
 // The signed-in user's reports per UTC day, newest first, and today's reports (and, while chat is
 // on, chat turns) against their caps.
@@ -10,7 +11,7 @@ export function UsagePage() {
   const usage = useQuery({ queryKey: ['usage'], queryFn: fetchUsage });
   const chat = useFeature('chat');
 
-  if (usage.isPending) return null;
+  if (usage.isPending) return <Loader label="Loading usage" />;
   return (
     <main className="narrow">
       <section className="panel stack" aria-labelledby="usage-title">

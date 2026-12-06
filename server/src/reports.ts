@@ -135,7 +135,7 @@ export async function appendVersion(
   userId: string,
   report: Report,
   source: ReportVersion['source'],
-): Promise<void> {
+): Promise<number> {
   const [row] = await db()
     .insert(reportVersions)
     .values({
@@ -145,12 +145,13 @@ export async function appendVersion(
       report,
       source,
     })
-    .returning({ createdAt: reportVersions.created_at });
+    .returning({ version: reportVersions.version, createdAt: reportVersions.created_at });
   const createdAt = row!.createdAt;
   await db()
     .update(reports)
     .set({ expires_at: expiresAt({ userId, shareId: null, createdAt, latestVersion: createdAt }) })
     .where(eq(reports.id, id));
+  return row!.version;
 }
 
 // The user's unexpired reports, most recently updated first. userId always comes from the session.

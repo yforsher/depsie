@@ -84,6 +84,7 @@ function StorageLine() {
   const signIn = useSignIn();
   const mcp = useFeature('mcp');
   const chat = useFeature('chat');
+  const watch = useFeature('watch');
   return (
     <>
       <li>
@@ -112,6 +113,8 @@ function StorageLine() {
             " API keys you create for MCP are stored only as a hash, can be revoked at any time and are deleted with your account. The names of packages your AI agent looks up through MCP appear in the server's traces of those lookups."}
           {chat &&
             " Chat messages are stored with their report and deleted with it and with your account. Do not paste a package.json or anything private into the chat. The names of packages the chat looks up appear in the server's traces of those lookups."}
+          {watch &&
+            " The watch keeps, for each report you watch, the facts it checks (each ranked package's version, vulnerabilities, deprecation and latest release date), what it found and dismissed, when it last checked, and a proposed version until you approve or dismiss it; all of it is deleted with the report and with your account. The names of packages it checks appear in the server's traces of those lookups."}
         </li>
       ) : (
         <li>There are no accounts and no cookies.</li>

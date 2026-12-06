@@ -138,7 +138,7 @@ export type ReportRequest = z.infer<typeof reportRequestSchema>;
 
 // Each flag is turned on by FEATURE_<NAME>=on on the server; accounts, mcp and chat can also be a list of
 // GitHub logins (see server/src/features.ts).
-export const features = ['report-links', 'accounts', 'mcp', 'chat'] as const;
+export const features = ['report-links', 'accounts', 'mcp', 'chat', 'watch'] as const;
 export type Feature = (typeof features)[number];
 
 /** GET /api/features */
@@ -278,7 +278,7 @@ export interface ReportResponse {
 /** One version of a saved report, in its version list. */
 export interface ReportVersion {
   version: number;
-  source: 'pipeline' | 'refresh' | 'chat' | 'agent';
+  source: 'pipeline' | 'refresh' | 'chat' | 'agent' | 'watch';
   createdAt: string;
 }
 
@@ -313,6 +313,60 @@ export interface ReportSummary {
   versionCount: number;
   /** It has a share link. */
   shared: boolean;
+  /** While the watch flag is on for the user: the watch is on for this report. */
+  watched?: boolean;
+  /** While the watch flag is on for the user: a watch proposal waits for approval. */
+  proposal?: boolean;
+}
+
+/** The fetched facts a watch finding shows, with where and when they were fetched. */
+export interface WatchFindingFacts {
+  source: string;
+  page: string;
+  fetchedAt: string;
+  /** OSV's severity of a vulnerability, or null when OSV gives none. */
+  severity?: string | null;
+  summary?: string;
+  deprecated?: string;
+  latestReleaseDate?: string;
+  /**
+   * Whether the package's latest version still has it; absent when that lookup failed. For a
+   * vulnerability, `added` counts the high, critical or severity-less vulnerabilities OSV lists for
+   * the latest version and not for the recorded one; absent on findings raised before it was kept.
+   */
+  latest?: { version: string; stillHas: boolean; added?: number };
+}
+
+export interface WatchFinding {
+  id: number;
+  package: string;
+  version: string;
+  kind: 'vulnerability' | 'deprecation' | 'no_release';
+  /** The OSV id of a vulnerability, or the kind. */
+  key: string;
+  facts: WatchFindingFacts;
+  /** Found at the first check of a report saved before the watch, not new. */
+  alreadyThere: boolean;
+  status: 'open' | 'dismissed' | 'closed';
+  createdAt: string;
+  /** Only on an open finding while a proposal is pending. */
+  proposal?: FindingInProposal;
+}
+
+/**
+ * Whether a pending proposal still has a finding, from the facts stored with it: the version of
+ * the package it ranks, or null when it no longer ranks the package.
+ */
+export interface FindingInProposal {
+  version: string | null;
+  stillHas: boolean;
+}
+
+/** GET /api/reports/:id/watch: the owner's watch of a report. */
+export interface WatchState {
+  enabled: boolean;
+  findings: WatchFinding[];
+  proposal: { report: Report; createdAt: string } | null;
 }
 
 /** GET /api/s/:shareId: a shared report, read-only. */

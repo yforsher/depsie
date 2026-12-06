@@ -60,6 +60,21 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   and answers with server-sent events: `step` (`{ tool }`) per tool call, then `reply` (the stored
   `ChatMessage`) or `error` (`{ error }`). Turns do not count as reports and the hourly report
   limit does not apply to them.
+- `GET`, `PUT /api/reports/:id/watch` and `POST /api/reports/:id/watch/approve` and `/dismiss`
+  (while `watch` is not off, for signed-in users `accounts` and `watch` are on for; anyone else
+  gets 404): the watch of a saved report (agents plan, Part 5; `src/watch/routes.ts`). Each
+  checks, before any work, 401 without a session, then 404 unless it is the caller's unexpired
+  report (any other id, as for the report). `GET` returns `WatchState` (`shared/`): the switch,
+  the findings and the pending proposal, never through a share link; while one is pending, each
+  open finding gains `proposal` (`inProposal()` in `facts.ts`, from the facts stored with the
+  proposal: the version it ranks of the package, or null, and whether it still has it). `PUT` takes
+  `{ enabled: boolean }` (else 400) and answers 204. `approve` appends the proposal as a version
+  with source `watch`, makes its facts the snapshot, closes the open findings and returns the
+  `OwnedReport`; 404 without a pending proposal, or with one built from an older version (a
+  refresh landed during its investigation), which it drops. `dismiss` deletes the proposal and marks its
+  findings (those raised before it was made) dismissed (204), so they are not raised again; 404
+  without a pending proposal. While `watch` is on for the user,
+  `GET /api/reports` adds `watched` and `proposal` to each summary.
 - `POST /api/reports/:id/share` (while `accounts` or `report-links` is not off) creates the share
   link, or returns the existing one: for the owner of a signed-in report while `accounts` is on for
   them, or for anyone with the id of an anonymous report while `report-links` is on (the id is only
@@ -116,7 +131,7 @@ failing the request.
   user's while `accounts` is on for them, an anonymous one while `report-links` is on;
   otherwise nothing is saved. A report keeps the need, framework and sent dependencies; each
   version the report, its `schema_version`, its `source` (`pipeline`, `refresh`, `chat`,
-  `agent`) and time, and a change appends a version. Deleting a report or its user deletes its
+  `agent`, `watch`) and time, and a change appends a version. Deleting a report or its user deletes its
   versions (`ON DELETE CASCADE`). Every read ignores reports past `expires_at`.
 - The chat about a saved report (agents plan, Part 4) is stored in `report_messages`
   (`src/db/schema.ts`): one row per message with the report, the user, the role (`user` or
@@ -124,6 +139,15 @@ failing the request.
   orders them. Deleting the report or the user deletes them (`ON DELETE CASCADE`).
   `addMessage()` and `recentMessages()` are in `src/reports.ts`; the reads take the session's
   user.
+- The watch (agents plan, Part 5) keeps three tables (`src/db/schema.ts`), each with the report and
+  the owner and deleted with either (`ON DELETE CASCADE`): `report_watch` (the owner's switch, the
+  snapshot of the latest version's watched facts, `PackageFacts` in `src/watch/facts.ts`, and when
+  it was last checked and investigated), `watch_findings` (each finding raised, unique per report,
+  package version, kind and key, so one raised or dismissed is never raised again; `open`,
+  `dismissed` or `closed`; `already_there` for the first check of an older report) and
+  `watch_proposals` (at most one pending proposal per report, with the version it was built from
+  and the facts of its packages). Access is in `src/watch/store.ts`, every function taking the
+  owner's user id, except `listWatched()`, the job's work list.
 - Anonymous analytics go to one `events` table in Neon Postgres (`src/db/schema.ts`). The
   `production` branch is production, the `dev` branch is for local runs. Only the columns in that
   file are written.
@@ -159,7 +183,7 @@ failing the request.
 - `src/features.ts`: feature flags. The names are `features` in `shared/`; `FEATURE_<NAME>=on`
   (dashes as underscores) turns one on, and unset, empty or `off` leaves it off, so production is off
   unless set and `.env.example` turns them on for local development. Any other value of
-  `FEATURE_ACCOUNTS`, `FEATURE_MCP` or `FEATURE_CHAT` is a comma-separated list of GitHub logins (any
+  `FEATURE_ACCOUNTS`, `FEATURE_MCP`, `FEATURE_CHAT` or `FEATURE_WATCH` is a comma-separated list of GitHub logins (any
   case): on only for those signed-in users (for `mcp`, also for the user of their API key). To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
   Run and open `/signin` (no button is shown). `readFlags()` reads them once at startup;
   `enabledFor(flags, login)` answers for one caller. Put a route behind a flag by registering it
@@ -190,7 +214,7 @@ failing the request.
   dependency names or a user id.
 - `src/tracing.ts`: `startTracing()` (called by `index.ts` before `createApp()`, and by tests)
   registers the tracer provider, sampling every request, and the AsyncLocalStorage context
-  manager. `cloudTraceExport(env)` gives it, only when `K_SERVICE` is set (Cloud Run), a batch
+  manager. `cloudTraceExport(env)` gives it, only when `K_SERVICE` (a Cloud Run service) or `CLOUD_RUN_JOB` (a job, the watch) is set, a batch
   processor with the OTLP exporter to `https://telemetry.googleapis.com/v1/traces` (token from
   `google-auth-library`) and the resource attributes `gcp.project_id` (from
   `GOOGLE_CLOUD_PROJECT`) and `service.name`; elsewhere nothing is exported. `index.ts` shuts the
@@ -198,7 +222,7 @@ failing the request.
   `docs/hosting.md`, Logs and traces. `requestSpan`, the first middleware in `createApp()`, starts a new root span for every
   request (Cloud Run's incoming trace is not continued), logs `response sent`, and on close names
   the span by method and route pattern (never the path, which can hold report or share ids) and
-  ends it. `withSpan(name, attributes, fn)` runs `fn` in a child span and marks it as an error
+  ends it. `withSpan(name, attributes, fn, { root })` runs `fn` in a child span (or, with `root`, a new trace) and marks it as an error
   when `fn` throws, with only `error.type` (the error's name): messages can hold the npm search
   query or model output, so they stay in the failure's log line, which has the same trace id. Spans of a report: the four stages `query_expansion` and `candidate_search`
   (`candidates.ts`), `package_data` and `comparison` (`report.ts`); one span per outside call
@@ -239,8 +263,8 @@ failing the request.
   `chatTools(name, messages, tools, signal)` is one call of the chat's tool-calling loop:
   `tool_choice: "required"`, strict tool schemas, output capped at 4,000 tokens; it returns the
   tool calls and usage, and throws `AiError` for an answer without a tool call or one cut off at
-  the cap. Both functions share `recordAnswer()` (span attributes, `ai_usage` row, log line) and
-  `postChat()` (request, status and deadline errors). `setModelClient()` does not apply to it.
+  the cap. Both functions share `recordCall()` (span attributes, `ai_usage` row, log line) and
+  `postOpenRouter()` (request, status and deadline errors), both exported for the watch adapter. `setModelClient()` does not apply to it.
 - `src/candidates.ts`: `findCandidates()`, AI call 1. Model-named packages are resolved to their
   latest version (unknown names dropped), npm search results fill the rest, at most 5 returned.
   Search results under 1,000 weekly downloads (from the search response) are dropped; named
@@ -254,7 +278,9 @@ failing the request.
   which the report endpoint maps to 502 with its message, since there is no report without
   candidates.
 - `src/sources.ts`: one fetcher per outside source, each with a 10 second timeout. Fetchers
-  throw on any failure.
+  throw on any failure. `setRunCache(map)` is set only by the watch job, for one run: each call
+  (URL and body) is fetched once and shared by the run's checks and investigations, at most
+  `WATCH_CONCURRENCY` (5) at once. Requests never set it, so their package data is never cached.
 - `src/packageData.ts`: `fetchPackageData()` runs the fetchers for one candidate and merges the
   results into `PackageData`: one group per source with `source`, `url` (the API called), `page`
   (the web page for the same data, from `pages` in `sources.ts`), `fetchedAt` and either `data` or
@@ -386,6 +412,21 @@ failing the request.
   reply or a tool input; the fetch spans under a tool hold the public package name in their URL,
   as every report's do. A rejected reply logs the step and reason but not the model output, which
   is reply text.
+- `src/watch/`: the watch agent's server side (agents plan, Part 5), with no agent framework.
+  `facts.ts`: `PackageFacts` (the snapshot of a ranked package: version, OSV ids and severities,
+  deprecation, latest release date, npm fetch date), `watchFacts()`, `snapshotOf()` and
+  `findChanges()` (a new high, critical or severity-less vulnerability, a new deprecation, or no
+  release for 365 days that began after the snapshot; with no snapshot, everything current).
+  `versions.ts`: `watchNewVersion()`, called by every save of a signed-in version (form, refresh,
+  MCP `createReport`, `saveReportVersion`): drops the pending proposal, closes open findings and,
+  while `watch` is on for the owner, saves the snapshot from the data already fetched
+  (`generateReport()` returns `{ report, packages }` for this). `check.ts`: `checkReport()`, the
+  daily check of one report: npm and OSV at the recorded versions, no AI call, a failed package
+  skipped, the first check's findings marked `already_there` with the snapshot saved (a package
+  the snapshot lacks, its call having failed, is added on the next check that reaches it), OSV's summary
+  added to each vulnerability finding (not to the snapshot), and whether the latest version still
+  has each finding, with, for a vulnerability, how many high, critical or severity-less ones OSV
+  lists for the latest version and not for the recorded one (`latest.added`). `store.ts`: the tables (see Storage).
 - `src/retention.ts`: the retention periods in days (anonymous 10, anonymous with a link 30, both
   from creation; signed-in 100 from the latest version) and `expiresAt()`, which every write that
   changes the owner, the link or the versions uses to set `expires_at`.

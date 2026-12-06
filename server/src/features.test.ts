@@ -10,6 +10,7 @@ describe('readFlags', () => {
       'report-links': false,
       mcp: false,
       chat: false,
+      watch: false,
     });
   });
 
@@ -23,6 +24,7 @@ describe('readFlags', () => {
       'report-links': false,
       mcp: false,
       chat: false,
+      watch: false,
     });
   });
 
@@ -53,6 +55,14 @@ describe('readFlags', () => {
     expect(readFlags({}).chat).toBe(false);
     const flags = readFlags({ FEATURE_CHAT: 'alice' });
     expect(enabledFor(flags, 'alice')).toEqual(['chat']);
+    expect(enabledFor(flags, 'bob')).toEqual([]);
+  });
+
+  it('reads watch as on, off or a list of logins', () => {
+    expect(readFlags({ FEATURE_WATCH: 'on' }).watch).toBe(true);
+    expect(readFlags({}).watch).toBe(false);
+    const flags = readFlags({ FEATURE_WATCH: 'alice' });
+    expect(enabledFor(flags, 'alice')).toEqual(['watch']);
     expect(enabledFor(flags, 'bob')).toEqual([]);
   });
 

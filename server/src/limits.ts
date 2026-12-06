@@ -70,6 +70,51 @@ export async function chatCapReached(userId: string) {
   return (await chatTurnsToday(userId)) >= CHAT_TURNS_PER_DAY;
 }
 
+// The watch agent (agents plan, Part 5) runs without the user asking, so it uses neither reports
+// nor chat turns and has its own limits (decided 2026-12-06). An investigation's first AI call is
+// recorded as watch_investigation and the later ones as watch_step.
+export const WATCH_REPORT_GAP_DAYS = 3;
+export const WATCH_INVESTIGATIONS_PER_USER = 3;
+// For all users together: a cost cap however many turn the watch on.
+export const WATCH_INVESTIGATIONS_PER_DAY = 100;
+// Model calls and tokens per investigation, as a chat turn's budget.
+export const WATCH_STEPS = 8;
+export const WATCH_TOKENS = 60_000;
+// A run that takes longer stops; the reports left are checked first the next day.
+export const WATCH_RUN_MINUTES = 30;
+// Outside calls at once during a run, so npm and OSV get no burst.
+export const WATCH_CONCURRENCY = 5;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+async function investigationsToday(userId?: string) {
+  const [row] = await db()
+    .select({ calls: count() })
+    .from(aiUsage)
+    .where(
+      and(
+        userId ? eq(aiUsage.user_id, userId) : undefined,
+        eq(aiUsage.source, 'watch_investigation'),
+        eq(aiUsage.day, utcToday()),
+      ),
+    );
+  return row!.calls;
+}
+
+// Whether a report with a new finding may be investigated now: at most one investigation per
+// report every 3 days, 3 per user a day and 100 a day for all users.
+export async function watchInvestigationAllowed(
+  userId: string,
+  investigatedAt: Date | null,
+  now = new Date(),
+) {
+  if (investigatedAt && now.getTime() - investigatedAt.getTime() < WATCH_REPORT_GAP_DAYS * DAY_MS) {
+    return false;
+  }
+  if ((await investigationsToday(userId)) >= WATCH_INVESTIGATIONS_PER_USER) return false;
+  return (await investigationsToday()) < WATCH_INVESTIGATIONS_PER_DAY;
+}
+
 // Runs before any AI call. Without the database the count cannot be checked, so no report runs.
 export const checkDailyCap: RequestHandler = async (_req, res, next) => {
   const userId = (res.locals.user as User | undefined)?.id ?? null;

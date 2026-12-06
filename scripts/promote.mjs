@@ -1,6 +1,7 @@
 // Makes a held release live (pnpm release --hold): moves all traffic to the revision tagged
-// `candidate`, which already passed the smoke test, and points the daily cleanup job at its image,
-// as the Promote step of cloudbuild.yaml does for a release that is not held.
+// `candidate`, which already passed the smoke test, and points the daily cleanup job at its image
+// and the watch job at the watch image of the same commit, as the Promote step of cloudbuild.yaml
+// does for a release that is not held.
 // Usage: pnpm promote
 import { execSync } from 'node:child_process';
 
@@ -11,17 +12,24 @@ if (target.percent === 100) stop(`${target.revisionName} is already live.`);
 const revision = JSON.parse(
   gcloud(`run revisions describe ${target.revisionName} --region=europe-west1 --format=json`),
 );
-const commit = revision.metadata.labels['commit-sha'] ?? 'unknown';
+// Every deploy labels its revision with its commit (cloudbuild.yaml), which names the watch image;
+// checked before any change, so nothing is left half promoted.
+const commit = revision.metadata.labels['commit-sha'];
+if (!commit) stop(`${target.revisionName} has no commit-sha label, so its watch image is unknown.`);
 console.log(`Promoting ${target.revisionName} (commit ${commit.slice(0, 7)})...`);
 
 gcloud('run services update-traffic depsie --to-tags=candidate=100 --region=europe-west1 --quiet');
 // The revision's image by digest: the exact code that passed the smoke test.
-gcloud(
-  `run jobs update depsie-cleanup --image=${revision.spec.containers[0].image} --region=europe-west1 --quiet`,
-);
+const image = revision.spec.containers[0].image;
+gcloud(`run jobs update depsie-cleanup --image=${image} --region=europe-west1 --quiet`);
+// The watch image sits next to the service image, tagged with the commit (cloudbuild.yaml).
+const watchImage = `${image.slice(0, image.lastIndexOf('/'))}/depsie-watch:${commit}`;
+gcloud(`run jobs update depsie-watch --image=${watchImage} --region=europe-west1 --quiet`);
 
 const live = traffic().find((entry) => entry.percent === 100);
-console.log(`Live: ${live.revisionName} gets all traffic, and the cleanup job runs its image.`);
+console.log(
+  `Live: ${live.revisionName} gets all traffic, and the cleanup and watch jobs run its commit.`,
+);
 
 function traffic() {
   return JSON.parse(

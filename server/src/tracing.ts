@@ -51,7 +51,9 @@ export function startTracing(spanProcessors: SpanProcessor[], attributes: Attrib
 // the service keeps its CPU between requests (docs/hosting.md), so spans that end after the
 // response are still sent. Elsewhere (local, tests, CI, e2e) nothing leaves the process.
 export function cloudTraceExport(env: NodeJS.ProcessEnv) {
-  if (!env.K_SERVICE) return { spanProcessors: [], attributes: {} };
+  // Cloud Run sets K_SERVICE in a service and CLOUD_RUN_JOB in a job (the watch job).
+  const name = env.K_SERVICE ?? env.CLOUD_RUN_JOB;
+  if (!name) return { spanProcessors: [], attributes: {} };
   // The service account's token, renewed by the library (tokens expire after an hour).
   const auth = new GoogleAuth({ scopes: 'https://www.googleapis.com/auth/cloud-platform' });
   const exporter = new OTLPTraceExporter({
@@ -61,20 +63,22 @@ export function cloudTraceExport(env: NodeJS.ProcessEnv) {
   return {
     spanProcessors: [new BatchSpanProcessor({ exporter })],
     // The endpoint rejects spans without gcp.project_id.
-    attributes: { 'gcp.project_id': env.GOOGLE_CLOUD_PROJECT!, 'service.name': env.K_SERVICE },
+    attributes: { 'gcp.project_id': env.GOOGLE_CLOUD_PROJECT!, 'service.name': name },
   };
 }
 
 export const tracer = () => trace.getTracer('depsie');
 
 // Runs fn in a new active span, so spans started inside it become its children; a throw marks
-// the span as an error.
+// the span as an error. root starts a new trace instead of a child (the watch job's
+// investigations).
 export function withSpan<T>(
   name: string,
   attributes: Attributes,
   fn: (span: Span) => Promise<T>,
+  { root = false } = {},
 ): Promise<T> {
-  return tracer().startActiveSpan(name, { attributes }, async (span) => {
+  return tracer().startActiveSpan(name, { attributes, root }, async (span) => {
     try {
       return await fn(span);
     } catch (error) {

@@ -18,6 +18,9 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      # Type-checks every package: tests run the sources without tsc, so a type error would
+      # otherwise first fail the Docker build at deploy.
+      - run: pnpm build
       - run: pnpm test
       # A schema edit must come with its generated migration: fail if generating leaves changes.
       - run: pnpm --filter server db:generate

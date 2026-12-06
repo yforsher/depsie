@@ -1,20 +1,36 @@
 # Continuous deployment of the Cloud Run service (docs/hosting.md): build, push, migrate the
-# production database, deploy a candidate revision with no traffic, smoke-test it, promote it.
+# production database, check the watch job's image, deploy a candidate revision with no traffic,
+# smoke-test it, promote it.
 # Steps run in order and a failed step ends the build, so a failed migration or smoke test means
 # users keep the previous revision.
 steps:
   - id: Build
     name: gcr.io/cloud-builders/docker
     args: [build, -t, $_IMAGE, .]
+  # The watch job's own image (watch/Dockerfile), from the same commit, so the job and the service
+  # always run the same code.
+  - id: BuildWatch
+    name: gcr.io/cloud-builders/docker
+    args: [build, -f, watch/Dockerfile, -t, $_WATCH_IMAGE, .]
   - id: Push
     name: gcr.io/cloud-builders/docker
     args: [push, $_IMAGE]
+  - id: PushWatch
+    name: gcr.io/cloud-builders/docker
+    args: [push, $_WATCH_IMAGE]
   # Runs the image just built, so the migrations are the ones of the code about to be deployed.
   - id: Migrate
     name: $_IMAGE
     entrypoint: node
     args: [/app/server/dist/db/migrate.js]
     secretEnv: [DATABASE_URL]
+  # The new watch image starts, reads its secrets, reaches the migrated database, loads ADK, and
+  # gets answers from npm and OSV: no AI call and no write. A failure ends the build before deploy.
+  - id: WatchCheck
+    name: $_WATCH_IMAGE
+    entrypoint: node
+    args: [/app/watch/dist/run.js, --check]
+    secretEnv: [DATABASE_URL, OPENROUTER_API_KEY, GITHUB_TOKEN]
   - id: Deploy
     name: gcr.io/google.com/cloudsdktool/cloud-sdk:slim
     entrypoint: gcloud
@@ -42,8 +58,8 @@ steps:
       - npm install -g $$(node -p "require('./package.json').packageManager") && pnpm install --frozen-lockfile --filter depsie && pnpm e2e
     env: [CI=true, 'BASE_URL=${_CANDIDATE_URL}']
   # By tag, so traffic goes to the revision just tested, not to whatever is latest. The daily cleanup
-  # job (docs/hosting.md) then runs the image just promoted, so it never runs code that did not pass
-  # the smoke test, and matches the live revision and the migrated schema.
+  # and watch jobs (docs/hosting.md) then run the images of the commit just promoted, so they never
+  # run code that did not pass the smoke test, and match the live revision and the migrated schema.
   # A merged pull request labelled `hold` (pnpm release --hold) is not promoted: the owner tests the
   # candidate, then runs pnpm promote. When its labels cannot be read, it holds too, so nothing goes
   # live by mistake.
@@ -65,13 +81,18 @@ steps:
         gcloud run services update-traffic $_SERVICE_NAME --to-tags=candidate=100 \
           --region=$_DEPLOY_REGION --quiet
         gcloud run jobs update depsie-cleanup --image=$_IMAGE --region=$_DEPLOY_REGION --quiet
+        gcloud run jobs update depsie-watch --image=$_WATCH_IMAGE --region=$_DEPLOY_REGION --quiet
 
-images: [$_IMAGE]
+images: [$_IMAGE, $_WATCH_IMAGE]
 
 availableSecrets:
   secretManager:
     - versionName: projects/$PROJECT_ID/secrets/DATABASE_URL/versions/latest
       env: DATABASE_URL
+    - versionName: projects/$PROJECT_ID/secrets/OPENROUTER_API_KEY/versions/latest
+      env: OPENROUTER_API_KEY
+    - versionName: projects/$PROJECT_ID/secrets/GITHUB_TOKEN/versions/latest
+      env: GITHUB_TOKEN
 
 # Braces are required: an unbraced $_A/$B keeps only the first variable in Cloud Build.
 substitutions:
@@ -83,6 +104,7 @@ substitutions:
   # A tag's URL is https://<tag>---<service host>.
   _CANDIDATE_URL: https://candidate---depsie-kud34vyt4q-ew.a.run.app
   _IMAGE: ${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/${REPO_NAME}/${_SERVICE_NAME}:${COMMIT_SHA}
+  _WATCH_IMAGE: ${_AR_HOSTNAME}/${PROJECT_ID}/${_AR_REPOSITORY}/${REPO_NAME}/depsie-watch:${COMMIT_SHA}
 
 options:
   logging: CLOUD_LOGGING_ONLY
