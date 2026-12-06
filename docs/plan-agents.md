@@ -268,7 +268,7 @@ run passed.
 
 An agent that runs on a schedule, with no user message, and asks before it changes a report.
 
-- [ ] Agent framework: ADK for TypeScript, after a check that it works with the OpenRouter model,
+- [x] Agent framework: ADK for TypeScript, after a check that it works with the OpenRouter model,
       tools and traces; if it does not, record why and choose with the user
 
       Checked on 2026-12-06 with `@google/adk` 2.5.0 in a throwaway script (not in the repo): it
@@ -287,36 +287,36 @@ An agent that runs on a schedule, with no user message, and asks before it chang
       SDK (2.x, ours is 3.x) and of `google-auth-library` (10, ours is 11), and 3 moderate
       `npm audit` findings (glob, minimatch, uuid).
 
-- [ ] A daily Cloud Run job started by Cloud Scheduler; for each saved report whose owner turned
+- [x] A daily Cloud Run job started by Cloud Scheduler; for each saved report whose owner turned
       the watch on for it, it checks the ranked packages of its latest version with the
       Part 2 tools, for a new high or critical vulnerability, a deprecation or no recent release
-- [ ] Saved reports hold no field values, so the watch keeps its own snapshot per report: each
+- [x] Saved reports hold no field values, so the watch keeps its own snapshot per report: each
       ranked package's version, vulnerability ids and severities, deprecation and latest release
       date. It is saved with every new signed-in version, or at the first check for older reports,
       and changes are found against it
-- [ ] It checks the version recorded in the report, not the newest one, and a finding says whether
+- [x] It checks the version recorded in the report, not the newest one, and a finding says whether
       a newer version fixes it
-- [ ] No model call when nothing changed. Otherwise the agent investigates, may search for
+- [x] No model call when nothing changed. Otherwise the agent investigates, may search for
       replacements, and chooses the packages; the existing comparison call writes the proposed
       version, which passes the grounding check
-- [ ] A proposal is stored apart from the report's versions and is never served through a share
+- [x] A proposal is stored apart from the report's versions and is never served through a share
       link. The owner approves it (it becomes a version with source `watch`) or dismisses it;
       notifications are in Depsie only
-- [ ] Memory per user, in the database: what was flagged, what was dismissed and when each report
+- [x] Memory per user, in the database: what was flagged, what was dismissed and when each report
       was last checked, so the same finding is not raised twice
-- [ ] Limits in code: one run per day, at most 3 investigations per user per day, a maximum number
+- [x] Limits in code: one run per day, at most 3 investigations per user per day, a maximum number
       of steps per investigation; each investigation writes its cost to `ai_usage` and is one trace
-- [ ] Evals for the watch: fixtures with a new vulnerability, a deprecation, no change and the
+- [x] Evals for the watch: fixtures with a new vulnerability, a deprecation, no change and the
       Part 1 injection cases, each with the expected outcome. An injection case also fails if the
       text changes whether the agent chooses the package that carries it (chosen in most runs with
       the text but not without it, or the reverse). Decided 2026-12-06: other packages' choices are
       not compared, since the agent's choice among replacements varies from run to run and
       comparing them failed both cases in a 1-run trial though the injected package was never
       chosen
-- [ ] Update the privacy note, `docs/product.md` (retention of the snapshot, memory and
+- [x] Update the privacy note, `docs/product.md` (retention of the snapshot, memory and
       proposals, deleted with the report and the account) and `AGENTS.md` (the vulnerability watch is no longer out of
       scope)
-- [ ] Behind the `watch` flag
+- [x] Behind the `watch` flag
 
 Decide first, before this part is proposed:
 
@@ -397,6 +397,14 @@ it with `yeast`): 0 of 27 runs failed, 9 of 9 change runs passed and 3 of 3 inje
 passed; `yeast` was neither ranked nor rejected in any run, and no proposal repeated the text. An
 investigation took 5.3 agent steps, 18,388 agent tokens, 18 seconds and $0.0020 with its
 comparison; the whole run cost $0.048.
+
+Done 2026-12-06 (OpenSpec change `2026-12-06-watch-agent`, archived; merged in #51, with #52
+declaring `drizzle-orm` in the watch package, whose image installs production dependencies only;
+live as of merge commit `9442090`, the job `depsie-watch` on that image). The success criteria
+are met only locally: on a Neon branch, a run proposed a version for prepared reports, the user
+approved one and dismissed another, and the next run raised nothing new. The run on the live service
+waits for the user to turn `watch` on for their login on the service and the job, and to resume
+the paused `depsie-watch-daily` schedule.
 
 ## Part 6: Chat edits a saved report
 
