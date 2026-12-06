@@ -27,6 +27,7 @@ import {
 import { log } from './log.js';
 import { AiError, reportAiError } from './openrouter.js';
 import { generateReport } from './report.js';
+import { watchNewVersion } from './watch/versions.js';
 import { saveReport } from './reports.js';
 import { runTool, ToolError, tools } from './tools.js';
 import { markSaved, withSpan } from './tracing.js';
@@ -104,7 +105,12 @@ async function countToolCall(toolStore: MemoryStore, userId: string) {
 
 // The form's pipeline and limits for the key's user. Input from MCP never passed through the
 // browser, so its dependencies are filtered here with the browser's rules.
-async function createReport(request: ReportRequest, userId: string, reportStore: MemoryStore) {
+async function createReport(
+  request: ReportRequest,
+  userId: string,
+  reportStore: MemoryStore,
+  watchOn: boolean,
+) {
   const { sent, skipped } = filterDependencies(request.dependencies ?? []);
   const input = { ...request, dependencies: sent };
 
@@ -123,8 +129,9 @@ async function createReport(request: ReportRequest, userId: string, reportStore:
   const id = randomUUID();
   return withUsageUser(userId, async () => {
     setUsageReport(id);
-    const report = await generateReport(input);
+    const { report, packages } = await generateReport(input);
     await saveReport(id, userId, input, report);
+    await watchNewVersion(id, userId, 1, report, packages, watchOn);
     markSaved(id);
     return { id, url: `${process.env.BETTER_AUTH_URL}/reports/${id}`, notSent: skipped, report };
   });
@@ -132,7 +139,13 @@ async function createReport(request: ReportRequest, userId: string, reportStore:
 
 // A fresh server per request (stateless): every call carries its key, and the key's user is the
 // context of every tool, never the input.
-function buildServer(userId: string, reportStore: MemoryStore, toolStore: MemoryStore) {
+// watchOn: the watch flag for the key's user, so a report made here gets its snapshot as the form's.
+function buildServer(
+  userId: string,
+  watchOn: boolean,
+  reportStore: MemoryStore,
+  toolStore: MemoryStore,
+) {
   const server = new McpServer({ name: 'depsie', version: '1.0.0' });
   for (const name of EXPOSED) {
     const tool = tools[name];
@@ -153,7 +166,8 @@ function buildServer(userId: string, reportStore: MemoryStore, toolStore: Memory
         'Create and save a report comparing npm packages for a need, as the Depsie form does: it counts as one of your reports. Dependencies are your package.json names and ranges; private scopes and non-registry entries are dropped and listed as not sent.',
       inputSchema: reportRequestSchema,
     },
-    (request) => toolResult('createReport', () => createReport(request, userId, reportStore)),
+    (request) =>
+      toolResult('createReport', () => createReport(request, userId, reportStore, watchOn)),
   );
   return server;
 }
@@ -165,7 +179,14 @@ export function mcpRoute(flags: Flags, reportStore: MemoryStore): RequestHandler
   const toolStore = new MemoryStore();
   toolStore.init({ windowMs: 60 * 60 * 1000 } as Options);
   const node = toNodeHandler(
-    createMcpHandler(({ authInfo }) => buildServer(authInfo!.clientId, reportStore, toolStore)),
+    createMcpHandler(({ authInfo }) =>
+      buildServer(
+        authInfo!.clientId,
+        isOn(flags.watch, authInfo!.extra!.login as string),
+        reportStore,
+        toolStore,
+      ),
+    ),
   );
   const flagOn: RequestHandler = (req, _res, next) => {
     const login = (req as typeof req & { auth: AuthInfo }).auth.extra!.login as string;

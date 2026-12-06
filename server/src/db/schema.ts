@@ -13,9 +13,11 @@ import {
   smallint,
   text,
   timestamp,
+  unique,
   uuid,
 } from 'drizzle-orm/pg-core';
-import type { Dependency, EvidenceRef } from 'shared';
+import type { Dependency, EvidenceRef, Report } from 'shared';
+import type { FindingFacts, PackageFacts } from '../watch/facts.js';
 
 // Anonymous analytics: one row per visit and per report request. Never the need text,
 // dependency names, the report or the IP address.
@@ -182,7 +184,7 @@ export const reportVersions = pgTable(
     primaryKey({ columns: [table.report_id, table.version] }),
     check(
       'report_versions_source_check',
-      sql`${table.source} in ('pipeline', 'refresh', 'chat', 'agent')`,
+      sql`${table.source} in ('pipeline', 'refresh', 'chat', 'agent', 'watch')`,
     ),
   ],
 );
@@ -211,6 +213,80 @@ export const reportMessages = pgTable(
     check('report_messages_role_check', sql`${table.role} in ('user', 'assistant')`),
   ],
 );
+
+// The watch on a saved report (agents plan, Part 5): the owner's switch, the snapshot of the
+// watched facts of its latest version, and when the watch last checked and investigated it. Kept
+// while the owner has the watch flag, even with the switch off, so a report switched on later is
+// compared with its own data.
+export const reportWatch = pgTable('report_watch', {
+  report_id: uuid()
+    .primaryKey()
+    .references(() => reports.id, { onDelete: 'cascade' }),
+  user_id: text()
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  enabled: boolean().notNull().default(false),
+  snapshot: jsonb().$type<PackageFacts[]>(),
+  snapshot_version: integer(),
+  checked_at: timestamp({ withTimezone: true }),
+  investigated_at: timestamp({ withTimezone: true }),
+});
+
+// What the watch raised on a report. Unique per package version and finding, so a finding raised
+// or dismissed once is never raised again.
+export const watchFindings = pgTable(
+  'watch_findings',
+  {
+    id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
+    report_id: uuid()
+      .notNull()
+      .references(() => reports.id, { onDelete: 'cascade' }),
+    user_id: text()
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    package: text().notNull(),
+    version: text().notNull(),
+    kind: text().notNull(),
+    // The OSV id of a vulnerability, or the kind for the other findings.
+    key: text().notNull(),
+    facts: jsonb().$type<FindingFacts>().notNull(),
+    // Found at the first check of a report saved before it had a snapshot.
+    already_there: boolean().notNull(),
+    status: text().notNull().default('open'),
+    created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    unique('watch_findings_finding_unique').on(
+      table.report_id,
+      table.package,
+      table.version,
+      table.kind,
+      table.key,
+    ),
+    check(
+      'watch_findings_kind_check',
+      sql`${table.kind} in ('vulnerability', 'deprecation', 'no_release')`,
+    ),
+    check('watch_findings_status_check', sql`${table.status} in ('open', 'dismissed', 'closed')`),
+  ],
+);
+
+// The pending proposal of a report, at most one: a report written by the comparison call for the
+// owner to approve or dismiss, with the facts of its packages, which become the snapshot if approved.
+export const watchProposals = pgTable('watch_proposals', {
+  report_id: uuid()
+    .primaryKey()
+    .references(() => reports.id, { onDelete: 'cascade' }),
+  user_id: text()
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  // The version it was built from.
+  base_version: integer().notNull(),
+  report: jsonb().$type<Report>().notNull(),
+  schema_version: integer().notNull(),
+  snapshot: jsonb().$type<PackageFacts[]>().notNull(),
+  created_at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
 
 // Personal API keys for the MCP endpoint (src/apiKeys.ts). Only the SHA-256 hash of a key is kept;
 // revoking deletes the row, and deleting the user deletes their keys.

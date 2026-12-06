@@ -31,6 +31,9 @@ import { log } from './log.js';
 import { mcpRoute } from './mcp.js';
 import { AiError, reportAiError } from './openrouter.js';
 import { generateReport } from './report.js';
+import { watchRoutes } from './watch/routes.js';
+import { watchMarks } from './watch/store.js';
+import { watchNewVersion } from './watch/versions.js';
 import {
   appendVersion,
   createShareLink,
@@ -161,6 +164,19 @@ export function createApp(clientDir: string) {
       app.post('/api/reports/:id/chat', ...chat.turn);
     }
 
+    // The watch of a saved report, for signed-in users watch is on for; anyone else gets 404.
+    if (flags.watch !== false) {
+      const requireWatch: RequestHandler = (_req, res, next) => {
+        if (isOn(flags.watch, loginOf(res))) next();
+        else next('route');
+      };
+      const watch = watchRoutes([...withUser, requireAccounts, requireWatch]);
+      app.get('/api/reports/:id/watch', ...watch.read);
+      app.put('/api/reports/:id/watch', ...watch.toggle);
+      app.post('/api/reports/:id/watch/approve', ...watch.approve);
+      app.post('/api/reports/:id/watch/dismiss', ...watch.dismiss);
+    }
+
     // 401, not 404, without a session: there is no report id to hide.
     app.get('/api/reports', ...withUser, requireAccounts, async (_req, res) => {
       const user = res.locals.user as User | undefined;
@@ -168,7 +184,12 @@ export function createApp(clientDir: string) {
         res.status(401).json({ error: 'Sign in to see your reports.' });
         return;
       }
-      res.json(await listReports(user.id));
+      const summaries = await listReports(user.id);
+      if (!isOn(flags.watch, loginOf(res))) return res.json(summaries);
+      const { watched, proposals } = await watchMarks(user.id);
+      res.json(
+        summaries.map((s) => ({ ...s, watched: watched.has(s.id), proposal: proposals.has(s.id) })),
+      );
     });
 
     app.get(
@@ -230,7 +251,10 @@ export function createApp(clientDir: string) {
         const inputs = res.locals.inputs as ReportRequest;
         log(`refresh received: framework ${inputs.framework}`);
         setUsageReport(req.params.id);
-        await appendVersion(req.params.id, user.id, await generateReport(inputs), 'refresh');
+        const { report, packages } = await generateReport(inputs);
+        const version = await appendVersion(req.params.id, user.id, report, 'refresh');
+        const watchOn = isOn(flags.watch, loginOf(res));
+        await watchNewVersion(req.params.id, user.id, version, report, packages, watchOn);
         markSaved(req.params.id);
         res.json(await findOwnedReport(req.params.id, user.id));
       },
@@ -356,8 +380,11 @@ export function createApp(clientDir: string) {
       const id = randomUUID();
       // Not for a signed-in user's anonymous report: their usage rows would link them to it.
       if (save && (owner !== null || !user)) setUsageReport(id);
-      const report = await generateReport(parsed.data);
+      const { report, packages } = await generateReport(parsed.data);
       const saved = save ? await saveReport(id, owner, parsed.data, report) : null;
+      if (owner !== null) {
+        await watchNewVersion(id, owner, 1, report, packages, isOn(flags.watch, loginOf(res)));
+      }
       if (saved) markSaved(id);
       res.json({ report, saved } satisfies ReportResponse);
     },

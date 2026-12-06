@@ -45,12 +45,16 @@ A JavaScript or TypeScript developer choosing an npm package for a need in their
   and does not restart the retention period; approving it does. Notifications are in Depsie only.
 - The watch keeps a snapshot per report of the watched facts (version, vulnerabilities,
   deprecation, latest release date). It checks the package version recorded in the report.
-- The snapshot, the watch agent's memory per user (flagged, dismissed, last checked) and its
-  proposals are deleted with the report and with the account.
+- A report has at most one pending proposal, built from its latest version; adding a new version
+  drops it.
+- The snapshot, the watch's memory per report (each finding with the facts it shows, whether it
+  was dismissed, when the report was last checked and investigated) and its proposal are deleted
+  with the report, when it expires or is deleted, and with the account.
 - Chat has its own cap of 30 turns per user per day, apart from the 10 reports a day. A turn that
   creates a report also counts as one report; a failed turn counts. One MCP `createReport` call is
   one report. The other MCP tools make no AI call and have a per-user hourly request limit. The
-  watch has its own limits (one run a day, at most 3 investigations per user per day).
+  watch has its own limits (one run a day, at most one investigation per report every 3 days, 3
+  per user and 100 across all users a day) and uses neither.
 - MCP can read the user's own reports and create new ones, but not write versions directly.
 - Signed-in users see their own usage (reports and tokens per day, and today's reports against
   the daily cap) on a usage page, with no dollar amount.

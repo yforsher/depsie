@@ -75,7 +75,7 @@ export function setModelClient(next: ModelClient | undefined) {
 
 export const modelName = () => client?.model ?? MODEL;
 
-const CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
+export const CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 // One span per AI call, named for the host like every outside call, which also holds the step,
 // model, tokens and cost; a rejected answer leaves them on a span marked as an error.
@@ -105,7 +105,7 @@ async function callModel<T extends z.ZodType>(
   const answer = client
     ? await client.call(system, user, jsonSchema, signal)
     : await callOpenRouter(span, name, jsonSchema, system, user, signal);
-  recordAnswer(span, name, answer.provider, answer.usage, start);
+  recordCall(span, name, answer.provider, answer.usage, start);
 
   const { content } = answer;
   if (answer.finishReason === 'length') {
@@ -136,7 +136,7 @@ async function callOpenRouter(
   user: string,
   signal: AbortSignal,
 ): Promise<ModelAnswer> {
-  const data = (await postChat(span, name, signal, {
+  const data = (await postOpenRouter(span, name, signal, {
     model: MODEL,
     max_tokens: MAX_TOKENS,
     // Route only to providers that honor response_format.
@@ -165,7 +165,13 @@ async function callOpenRouter(
 
 // Every AI call's usage, as soon as OpenRouter reports it, so a rejected answer still counts: on
 // its span, in ai_usage and in one log line.
-function recordAnswer(span: Span, name: string, provider: string, usage: Usage, start: number) {
+export function recordCall(
+  span: Span,
+  name: string,
+  provider: string,
+  usage: Usage,
+  start: number,
+) {
   const { prompt_tokens, completion_tokens, cost } = usage;
   span.setAttributes({
     'ai.provider': provider,
@@ -179,7 +185,7 @@ function recordAnswer(span: Span, name: string, provider: string, usage: Usage, 
   );
 }
 
-async function postChat(span: Span, name: string, signal: AbortSignal, body: object) {
+export async function postOpenRouter(span: Span, name: string, signal: AbortSignal, body: object) {
   const res = await fetch(CHAT_URL, {
     method: 'POST',
     signal,
@@ -241,7 +247,7 @@ export function chatTools(
   const attributes = { ...callAttributes(CHAT_URL), 'ai.step': name, 'ai.model': modelName() };
   return withSpan(new URL(CHAT_URL).host, attributes, async (span) => {
     const start = performance.now();
-    const data = (await postChat(span, name, signal, {
+    const data = (await postOpenRouter(span, name, signal, {
       model: MODEL,
       max_tokens: TOOL_CALL_MAX_TOKENS,
       // Route only to providers that honor tool_choice and strict tool schemas.
@@ -254,7 +260,7 @@ export function chatTools(
       choices: { finish_reason: string; message: { tool_calls?: ToolCall[] } }[];
       usage: Usage;
     };
-    recordAnswer(span, name, data.provider, data.usage, start);
+    recordCall(span, name, data.provider, data.usage, start);
     const choice = data.choices[0];
     if (choice?.finish_reason === 'length') {
       throw new AiError(name, `Model output stopped at the ${TOOL_CALL_MAX_TOKENS} token limit`);

@@ -18,7 +18,7 @@ const request = reportRequestSchema.parse({ need: words.join(' '), framework });
 
 const dir = fileURLToPath(new URL('../../../evals/chat/', import.meta.url));
 await prepareRun(dir);
-const report = await generateReport(request);
+const { report } = await generateReport(request);
 const owned: OwnedReport = {
   id: randomUUID(),
   expiresAt: new Date(Date.now() + 100 * 86_400_000).toISOString(),

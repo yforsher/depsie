@@ -13,6 +13,7 @@ import { App } from './App.tsx';
 import { useMe } from './account.ts';
 import { AccountMenu } from './components/AccountMenu.tsx';
 import { AccountPage } from './components/AccountPage.tsx';
+import { Loader } from './components/Loader.tsx';
 import { McpGuidePage } from './components/McpGuidePage.tsx';
 import { McpInvite } from './components/McpInvite.tsx';
 import { NewReportLink } from './components/NewReportLink.tsx';
@@ -63,7 +64,7 @@ const signInRoute = createRoute({
     const settled = useFeaturesSettled();
     const signIn = useSignIn();
     const { error } = useSearch({ from: '/signin' });
-    if (!settled) return null;
+    if (!settled) return <Loader label="Loading page" />;
     return signIn ? <SignInPage failed={!!error} /> : <Navigate to="/" replace />;
   },
 });
@@ -77,7 +78,7 @@ const accountRoute = createRoute({
     const signIn = useSignIn();
     const me = useMe();
     // Wait for the flags and the user, so a signed-in user is never sent away by mistake.
-    if (!settled || me.isLoading) return null;
+    if (!settled || me.isLoading) return <Loader label="Loading page" />;
     if (me.data) return <AccountPage me={me.data} />;
     return <Navigate to={signIn ? '/signin' : '/'} replace />;
   },
@@ -91,7 +92,7 @@ const reportsRoute = createRoute({
     const settled = useFeaturesSettled();
     const signIn = useSignIn();
     const me = useMe();
-    if (!settled || me.isLoading) return null;
+    if (!settled || me.isLoading) return <Loader label="Loading page" />;
     if (me.data) return <ReportsPage />;
     return <Navigate to={signIn ? '/signin' : '/'} replace />;
   },
@@ -105,7 +106,7 @@ const usageRoute = createRoute({
     const settled = useFeaturesSettled();
     const signIn = useSignIn();
     const me = useMe();
-    if (!settled || me.isLoading) return null;
+    if (!settled || me.isLoading) return <Loader label="Loading page" />;
     if (me.data) return <UsagePage />;
     return <Navigate to={signIn ? '/signin' : '/'} replace />;
   },
@@ -126,7 +127,7 @@ const savedReportRoute = createRoute({
     const me = useMe();
     const { id } = useParams({ from: '/reports/$id' });
     const { version } = useSearch({ from: '/reports/$id' });
-    if (!settled || me.isLoading) return null;
+    if (!settled || me.isLoading) return <Loader label="Loading page" />;
     if (me.data) return <SavedReportPage id={id} version={version} />;
     return <Navigate to={signIn ? '/signin' : '/'} replace />;
   },
@@ -141,7 +142,7 @@ const mcpRoute = createRoute({
     const mcp = useFeature('mcp');
     const me = useMe();
     // Wait for the user too, so a signed-in user is not first told to sign in.
-    if (!settled || me.isLoading) return null;
+    if (!settled || me.isLoading) return <Loader label="Loading page" />;
     return mcp ? <McpGuidePage /> : <Navigate to="/" replace />;
   },
 });

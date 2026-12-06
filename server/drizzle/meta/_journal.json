@@ -64,6 +64,13 @@
       "when": 1796304824607,
       "tag": "0008_report_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796552375725,
+      "tag": "0009_watch",
+      "breakpoints": true
     }
   ]
 }

@@ -30,7 +30,8 @@ reports), `GET /api/usage` (the user's reports and tokens per day and today's re
 as a new report), `GET`/`DELETE /api/s/:shareId` (a shared report, delete by link),
 `GET`/`POST /api/keys` and `DELETE /api/keys/:id` (the user's API keys for MCP; a new key is in
 the `POST` answer only), `GET`/`POST /api/reports/:id/chat` (the chat about a saved report; `POST`
-answers with server-sent events: `step`, then `reply` or `error`), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
+answers with server-sent events: `step`, then `reply` or `error`), `GET`/`PUT /api/reports/:id/watch`
+and `POST /api/reports/:id/watch/approve` and `/dismiss` (the watch of a saved report), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
 `/signin` is shown even while no sign-in button is).
 Show a clear message for each error: 400 (invalid input), 429 (hourly or daily limit), 502 (AI
 failure), 503 (reports unavailable while the database is down).
@@ -143,7 +144,8 @@ label or icon, never color alone.
   `fetchFeatures()` reads `GET /api/features`; `changeShareLink()`, `fetchOwnedReport()` and
   `fetchSharedReport()` (null on 404), `deleteSharedReport()`; `fetchReports()`, `deleteReport()` and
   `refreshReport()` (its errors read as `fetchReport()`'s); `fetchUsage()`; `fetchApiKeys()`,
-  `createApiKey()` and `revokeApiKey()`; `fetchChat()` and `sendChat(id, message, onStep)`, which
+  `createApiKey()` and `revokeApiKey()`; `fetchWatch()`, `setWatch()`, `approveProposal()` (returns
+  the new version) and `dismissProposal()`; `fetchChat()` and `sendChat(id, message, onStep)`, which
   reads the turn's event stream from the `POST` body with `fetch` (EventSource is GET only),
   calls `onStep` per tool call and returns the reply, or throws the server's message (400, 429,
   503 before the stream, or its `error` event).
@@ -153,7 +155,9 @@ label or icon, never color alone.
 - `src/components/ReportsPage.tsx`: the user's reports, most recently updated first, as a grid of
   cards (one to three columns): the framework's logo and name, Shared, the need (a link stretched
   over the whole card, up to 3 lines), date, version count and Delete; an empty list says so.
-  `McpInvite` sits under the title.
+  `McpInvite` sits under the title. While `watch` is on for the user (the summaries then carry
+  `watched` and `proposal`), each card has a Watch switch and a Proposal badge when a proposal
+  waits; the switch sits above the stretched link.
 - `src/components/FrameworkIcon.tsx`: each framework's logo from Simple Icons (CC0) as an inline
   path in the current color, so it follows the tokens; decorative, the name is always beside it.
 - `src/components/UsagePage.tsx`: "Today: N of 10 reports" (and, while `chat` is on, "Today: N
@@ -169,6 +173,30 @@ label or icon, never color alone.
   no Refresh or share controls. Every version shows the version list (number, source, date) and
   Delete report, which returns to `/reports` replacing the history entry, so Back does not reopen
   it; a failed delete stays on the page with its message.
+- `src/components/WatchPanel.tsx`: the watch of the latest version of an owner's saved report
+  while `watch` is on (not on an earlier version, an older format or a shared report): the
+  per-report switch (`WatchSwitch`, also used by the reports list), the open findings in a
+  collapsible group per package version (open at first; its source and fetch date once), a card
+  each: OSV's severity in sentence case ("High"; "Critical" stronger, filled) or "No severity
+  given in OSV" (never a severity of our own), whether the latest version still has it, OSV's
+  summary as fetched (unquoted; "No summary given in OSV" without one) or npm's deprecation
+  message in quotes (the author's words), a link to the advisory on OSV (the id in its accessible
+  name and tooltip; no copy button, the page shows the id and its aliases) or to the npm page,
+  and "already there when the watch started" for the first check of an older report, once for
+  the group when it holds for all. Each group leads with one line written in code from the
+  findings' facts (`GroupVerdict`): "Update to <package> <latest>" when the latest version fixes at
+  least one, with how many it fixes and how many high or critical ones it adds (left out for
+  findings raised before that count was kept), marked clean only when it fixes all and adds none;
+  or that it still has them all. Then a deprecation on its own, a major version change when there
+  is one, and what a pending proposal ranks for the package; card tags read "Fixed in" or "Still
+  in" the latest version; a card shows its own latest-version or proposal
+  tag only when the group's line cannot speak for all of its findings. Then a pending proposal:
+  a "Ranking changes" list worked out in code from the latest version's ranking (passed in by
+  `SavedReportPage`) and the proposal's, one line per package that moves, is new, is no longer
+  ranked or keeps its rank on another version (none when nothing changes), and the proposal in
+  `ReportView` inside a closed `<details>`, with Approve (the answer becomes the page's data as
+  the new latest version, labelled `watch`) and Dismiss. Both refresh the watch and the reports
+  list.
 - `src/components/ChatPanel.tsx`: the chat about the report, on the latest version of an owner's
   saved report while `chat` is on (not on an earlier version, an older format or a shared report).
   From 960px wide it is a second column beside the report, held in view while the report scrolls,
@@ -204,7 +232,8 @@ label or icon, never color alone.
   the privacy details in a native `<dialog>`. Keep the text in line with the privacy constraints
   in the root `AGENTS.md` whenever they change. The account sentence shows only while sign-in
   exists, with how API keys are kept only while `mcp` is on and how chat messages are kept (and
-  that the chat's package lookups appear in traces) only while `chat` is on, and reads the flags only while the
+  that the chat's package lookups appear in traces) only while `chat` is on, what the watch keeps
+  only while `watch` is on, and reads the flags only while the
   note is open. jsdom lacks the dialog methods, so
   `src/test-setup.ts` stubs `showModal()` and `close()`.
 - `src/components/ReportView.tsx`: the summary of why the top pick was chosen ("Why <name>")

@@ -9,12 +9,15 @@ import { DeleteButton } from './DeleteButton';
 import { OlderFormatNote } from './OlderFormatNote';
 import { ReportView } from './ReportView';
 import { ShareControls } from './ShareControls';
+import { WatchPanel } from './WatchPanel';
+import { Loader } from './Loader';
 
 const sourceLabels: Record<ReportVersion['source'], string> = {
   pipeline: 'new report',
   refresh: 'refresh',
   chat: 'chat',
   agent: 'agent',
+  watch: 'watch',
 };
 
 // A signed-in user's saved report: the latest version, or an earlier one read-only, with its
@@ -25,7 +28,7 @@ export function SavedReportPage({ id, version }: { id: string; version?: number 
     queryFn: () => fetchOwnedReport(id, version),
   });
 
-  if (owned.isPending) return null;
+  if (owned.isPending) return <Loader label="Loading report" />;
   if (owned.error || !owned.data) {
     return (
       <main className="narrow">
@@ -46,6 +49,7 @@ function OwnedReportView({ owned }: { owned: OwnedReport }) {
   // from the history panel, so there is only ever one Refresh button.
   const stale = dataAge(report.generatedAt, new Date()).stale;
   const chat = useFeature('chat');
+  const watch = useFeature('watch');
 
   const showChat = isLatest && !olderFormat && chat;
 
@@ -73,6 +77,7 @@ function OwnedReportView({ owned }: { owned: OwnedReport }) {
           }
         />
         {isLatest && !olderFormat && <ShareControls key={`${saved.id}-${version}`} saved={saved} />}
+        {isLatest && !olderFormat && watch && <WatchPanel id={saved.id} ranking={report.ranking} />}
         <section className="panel stack" aria-label="Report history">
           <VersionList id={saved.id} shown={version} versions={versions} latest={latest} />
           {isLatest && !stale && <RefreshButton id={saved.id} />}
@@ -120,6 +125,8 @@ function RefreshButton({ id }: { id: string }) {
     onSuccess: async (next) => {
       queryClient.setQueryData(['report', id, undefined], next);
       await queryClient.invalidateQueries({ queryKey: ['reports'] });
+      // A new version drops the pending watch proposal.
+      await queryClient.invalidateQueries({ queryKey: ['watch', id] });
       await navigate({ to: '/reports/$id', params: { id }, search: {} });
     },
   });

@@ -40,6 +40,7 @@ export function inventedPackage(
         firstReleaseDate: '2023-03-14T10:00:00.000Z',
         versionReleaseDate: '2023-03-14T10:00:00.000Z',
         releasesLastYear: 0,
+        latestReleaseDate: '2023-03-14T10:00:00.000Z',
         githubRepo: null,
       },
     },

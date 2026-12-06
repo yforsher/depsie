@@ -7,6 +7,7 @@ import { formatDate } from '../reportFormat';
 import { DeleteButton } from './DeleteButton';
 import { OlderFormatNote } from './OlderFormatNote';
 import { ReportView } from './ReportView';
+import { Loader } from './Loader';
 
 // A report opened by its share link: read-only, for anyone. An anonymous report can be deleted
 // here, after a confirmation.
@@ -18,7 +19,7 @@ export function SharedReportPage({ shareId }: { shareId: string }) {
   const remove = useMutation({ mutationFn: () => deleteSharedReport(shareId) });
 
   if (remove.isSuccess) return <Message text="This report was deleted." />;
-  if (shared.isPending) return null;
+  if (shared.isPending) return <Loader label="Loading report" />;
   if (shared.error) return <Message text={shared.error.message} />;
   if (!shared.data) return <Message text="This link does not exist or has expired." />;
   const { report, expiresAt, deletable, olderFormat } = shared.data;

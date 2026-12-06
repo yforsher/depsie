@@ -53,8 +53,9 @@ neither.
   Package data is not cached; the one exception is the watch snapshot below.
 - Chat messages are stored with their report (`report_messages`). The watch agent stores proposed
   versions, a snapshot per report of the watched facts (each ranked package's version,
-  vulnerabilities, deprecation and latest release date) and a memory per user (what was flagged
-  and dismissed, when each report was last checked). All are deleted with the report and with the account, wherever they are kept. Chat
+  vulnerabilities, deprecation and latest release date) and a memory per report, with its owner
+  (each finding raised, with the fetched facts it shows, and whether it was dismissed; when the
+  report was last checked and investigated). All are deleted with the report and with the account, wherever they are kept. Chat
   is free text, so the privacy note says not to paste a package.json or anything private into it.
 - Input from MCP does not pass through the browser, so the server filters its dependencies with
   the same rules as the client. API keys are stored hashed and can be revoked.
@@ -126,8 +127,11 @@ Runtime; only one stays scheduled. MCP uses the official SDK over Streamable HTT
 - `client/`: form, local package.json filtering, preview, report view, export. See `client/AGENTS.md`.
 - `server/`: single `POST /api/report` endpoint, data fetching, AI calls. See `server/AGENTS.md`.
 - `shared/`: request and report types used by both.
+- `watch/`: the watch agent's Cloud Run job (ADK), built into its own image (`watch/Dockerfile`)
+  so the app image holds no agent framework. It imports the server's compiled modules
+  (`server/<module>.js`); its tests read them from `server/src`. See `watch/AGENTS.md`.
 
-Before working on files in `client/` or `server/`, read that folder's `AGENTS.md`.
+Before working on files in `client/`, `server/` or `watch/`, read that folder's `AGENTS.md`.
 
 ## Current state
 

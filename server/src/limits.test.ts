@@ -7,9 +7,12 @@ import {
   chatCapReached,
   dailyCapReached,
   USER_DAILY_REPORTS,
+  WATCH_INVESTIGATIONS_PER_DAY,
+  WATCH_INVESTIGATIONS_PER_USER,
+  watchInvestigationAllowed,
 } from './limits.js';
 import { signedInUser } from './testUsers.js';
-import { recordAiUsage, withUsageUser } from './usage.js';
+import { recordAiUsage, usageOf, withUsageUser } from './usage.js';
 
 beforeAll(async () => {
   vi.stubEnv('DATABASE_URL', 'memory');
@@ -90,6 +93,53 @@ describe('chatCapReached', () => {
     await callsToday(alice.id, 'chat_turn', CHAT_TURNS_PER_DAY);
 
     expect(await dailyCapReached(alice.id)).toBe(false);
+  });
+});
+
+describe('watchInvestigationAllowed', () => {
+  const DAY_MS = 24 * 60 * 60 * 1000;
+  const now = new Date('2026-12-06T12:00:00Z');
+
+  it('waits 3 days after a report was last investigated', async () => {
+    const alice = await signedInUser('alice');
+
+    expect(
+      await watchInvestigationAllowed(alice.id, new Date(now.getTime() - 2 * DAY_MS), now),
+    ).toBe(false);
+    expect(
+      await watchInvestigationAllowed(alice.id, new Date(now.getTime() - 3 * DAY_MS), now),
+    ).toBe(true);
+    expect(await watchInvestigationAllowed(alice.id, null, now)).toBe(true);
+  });
+
+  it("stops a user's investigations at the daily limit, not another user's", async () => {
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    await callsToday(alice.id, 'watch_investigation', WATCH_INVESTIGATIONS_PER_USER);
+    await callsToday(alice.id, 'watch_step', 5);
+
+    expect(await watchInvestigationAllowed(alice.id, null)).toBe(false);
+    expect(await watchInvestigationAllowed(bob.id, null)).toBe(true);
+  });
+
+  it('stops everyone at the limit for all users together', async () => {
+    const users = await Promise.all(
+      Array.from({ length: WATCH_INVESTIGATIONS_PER_DAY / 2 }, (_, i) => signedInUser(`user${i}`)),
+    );
+    for (const user of users) await callsToday(user.id, 'watch_investigation', 2);
+    const alice = await signedInUser('alice');
+
+    expect(await watchInvestigationAllowed(alice.id, null)).toBe(false);
+  });
+
+  it('uses up no reports and no chat turns', async () => {
+    const alice = await signedInUser('alice');
+    await callsToday(alice.id, 'watch_investigation', 3);
+    await callsToday(alice.id, 'watch_step', 5);
+
+    const usage = await usageOf(alice.id);
+    expect(usage.todayReports).toBe(0);
+    expect(usage.todayChatTurns).toBe(0);
   });
 });
 

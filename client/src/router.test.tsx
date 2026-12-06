@@ -56,3 +56,25 @@ it('sends an unknown path home', async () => {
   expect(await screen.findByLabelText('What do you need?')).toBeInTheDocument();
   expect(router.state.location.pathname).toBe('/');
 });
+
+it.each([
+  '/signin',
+  '/account',
+  '/reports',
+  '/usage',
+  '/reports/00000000-0000-4000-8000-000000000001',
+  '/mcp',
+])('shows a loader on %s while the flags and the user load', async (path) => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() => new Promise<Response>(() => {})),
+  );
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }));
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+
+  expect(await screen.findByRole('status', { name: 'Loading page' })).toBeInTheDocument();
+});

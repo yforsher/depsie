@@ -11,6 +11,7 @@ import type {
   SavedReport,
   SharedReport,
   UsageResponse,
+  WatchState,
 } from 'shared';
 
 async function serverError(res: Response): Promise<string> {
@@ -114,6 +115,34 @@ export async function fetchOwnedReport(id: string, version?: number): Promise<Ow
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`The report could not be loaded (status ${res.status}).`);
   return res.json() as Promise<OwnedReport>;
+}
+
+// The owner's watch of a report: the switch, the findings and the pending proposal.
+export async function fetchWatch(id: string): Promise<WatchState> {
+  const res = await fetch(`/api/reports/${id}/watch`);
+  if (!res.ok) throw new Error(`The watch could not be loaded (status ${res.status}).`);
+  return res.json() as Promise<WatchState>;
+}
+
+export async function setWatch(id: string, enabled: boolean): Promise<void> {
+  const res = await fetch(`/api/reports/${id}/watch`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  });
+  if (!res.ok) throw new Error(`The watch could not be changed (status ${res.status}).`);
+}
+
+// Approving appends the proposal as the report's next version, which is returned.
+export async function approveProposal(id: string): Promise<OwnedReport> {
+  const res = await fetch(`/api/reports/${id}/watch/approve`, { method: 'POST' });
+  if (!res.ok) throw new Error(`The proposal could not be approved (status ${res.status}).`);
+  return res.json() as Promise<OwnedReport>;
+}
+
+export async function dismissProposal(id: string): Promise<void> {
+  const res = await fetch(`/api/reports/${id}/watch/dismiss`, { method: 'POST' });
+  if (!res.ok) throw new Error(`The proposal could not be dismissed (status ${res.status}).`);
 }
 
 // The chat about the owner's report, oldest message first.

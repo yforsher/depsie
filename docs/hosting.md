@@ -26,7 +26,8 @@ A deploy creates the new revision with no traffic and the tag `candidate`, at
 `https://candidate---depsie-kud34vyt4q-ew.a.run.app` (a tag's URL is `https://<tag>---<service
 host>`). The Smoke step runs `pnpm e2e` against it in the official Playwright image (its tag
 follows `@playwright/test`), and Promote moves all traffic to it with `update-traffic
---to-tags=candidate=100`. A failed smoke test ends the build: Promote and the cleanup job update do
+--to-tags=candidate=100`. Before the deploy, the WatchCheck step runs the new watch image with
+`--check` (see Watch job); a failure ends the build there. A failed smoke test ends the build: Promote and the job updates do
 not run, users keep the previous revision, and the build log names the failed test. The candidate
 uses the service's secrets, variables, database and scaling, and runs on its own instance. Since
 the first such deploy, traffic is pinned to a revision rather than following the latest, so only
@@ -38,7 +39,8 @@ GitHub, then moves no traffic and leaves the cleanup job alone. When the labels 
 holds too, so a release never goes live by mistake. `pnpm release` reads the traffic at the end and
 says whether the release is live or held. Test the held revision at the candidate URL (sign-in
 does not work there: GitHub returns to the live URL, which has no sign-in state for it), then
-`pnpm promote` moves all traffic to it and points the cleanup job at its image. To drop it instead,
+`pnpm promote` moves all traffic to it and points the cleanup job at its image and the watch job at
+the watch image of its commit. To drop it instead,
 revert or fix it with a pull request, as after a failed smoke test. Hold one release at a time:
 the next deploy moves the `candidate` tag to its own revision.
 
@@ -66,7 +68,16 @@ gcloud run services update-traffic depsie --region=europe-west1 --to-tags=candid
 
 Promote only after the "Smoke live" run passes (`gh run watch`).
 
-To roll back, with no rebuild: find the previous revision, then send all traffic to it.
+To roll back, with no rebuild: find the previous revision, then send all traffic to it, and point
+both jobs at that revision's commit (its `commit-sha` label), so they run the code users have.
+
+```sh
+gcloud run revisions list --service=depsie --region=europe-west1
+gcloud run services update-traffic depsie --region=europe-west1 --to-revisions=<revision>=100
+gcloud run revisions describe <revision> --region=europe-west1   --format="value(image,metadata.labels.commit-sha)"
+gcloud run jobs update depsie-cleanup --region=europe-west1 --image=<that image>
+gcloud run jobs update depsie-watch --region=europe-west1   --image=europe-west1-docker.pkg.dev/<project id>/cloud-run-source-deploy/depsie/depsie-watch:<that commit>
+```
 
 ```sh
 gcloud run revisions list --service=depsie --region=europe-west1
@@ -183,6 +194,66 @@ To run it by hand: `gcloud run jobs execute depsie-cleanup --region=europe-west1
 count is in the execution's logs. A missed day only keeps expired reports in the table a day
 longer: every read already ignores them.
 
+## Watch job
+
+The watch agent (agents plan, Part 5) is the Cloud Run job `depsie-watch`, in its own image
+(`watch/Dockerfile`, tagged `depsie-watch:<commit>` next to the service image), built by every
+deploy from the same commit as the service. Before the deploy, the WatchCheck step runs the new
+image with `--check` (secrets set, `select 1` on the migrated database, ADK loads, npm and OSV
+answer; no AI call, no write) and a failure ends the build. Promote, and `pnpm promote` for a held
+release, point the job at the watch image of the promoted commit; a rollback points it back (see
+Releases). Cloud Scheduler starts it daily at 04:00 UTC, after the cleanup job. It checks only
+reports whose watch is switched on and whose owner the flags are on for, and stops after 30
+minutes; each run logs one `watch run:` line. Run it by hand with
+`gcloud run jobs execute depsie-watch --region=europe-west1 --wait`.
+
+Created once, before the first deploy whose Promote step updates `depsie-watch` (until then the
+job need not run, so it starts with the service image and the scheduler paused). WatchCheck reads `DATABASE_URL`, `OPENROUTER_API_KEY` and `GITHUB_TOKEN`:
+the build trigger (global region) runs as the default compute account, which already reads all
+three (checked on 2026-12-06), so no grant is needed. Run
+these from PowerShell.
+
+```sh
+gcloud run jobs create depsie-watch --region=europe-west1 --image=<the current service image>   --set-secrets=DATABASE_URL=DATABASE_URL:latest,OPENROUTER_API_KEY=OPENROUTER_API_KEY:latest,GITHUB_TOKEN=GITHUB_TOKEN:latest   --set-env-vars=GOOGLE_CLOUD_PROJECT=<project id>,FEATURE_ACCOUNTS=<as on the service>,FEATURE_WATCH=off   --max-retries=0 --task-timeout=35m
+gcloud scheduler jobs create http depsie-watch-daily --location=europe-west1   --schedule="0 4 * * *" --time-zone=UTC   --uri="https://run.googleapis.com/v2/projects/<project id>/locations/europe-west1/jobs/depsie-watch:run"   --http-method=POST   --oauth-service-account-email=<project number>-compute@developer.gserviceaccount.com
+gcloud scheduler jobs pause depsie-watch-daily --location=europe-west1
+```
+
+The alert: an email when an execution fails, from the metric
+`run.googleapis.com/job/completed_execution_count` (resource `cloud_run_job`). Its `result` label
+is not listed in the documentation; confirm the value of a failed execution (`failed`) in Metrics
+Explorer when creating it. Create an email notification channel, then the policy, in Monitoring >
+Alerting, or with this file (`watch-alert.json`) and
+`gcloud monitoring policies create --policy-from-file=watch-alert.json`:
+
+```json
+{
+  "displayName": "depsie-watch failed",
+  "combiner": "OR",
+  "conditions": [
+    {
+      "displayName": "A depsie-watch execution failed",
+      "conditionThreshold": {
+        "filter": "resource.type = \"cloud_run_job\" AND resource.labels.job_name = \"depsie-watch\" AND metric.type = \"run.googleapis.com/job/completed_execution_count\" AND metric.labels.result = \"failed\"",
+        "aggregations": [{ "alignmentPeriod": "3600s", "perSeriesAligner": "ALIGN_SUM" }],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s"
+      }
+    }
+  ],
+  "notificationChannels": ["<channel id>"]
+}
+```
+
+To turn the watch on, the service goes through the "Smoke live" gate (Releases) and the job takes
+the same value; then unpause the scheduler:
+
+```sh
+gcloud run jobs update depsie-watch --region=europe-west1 --update-env-vars=FEATURE_WATCH=<login>
+gcloud scheduler jobs resume depsie-watch-daily --location=europe-west1
+```
+
 ## Sign-in (GitHub OAuth)
 
 Sign-in exists while `FEATURE_ACCOUNTS` is `on` or a list of GitHub logins; with it unset, none of
@@ -216,6 +287,7 @@ afterwards.
 - [Cloud Run billing settings](https://docs.cloud.google.com/run/docs/configuring/billing-settings)
 - [Cloud Run container runtime contract](https://docs.cloud.google.com/run/docs/container-contract)
 - [Cloud Run request timeout](https://docs.cloud.google.com/run/docs/configuring/request-timeout)
+- [Cloud Monitoring metrics: Cloud Run jobs](https://docs.cloud.google.com/monitoring/api/metrics_gcp_p_z)
 - [Cloud Run rollouts, rollbacks and traffic migration](https://docs.cloud.google.com/run/docs/rollouts-rollbacks-traffic-migration)
 - [Cloud Run continuous deployment](https://docs.cloud.google.com/run/docs/continuous-deployment)
 - [Cloud Run release notes (build script runs by default)](https://docs.cloud.google.com/run/docs/release-notes?hl=en)

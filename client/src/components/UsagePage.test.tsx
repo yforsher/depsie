@@ -20,6 +20,15 @@ afterEach(() => {
 });
 
 describe('/usage', () => {
+  it('shows a loader while the usage loads', async () => {
+    stubServer(flagsOn, alice, {
+      '/api/usage': () => new Promise<Response>(() => {}) as unknown as Response,
+    });
+    renderAt('/usage');
+
+    expect(await screen.findByRole('status', { name: 'Loading usage' })).toBeInTheDocument();
+  });
+
   it("shows today's reports against the cap and one row per day, newest first, with no dollar amount", async () => {
     stubServer(flagsOn, alice, { '/api/usage': () => Response.json(usage) });
     renderAt('/usage');

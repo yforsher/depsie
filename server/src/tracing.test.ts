@@ -49,4 +49,14 @@ describe('cloudTraceExport', () => {
     });
     expect(attributes).toEqual({ 'gcp.project_id': 'my-project', 'service.name': 'depsie' });
   });
+
+  it('exports from a Cloud Run job too, named for the job', () => {
+    const { spanProcessors, attributes } = cloudTraceExport({
+      CLOUD_RUN_JOB: 'depsie-watch',
+      GOOGLE_CLOUD_PROJECT: 'my-project',
+    });
+
+    expect(spanProcessors).toHaveLength(1);
+    expect(attributes).toEqual({ 'gcp.project_id': 'my-project', 'service.name': 'depsie-watch' });
+  });
 });

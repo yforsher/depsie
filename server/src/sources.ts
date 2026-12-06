@@ -1,6 +1,7 @@
 // One fetcher per outside source. Each returns plain data and throws on any failure;
 // packageData.ts turns a failure into an unavailable source instead of a failed request.
 
+import { WATCH_CONCURRENCY } from './limits.js';
 import { tracedFetch } from './tracing.js';
 
 const TIMEOUT_MS = 10_000;
@@ -13,7 +14,36 @@ async function get(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 async function getJson(url: string, init: RequestInit = {}): Promise<unknown> {
-  return (await get(url, init)).json();
+  if (!runCache) return (await get(url, init)).json();
+  const key = `${url} ${String(init.body ?? '')}`;
+  let answer = runCache.get(key);
+  if (!answer) {
+    answer = whenFree(async () => (await get(url, init)).json());
+    runCache.set(key, answer);
+  }
+  return answer;
+}
+
+// Set only by the watch job, for one run: each call is fetched once and shared by every check and
+// investigation of the run, at most WATCH_CONCURRENCY at once. Requests never set it, so their
+// package data is never cached.
+let runCache: Map<string, Promise<unknown>> | undefined;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+export function setRunCache(cache: Map<string, Promise<unknown>> | undefined) {
+  runCache = cache;
+}
+
+async function whenFree<T>(call: () => Promise<T>): Promise<T> {
+  if (running >= WATCH_CONCURRENCY) await new Promise<void>((resolve) => waiting.push(resolve));
+  running++;
+  try {
+    return await call();
+  } finally {
+    running--;
+    waiting.shift()?.();
+  }
 }
 
 export const urls = {
@@ -56,6 +86,8 @@ export interface NpmData {
   firstReleaseDate: string;
   versionReleaseDate: string | null;
   releasesLastYear: number;
+  // The newest release of any version of the package; null when npm lists none.
+  latestReleaseDate: string | null;
   // Empty when npm has none, which happens even when the published files include a README.
   readme: string;
   // "owner/repo" from the repository field, when it points at GitHub.
@@ -111,6 +143,7 @@ export async function fetchNpm(name: string, version: string, now: Date): Promis
     versionReleaseDate: doc.time[version] ?? null,
     releasesLastYear: releaseDates.filter((date) => now.getTime() - Date.parse(date) < YEAR_MS)
       .length,
+    latestReleaseDate: releaseDates.sort().at(-1) ?? null,
     readme: doc.readme === NPM_NO_README ? '' : (doc.readme ?? ''),
     githubRepo: parseGithubRepo(doc.repository),
   };

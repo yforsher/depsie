@@ -3,6 +3,7 @@ import * as z from 'zod';
 import { MAX_CANDIDATES, resolveLatest, resolveVersion, searchPackages } from './candidates.js';
 import { fetchPackageData, fetchVulnerabilityGroup } from './packageData.js';
 import { compareCandidates, REPORT_TIMEOUT_MS } from './report.js';
+import { watchNewVersion } from './watch/versions.js';
 import { appendVersion, findOwnedInputs, findOwnedReport, listReports } from './reports.js';
 
 // Set by the server for each call (the session's or API key's user, the report a chat is about);
@@ -11,6 +12,9 @@ export interface ToolContext {
   userId: string;
   reportId: string | null;
   versionSource: Extract<ReportVersion['source'], 'chat' | 'agent'>;
+  // Whether the watch flag is on for the user, so a saved version gets its watch snapshot; unset
+  // is off.
+  watch?: boolean;
 }
 
 // `input`: the call did not match the schema or named no tool. `not_found`: an unknown package,
@@ -120,7 +124,7 @@ export const tools = {
         .max(MAX_CANDIDATES)
         .refine((names) => new Set(names).size === names.length, 'Package names must be distinct'),
     }),
-    run: async ({ packages }, { userId, reportId, versionSource }) => {
+    run: async ({ packages }, { userId, reportId, versionSource, watch }) => {
       // Ownership first, so a call for someone else's report makes no outside call.
       const inputs = reportId ? await findOwnedInputs(reportId, userId) : undefined;
       if (!reportId || !inputs) throw new ToolError('not_found', REPORT_NOT_FOUND);
@@ -136,7 +140,8 @@ export const tools = {
         latest.map((pkg) => fetchPackageData({ name: pkg!.name, version: pkg!.version })),
       );
       const report = await compareCandidates(inputs, data, AbortSignal.timeout(REPORT_TIMEOUT_MS));
-      await appendVersion(reportId, userId, report, versionSource);
+      const version = await appendVersion(reportId, userId, report, versionSource);
+      await watchNewVersion(reportId, userId, version, report, data, watch === true);
       return (await findOwnedReport(reportId, userId))!;
     },
   }),

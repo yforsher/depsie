@@ -23,6 +23,8 @@ const owned: OwnedReport = {
   versions: [{ version: 1, source: 'pipeline', createdAt: mockReport.generatedAt }],
 };
 const flagsOn = { enabled: ['report-links' as const, 'accounts' as const], signIn: true };
+// A report request that has not answered yet.
+const pending = () => new Promise<Response>(() => {}) as unknown as Response;
 const notFound = () => Response.json({ error: 'Report not found.' }, { status: 404 });
 
 afterEach(() => {
@@ -30,6 +32,13 @@ afterEach(() => {
 });
 
 describe('/s/:shareId', () => {
+  it('shows a loader while the shared report loads', async () => {
+    stubServer(flagsOn, null, { '/api/s/abc': pending });
+    renderAt('/s/abc');
+
+    expect(await screen.findByRole('status', { name: 'Loading report' })).toBeInTheDocument();
+  });
+
   it('shows the shared report read-only with its deletion date', async () => {
     stubServer(flagsOn, null, {
       '/api/s/abc': () => Response.json({ ...shared, deletable: false }),
@@ -79,6 +88,13 @@ describe('/s/:shareId', () => {
 });
 
 describe('/reports/:id', () => {
+  it('shows a loader while the report loads', async () => {
+    stubServer(flagsOn, alice, { [`/api/reports/${id}`]: pending });
+    renderAt(`/reports/${id}`);
+
+    expect(await screen.findByRole('status', { name: 'Loading report' })).toBeInTheDocument();
+  });
+
   it("shows the owner's report with its share controls", async () => {
     stubServer(flagsOn, alice, { [`/api/reports/${id}`]: () => Response.json(owned) });
     renderAt(`/reports/${id}`);
@@ -145,6 +161,13 @@ describe('/reports', () => {
       shared: false,
     },
   ];
+
+  it('shows a loader while the reports load', async () => {
+    stubServer(flagsOn, alice, { '/api/reports': pending });
+    renderAt('/reports');
+
+    expect(await screen.findByRole('status', { name: 'Loading reports' })).toBeInTheDocument();
+  });
 
   it("lists the user's reports, each linking to its page", async () => {
     stubServer(flagsOn, alice, { '/api/reports': () => Response.json(summaries) });

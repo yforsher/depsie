@@ -20,10 +20,11 @@ const messageSchema = z.strictObject({ message: z.string().trim().min(1).max(200
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
 type ChatRequest = Request<{ id: string }>;
+type ChatHandler = RequestHandler<{ id: string }>;
 
 // guards: the session and the flags, which answer 404 for anyone chat is not on for.
-export function chatRoutes(guards: RequestHandler[]) {
-  const read: RequestHandler<{ id: string }>[] = [
+export function chatRoutes(guards: RequestHandler[]): { read: ChatHandler[]; turn: ChatHandler[] } {
+  const read: ChatHandler[] = [
     ...guards,
     signedIn,
     async (req: ChatRequest, res: Response) => {
@@ -33,7 +34,7 @@ export function chatRoutes(guards: RequestHandler[]) {
       res.json(await recentMessages(req.params.id, user.id));
     },
   ];
-  const turn: RequestHandler<{ id: string }>[] = [
+  const turn: ChatHandler[] = [
     ...guards,
     signedIn,
     usageUser,

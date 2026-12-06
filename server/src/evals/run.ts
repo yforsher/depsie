@@ -78,7 +78,7 @@ async function runNeed({ id, top3, notTop3, ...request }: NeedCase) {
   return {
     id,
     expectations: { top3, notTop3 },
-    runs: await repeat(RUNS, () => generateReport(request)),
+    runs: await repeat(RUNS, async () => (await generateReport(request)).report),
   };
 }
 

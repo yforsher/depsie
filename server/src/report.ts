@@ -288,7 +288,10 @@ export async function compareCandidates(
 export const REPORT_TIMEOUT_MS = 90_000;
 
 // The whole pipeline: exactly two AI calls, no retries, nothing stored.
-export async function generateReport(request: ReportRequest): Promise<Report> {
+// Returns the fetched data too, so a saved version's watch snapshot needs no second fetch.
+export async function generateReport(
+  request: ReportRequest,
+): Promise<{ report: Report; packages: PackageData[] }> {
   const signal = AbortSignal.timeout(REPORT_TIMEOUT_MS);
   const candidates = await findCandidates(request, signal);
   const packages = await withSpan('package_data', {}, async () => {
@@ -299,7 +302,10 @@ export async function generateReport(request: ReportRequest): Promise<Report> {
     );
     return packages;
   });
-  return withSpan('comparison', {}, () => compareCandidates(request, packages, signal));
+  const report = await withSpan('comparison', {}, () =>
+    compareCandidates(request, packages, signal),
+  );
+  return { report, packages };
 }
 
 function failedSources(packages: PackageData[]): string[] {
