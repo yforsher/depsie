@@ -4,7 +4,13 @@ import type { RequestHandler } from 'express';
 import type { UsageDay, UsageResponse } from 'shared';
 import { db } from './db/client.js';
 import { aiUsage } from './db/schema.js';
-import { CHAT_TURNS_PER_DAY, chatTurnsToday, USER_DAILY_REPORTS, utcToday } from './limits.js';
+import {
+  CHAT_TURNS_PER_DAY,
+  chatTurnsToday,
+  REPORT_SOURCES,
+  USER_DAILY_REPORTS,
+  utcToday,
+} from './limits.js';
 import { log } from './log.js';
 import type { User } from './users.js';
 
@@ -12,6 +18,8 @@ interface UsageContext {
   userId: string | null;
   // Set once the report is known to be saved, before any AI call.
   reportId: string | null;
+  // "Update the current packages": its comparison call counts as the report.
+  packageUpdate?: boolean;
 }
 
 const current = new AsyncLocalStorage<UsageContext>();
@@ -27,6 +35,12 @@ export const usageUser: RequestHandler = (_req, res, next) => {
 // from an API key.
 export function withUsageUser<T>(userId: string, fn: () => Promise<T>): Promise<T> {
   return current.run({ userId, reportId: null }, fn);
+}
+
+// The rest of the request is an update of the current packages, which makes no query expansion
+// call: its comparison call is recorded as package_update, which the daily cap counts.
+export function setPackageUpdate() {
+  current.getStore()!.packageUpdate = true;
 }
 
 // The saved report the rest of the request's AI calls are made for.
@@ -45,12 +59,13 @@ export function recordAiUsage(
   cost: number,
 ) {
   const context = current.getStore();
+  const recorded = source === 'comparison' && context?.packageUpdate ? 'package_update' : source;
   db()
     .insert(aiUsage)
     .values({
       user_id: context?.userId ?? null,
       report_id: context?.reportId ?? null,
-      source,
+      source: recorded,
       model,
       prompt_tokens: promptTokens,
       completion_tokens: completionTokens,
@@ -60,12 +75,13 @@ export function recordAiUsage(
 }
 
 // A signed-in user's usage per UTC day over the last 30 days, from ai_usage only. Every report and
-// refresh makes exactly one query_expansion call, so those rows count the reports run.
+// refresh makes exactly one query_expansion call and every update one package_update call, so
+// those rows count the reports run.
 export async function usageOf(userId: string): Promise<UsageResponse> {
   const days: UsageDay[] = await db()
     .select({
       day: aiUsage.day,
-      reports: sql`count(*) filter (where ${aiUsage.source} = 'query_expansion')`.mapWith(Number),
+      reports: sql`count(*) filter (where ${aiUsage.source} in ${REPORT_SOURCES})`.mapWith(Number),
       tokens: sql`sum(${aiUsage.prompt_tokens} + ${aiUsage.completion_tokens})`.mapWith(Number),
     })
     .from(aiUsage)

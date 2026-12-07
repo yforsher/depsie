@@ -12,7 +12,7 @@ import {
   watchInvestigationAllowed,
 } from './limits.js';
 import { signedInUser } from './testUsers.js';
-import { recordAiUsage, usageOf, withUsageUser } from './usage.js';
+import { recordAiUsage, setPackageUpdate, usageOf, withUsageUser } from './usage.js';
 
 beforeAll(async () => {
   vi.stubEnv('DATABASE_URL', 'memory');
@@ -55,6 +55,16 @@ describe('dailyCapReached', () => {
     await reportsToday(alice.id, 1);
 
     expect(await dailyCapReached(alice.id)).toBe(true);
+  });
+
+  // "Update the current packages" makes no query expansion call: its comparison counts instead.
+  it('counts an update of the current packages as a report', async () => {
+    const alice = await signedInUser('alice');
+    await reportsToday(alice.id, USER_DAILY_REPORTS - 1);
+    await callsToday(alice.id, 'package_update', 1);
+
+    expect(await dailyCapReached(alice.id)).toBe(true);
+    expect((await usageOf(alice.id)).todayReports).toBe(USER_DAILY_REPORTS);
   });
 
   it('throws when the database cannot be read, so no report runs unchecked', async () => {
@@ -152,6 +162,23 @@ describe('withUsageUser', () => {
     await vi.waitFor(async () => {
       const rows = await db().select().from(aiUsage);
       expect(rows).toEqual([expect.objectContaining({ user_id: alice.id, source: 'comparison' })]);
+    });
+  });
+});
+
+describe('setPackageUpdate', () => {
+  it('records the comparison call as package_update and leaves other calls alone', async () => {
+    const alice = await signedInUser('alice');
+
+    await withUsageUser(alice.id, async () => {
+      setPackageUpdate();
+      recordAiUsage('comparison', 'm', 1, 1, 0);
+      recordAiUsage('query_expansion', 'm', 1, 1, 0);
+    });
+
+    await vi.waitFor(async () => {
+      const sources = (await db().select().from(aiUsage)).map((row) => row.source).sort();
+      expect(sources).toEqual(['package_update', 'query_expansion']);
     });
   });
 });

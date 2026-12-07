@@ -1,7 +1,11 @@
 import express, { type Request, type RequestHandler, type Response } from 'express';
 import type { WatchFinding, WatchState } from 'shared';
 import * as z from 'zod';
+import { log } from '../log.js';
 import { appendVersion, findOwnedInputs, findOwnedReport } from '../reports.js';
+import { type ToolContext, tools } from '../tools.js';
+import { markSaved } from '../tracing.js';
+import { setPackageUpdate, setUsageReport } from '../usage.js';
 import type { User } from '../users.js';
 import { inProposal } from './facts.js';
 import {
@@ -25,11 +29,17 @@ const switchSchema = z.strictObject({ enabled: z.boolean() });
 const isUuid = (id: string) => z.uuid().safeParse(id).success;
 
 // guards: the session and the flags, which answer 404 for anyone watch is not on for.
-export function watchRoutes(guards: RequestHandler[]): {
+// reportGuards: the usage context and the hourly and daily report limits, in that order, which an
+// update passes like a refresh.
+export function watchRoutes(
+  guards: RequestHandler[],
+  reportGuards: RequestHandler[],
+): {
   read: WatchHandler[];
   toggle: WatchHandler[];
   approve: WatchHandler[];
   dismiss: WatchHandler[];
+  update: WatchHandler[];
 } {
   const owned = [...guards, signedIn, ownReport];
   return {
@@ -108,6 +118,30 @@ export function watchRoutes(guards: RequestHandler[]): {
         await deleteProposal(req.params.id, userId);
         await dismissFindings(req.params.id, userId, proposal.createdAt);
         res.status(204).end();
+      },
+    ],
+    // "Update the current packages": the packages the latest version ranks, each at its latest
+    // version, compared again with no other candidate and no agent. Its comparison counts as the
+    // report, and the new version drops a pending proposal.
+    update: [
+      ...owned,
+      ...reportGuards,
+      async (req: WatchRequest, res: Response) => {
+        const { id: userId } = res.locals.user as User;
+        const { report } = (await findOwnedReport(req.params.id, userId))!;
+        setUsageReport(req.params.id);
+        setPackageUpdate();
+        const packages = report.ranking.map((r) => r.name);
+        log(`package update received: ${packages.length} packages`);
+        const context: ToolContext = {
+          userId,
+          reportId: req.params.id,
+          versionSource: 'watch',
+          watch: true,
+        };
+        const saved = await tools.saveReportVersion.run({ packages }, context);
+        markSaved(req.params.id);
+        res.json(saved);
       },
     ],
   };

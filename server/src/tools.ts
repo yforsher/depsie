@@ -11,7 +11,7 @@ import { appendVersion, findOwnedInputs, findOwnedReport, listReports } from './
 export interface ToolContext {
   userId: string;
   reportId: string | null;
-  versionSource: Extract<ReportVersion['source'], 'chat' | 'agent'>;
+  versionSource: Extract<ReportVersion['source'], 'chat' | 'agent' | 'watch'>;
   // Whether the watch flag is on for the user, so a saved version gets its watch snapshot; unset
   // is off.
   watch?: boolean;

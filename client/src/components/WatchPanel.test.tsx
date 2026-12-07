@@ -58,7 +58,7 @@ const state: WatchState = {
 };
 
 function serve(
-  answers: Record<string, (init?: RequestInit) => Response> = {},
+  answers: Record<string, (init?: RequestInit) => Response | Promise<Response>> = {},
   flags: typeof watchOn | typeof watchOff = watchOn,
 ) {
   return stubServer(flags, alice, {
@@ -87,8 +87,8 @@ describe('watch panel', () => {
     expect(within(watch).getAllByText(/zod 3\.23\.8/)).toHaveLength(1);
     expect(within(group).getByText('2 vulnerabilities')).toBeInTheDocument();
     expect(within(group).getByText('OSV, fetched Dec 6, 2026.')).toBeInTheDocument();
-    // Collapsible, and open to start with.
-    expect(within(group).getByRole('group')).toHaveAttribute('open');
+    // Folded under the update line.
+    expect(within(group).getByRole('group')).not.toHaveAttribute('open');
   });
 
   // The advisory page shows the id and its aliases, so the card only links to it.
@@ -201,15 +201,29 @@ describe('watch panel', () => {
     };
     const line = (group: HTMLElement) => within(group).getByRole('note');
 
-    it('tells the owner to update when the latest version fixes all and adds none, across a major version', async () => {
+    const items = (group: HTMLElement) =>
+      within(line(group))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+
+    it('offers the update when the latest version fixes all and adds none, across a major version', async () => {
       const fixed = { version: '4.1.0', stillHas: false, added: 0 };
       const group = await show([advisory(1, fixed), advisory(2, fixed)], null);
 
-      expect(line(group)).toHaveTextContent(
-        'Update to zod 4.1.0: it fixes all 2 vulnerabilities and adds no high or critical one. This is a major version change from 3.23.8.',
-      );
+      expect(within(line(group)).getByText('If you keep zod: update to 4.1.0')).toBeInTheDocument();
+      expect(items(group)).toEqual([
+        'Fixes all 2 vulnerabilities',
+        'Adds no high or critical vulnerability',
+        'Major version change from 3.23.8: check the changelog',
+      ]);
       expect(line(group)).toHaveClass('watch-verdict-clean');
-      // Said once, so no card repeats it.
+      const majorItem = within(line(group)).getAllByRole('listitem').at(-1)!;
+      expect(majorItem).toHaveClass('watch-check-info');
+      expect(majorItem).not.toHaveClass('status-warning');
+      // The cards are folded under what the update fixes, and none repeats it.
+      const fold = within(group).getByRole('group');
+      expect(within(fold).getByText('2 advisories fixed')).toBeInTheDocument();
+      expect(fold).not.toHaveAttribute('open');
       expect(within(group).queryByText(/Fixed in|Still in/)).not.toBeInTheDocument();
     });
 
@@ -219,19 +233,17 @@ describe('watch panel', () => {
         null,
       );
 
-      expect(line(group)).toHaveTextContent(
-        'Update to zod 3.24.0: it fixes this vulnerability and adds no high or critical one.',
-      );
-      expect(line(group)).not.toHaveTextContent('major');
+      expect(items(group)).toEqual([
+        'Fixes this vulnerability',
+        'Adds no high or critical vulnerability',
+      ]);
     });
 
     it('says how many high or critical vulnerabilities the latest version adds, and is not clean', async () => {
       const fixed = { version: '4.1.0', stillHas: false, added: 2 };
       const group = await show([advisory(1, fixed), advisory(2, fixed)], null);
 
-      expect(line(group)).toHaveTextContent(
-        'Update to zod 4.1.0: it fixes all 2 vulnerabilities, but has 2 new high or critical ones.',
-      );
+      expect(items(group)).toContain('Adds 2 new high or critical vulnerabilities');
       expect(line(group)).toHaveClass('watch-verdict-mixed');
     });
 
@@ -245,34 +257,40 @@ describe('watch panel', () => {
         null,
       );
 
-      expect(line(group)).toHaveTextContent(
-        'Update to zod 3.24.0: it fixes 2 of these 3 vulnerabilities and adds no high or critical one. 1 is still there, marked below.',
-      );
+      expect(items(group)).toEqual([
+        'Fixes 2 of these 3 vulnerabilities; 1 is still there, marked below',
+        'Adds no high or critical vulnerability',
+      ]);
       expect(line(group)).toHaveClass('watch-verdict-mixed');
+      expect(within(group).getByText('3 advisories')).toBeInTheDocument();
       expect(within(group).getAllByText('Still in 3.24.0')).toHaveLength(1);
       expect(within(group).getAllByText('Fixed in 3.24.0')).toHaveLength(2);
     });
 
-    it('says the latest version still has them all, without telling the owner to update', async () => {
+    it('says the latest version still has them all, with no update', async () => {
       const still = { version: '3.24.0', stillHas: true, added: 0 };
       const group = await show([advisory(1, still), advisory(2, still), advisory(3, still)], null);
 
       expect(line(group)).toHaveTextContent('zod 3.24.0, the latest version, still has all 3.');
-      expect(line(group)).not.toHaveTextContent('Update to');
+      expect(line(group)).not.toHaveTextContent(/update/i);
       expect(line(group)).toHaveClass('watch-verdict-none');
       expect(within(group).queryByText(/Still in/)).not.toBeInTheDocument();
+      expect(
+        within(await panel()).queryByRole('button', { name: 'Update the current packages' }),
+      ).not.toBeInTheDocument();
     });
 
     it('leaves the added count out for findings raised before it was kept', async () => {
       const fixed = { version: '4.1.0', stillHas: false };
       const group = await show([advisory(1, fixed), advisory(2, fixed)], null);
 
-      expect(line(group)).toHaveTextContent('Update to zod 4.1.0: it fixes all 2 vulnerabilities.');
-      expect(line(group)).not.toHaveTextContent('adds');
+      expect(items(group)).toEqual([
+        'Fixes all 2 vulnerabilities',
+        'Major version change from 3.23.8: check the changelog',
+      ]);
       expect(line(group)).not.toHaveClass('watch-verdict-clean');
       // Not a warning either: only the added count is unknown, so the line states plain facts.
       expect(line(group)).toHaveClass('watch-verdict-plain');
-      expect(line(group).querySelector('svg')).toBeNull();
     });
 
     it('states a deprecation on its own, not counted with the vulnerabilities', async () => {
@@ -293,38 +311,47 @@ describe('watch panel', () => {
         null,
       );
 
-      expect(line(group)).toHaveTextContent(
-        'Update to zod 4.1.0: it fixes this vulnerability and adds no high or critical one. 4.1.0 is not deprecated.',
-      );
+      expect(items(group)).toEqual([
+        'Fixes this vulnerability',
+        'Adds no high or critical vulnerability',
+        '4.1.0 is not deprecated',
+        'Major version change from 3.23.8: check the changelog',
+      ]);
     });
 
-    it('says what the pending proposal ranks for the package', async () => {
+    it('updates the current packages once per card, then reads the report and the watch again', async () => {
       const fixed = { version: '4.1.0', stillHas: false, added: 0 };
-      const ranks = { version: '4.1.0', stillHas: false };
-      const group = await show([
-        advisory(1, fixed, { proposal: ranks }),
-        advisory(2, fixed, { proposal: ranks }),
-      ]);
+      const other = finding({
+        id: 7,
+        package: 'ky',
+        version: '1.0.0',
+        key: 'GHSA-ky',
+        facts: { ...finding({}).facts, latest: { version: '1.2.0', stillHas: false, added: 0 } },
+      });
+      const updated = { ...owned, version: 3 };
+      const server = serve({
+        [`/api/reports/${id}/watch`]: () =>
+          Response.json({ ...state, findings: [advisory(1, fixed), other], proposal: null }),
+        [`/api/reports/${id}/watch/update`]: () => Response.json(updated),
+      });
+      renderAt(`/reports/${id}`);
 
-      expect(
-        within(group).getByText('The proposed version ranks zod 4.1.0, which has none of these.'),
-      ).toBeInTheDocument();
-    });
+      const watch = await panel();
+      await within(watch).findByRole('region', { name: 'zod 3.23.8' });
+      const buttons = within(watch).getAllByRole('button', { name: 'Update the current packages' });
+      expect(buttons).toHaveLength(1);
+      await userEvent.setup().click(buttons[0]!);
 
-    it('says when the pending proposal no longer ranks the package', async () => {
-      const group = await show([
-        advisory(
-          1,
-          { version: '4.1.0', stillHas: false, added: 0 },
-          {
-            proposal: { version: null, stillHas: false },
-          },
-        ),
-      ]);
-
-      expect(
-        within(group).getByText('The proposed version does not rank zod.'),
-      ).toBeInTheDocument();
+      const call = server.mock.calls.find(([url]) => String(url).endsWith('/watch/update'));
+      expect(call![1]).toMatchObject({ method: 'POST' });
+      await waitFor(() => {
+        expect(
+          calledUrls(server).filter((url) => url === `/api/reports/${id}`).length,
+        ).toBeGreaterThan(1);
+        expect(
+          calledUrls(server).filter((url) => url === `/api/reports/${id}/watch`).length,
+        ).toBeGreaterThan(1);
+      });
     });
 
     it('marks the cards the proposal still has when only some are', async () => {
@@ -334,11 +361,7 @@ describe('watch panel', () => {
         advisory(2, latest, { proposal: { version: '3.24.0', stillHas: false } }),
       ]);
 
-      expect(
-        within(group).getByText(
-          'The proposed version ranks zod 3.24.0, which still has 1 of these 2.',
-        ),
-      ).toBeInTheDocument();
+      expect(within(group).queryByText(/The proposed version/)).not.toBeInTheDocument();
       expect(within(group).getAllByText('Still in the proposal')).toHaveLength(1);
       expect(within(group).getAllByText('Not in the proposal')).toHaveLength(1);
     });
@@ -367,7 +390,9 @@ describe('watch panel', () => {
 
     const watch = await panel();
     expect(await within(watch).findByText(/validate forms, as watched/)).toBeInTheDocument();
-    await userEvent.setup().click(within(watch).getByRole('button', { name: 'Approve' }));
+    await userEvent
+      .setup()
+      .click(within(watch).getByRole('button', { name: 'Approve the new ranking' }));
 
     expect(calledUrls(server)).toContain(`/api/reports/${id}/watch/approve`);
     const approveCall = server.mock.calls.find(([url]) => String(url).endsWith('/approve'));
@@ -397,7 +422,7 @@ describe('watch panel', () => {
     });
     renderAt(`/reports/${id}`);
     const watch = await panel();
-    await within(watch).findByRole('button', { name: 'Approve' });
+    await within(watch).findByRole('button', { name: 'Approve the new ranking' });
 
     // The report's own warning; the proposed version has one too.
     const [warning] = await screen.findAllByRole('note', { name: 'Old data' });
@@ -406,7 +431,9 @@ describe('watch panel', () => {
     // The panel stays, as the new version is the latest, but its proposal is gone.
     await screen.findByRole('link', { name: /Version 3, refresh/ });
     await waitFor(() =>
-      expect(within(watch).queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument(),
+      expect(
+        within(watch).queryByRole('button', { name: 'Approve the new ranking' }),
+      ).not.toBeInTheDocument(),
     );
     expect(within(watch).getByRole('heading', { name: 'Watch' })).toBeInTheDocument();
   });
@@ -578,9 +605,11 @@ describe('ranking changes', () => {
     ]);
     renderAt(`/reports/${id}`);
 
+    const watch = await panel();
+    expect(await within(watch).findByText('How the ranking changes')).toBeInTheDocument();
     expect(await changes()).toEqual([
-      'react-datepicker moves from 2 to 1',
-      'react-day-picker moves from 1 to 2',
+      'react-datepicker rises from 2nd to 1st',
+      'react-day-picker drops from 1st to 2nd',
     ]);
   });
 
@@ -589,8 +618,8 @@ describe('ranking changes', () => {
     renderAt(`/reports/${id}`);
 
     expect(await changes()).toEqual([
-      'undici is new at 1',
-      'react-day-picker is no longer ranked (was 1)',
+      'undici is new and ranks 1st',
+      'react-day-picker is no longer ranked (it was 1st)',
     ]);
   });
 
@@ -598,7 +627,7 @@ describe('ranking changes', () => {
     proposing([{ ...first!, version: '9.12.0' }, second!]);
     renderAt(`/reports/${id}`);
 
-    expect(await changes()).toEqual(['react-day-picker stays 1st, from 9.11.1 to 9.12.0']);
+    expect(await changes()).toEqual(['react-day-picker stays 1st, updated from 9.11.1 to 9.12.0']);
   });
 
   it('shows no list when nothing changes', async () => {
@@ -606,7 +635,223 @@ describe('ranking changes', () => {
     renderAt(`/reports/${id}`);
 
     const watch = await panel();
-    await within(watch).findByText('Show the proposed version');
+    await within(watch).findByText('Show the full comparison');
     expect(within(watch).queryByRole('list', { name: 'Ranking changes' })).not.toBeInTheDocument();
+  });
+});
+
+// The proposal leads the card, apart from the findings, with its own reason.
+describe('the proposal block', () => {
+  const [first, second] = mockReport.ranking;
+  const proposing = (ranking: typeof mockReport.ranking) =>
+    serve({
+      [`/api/reports/${id}/watch`]: () =>
+        Response.json({
+          ...state,
+          proposal: { ...state.proposal!, report: { ...mockReport, ranking } },
+        }),
+    });
+  const block = async () => within(await panel()).findByRole('region', { name: 'Proposal' });
+
+  it('says another package now ranks first, with its reason, above the findings', async () => {
+    proposing([{ ...first!, name: 'undici', version: '7.0.0' }, second!]);
+    renderAt(`/reports/${id}`);
+
+    const proposal = await block();
+    expect(
+      within(proposal).getByRole('heading', {
+        name: 'A different package now ranks first: undici 7.0.0',
+      }),
+    ).toBeInTheDocument();
+    // Shown open, not only inside the collapsed full comparison.
+    const reasons = within(proposal).getAllByText(/Ships TypeScript types/);
+    expect(reasons.some((reason) => !reason.closest('details'))).toBe(true);
+    expect(within(proposal).getByRole('list', { name: 'Ranking changes' })).toBeInTheDocument();
+    expect(
+      within(proposal).getByRole('button', { name: 'Approve the new ranking' }),
+    ).toBeInTheDocument();
+    expect(within(proposal).getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    const group = within(await panel()).getByRole('region', { name: 'zod 3.23.8' });
+    expect(proposal.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('says when the same package still ranks first', async () => {
+    proposing(mockReport.ranking);
+    renderAt(`/reports/${id}`);
+
+    expect(
+      within(await block()).getByRole('heading', {
+        name: 'react-day-picker still ranks first in a fresh comparison',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('is not shown without a pending proposal', async () => {
+    serve({ [`/api/reports/${id}/watch`]: () => Response.json({ ...state, proposal: null }) });
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    await within(watch).findByRole('region', { name: 'zod 3.23.8' });
+    expect(within(watch).queryByRole('region', { name: 'Proposal' })).not.toBeInTheDocument();
+  });
+});
+
+// One recommendation when the proposal is the update itself: the same package first, every package
+// with findings ranked at its latest version. mockReport ranks react-day-picker 9.11.1 first.
+describe('the merged recommendation', () => {
+  const [first, second] = mockReport.ranking;
+  const onFirst = finding({
+    package: 'react-day-picker',
+    version: '9.11.1',
+    facts: { ...finding({}).facts, latest: { version: '9.12.0', stillHas: false, added: 0 } },
+  });
+  const proposing = (ranking: typeof mockReport.ranking) =>
+    serve({
+      [`/api/reports/${id}/watch`]: () =>
+        Response.json({
+          ...state,
+          findings: [onFirst],
+          proposal: { ...state.proposal!, report: { ...mockReport, ranking } },
+        }),
+    });
+
+  it('shows one block when the proposal ranks the same package first at its latest version', async () => {
+    proposing([{ ...first!, version: '9.12.0' }, second!]);
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    const group = await within(watch).findByRole('region', { name: 'react-day-picker 9.11.1' });
+    expect(within(group).getByText('Update react-day-picker to 9.12.0')).toBeInTheDocument();
+    expect(within(group).getByRole('list', { name: 'Ranking changes' })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: 'Approve the update' })).toBeInTheDocument();
+    expect(within(group).getByRole('button', { name: 'Dismiss' })).toBeInTheDocument();
+    expect(within(watch).queryByRole('region', { name: 'Proposal' })).not.toBeInTheDocument();
+    expect(
+      within(watch).queryByRole('button', { name: 'Update the current packages' }),
+    ).not.toBeInTheDocument();
+  });
+
+  // The latest version is the one with the finding (no fix released yet): the proposal keeps the
+  // package at that version, which is no update, so its reason stays in its own block.
+  it('keeps two blocks when the latest version still has the finding', async () => {
+    serve({
+      [`/api/reports/${id}/watch`]: () =>
+        Response.json({
+          ...state,
+          findings: [
+            finding({
+              package: 'react-day-picker',
+              version: '9.11.1',
+              facts: {
+                ...finding({}).facts,
+                latest: { version: '9.11.1', stillHas: true, added: 0 },
+              },
+            }),
+          ],
+          proposal: { ...state.proposal!, report: { ...mockReport } },
+        }),
+    });
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    expect(await within(watch).findByRole('region', { name: 'Proposal' })).toBeInTheDocument();
+    expect(
+      within(watch).queryByRole('button', { name: 'Approve the update' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('keeps two blocks when another package ranks first', async () => {
+    proposing([{ ...first!, name: 'undici', version: '7.0.0' }, second!]);
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    expect(await within(watch).findByRole('region', { name: 'Proposal' })).toBeInTheDocument();
+    expect(
+      within(watch).getByText('If you keep react-day-picker: update to 9.12.0'),
+    ).toBeInTheDocument();
+    expect(
+      within(watch).getByRole('button', { name: 'Update the current packages' }),
+    ).toBeInTheDocument();
+  });
+
+  it('keeps two blocks when the proposal keeps the package first at an affected version', async () => {
+    proposing(mockReport.ranking);
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    expect(await within(watch).findByRole('region', { name: 'Proposal' })).toBeInTheDocument();
+    expect(
+      within(watch).queryByRole('button', { name: 'Approve the update' }),
+    ).not.toBeInTheDocument();
+  });
+});
+
+it('shows the proposal on its own when it has no open finding to merge with', async () => {
+  serve({ [`/api/reports/${id}/watch`]: () => Response.json({ ...state, findings: [] }) });
+  renderAt(`/reports/${id}`);
+
+  expect(
+    await within(await panel()).findByRole('region', { name: 'Proposal' }),
+  ).toBeInTheDocument();
+});
+
+// A watch action takes a comparison call or a save: the page says what it waits for, in the
+// window's center, not only with disabled buttons.
+describe('while a watch action runs', () => {
+  const fixed = { version: '4.1.0', stillHas: false, added: 0 };
+  const waiting = () => new Promise<Response>(() => {});
+  const zod = finding({ facts: { ...finding({}).facts, latest: fixed } });
+
+  it('shows the loader with what it waits for while the packages are updated', async () => {
+    serve({
+      [`/api/reports/${id}/watch`]: () =>
+        Response.json({ ...state, findings: [zod], proposal: null }),
+      [`/api/reports/${id}/watch/update`]: waiting,
+    });
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    await userEvent
+      .setup()
+      .click(await within(watch).findByRole('button', { name: 'Update the current packages' }));
+
+    expect(
+      await screen.findByRole('status', { name: 'Updating the current packages' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Comparing the current packages at their latest versions/),
+    ).toBeInTheDocument();
+    expect(watch).toHaveAttribute('aria-busy', 'true');
+    // Over the page, unlike a page's own loader: a scrim behind the ring and a framed caption.
+    const status = screen.getByRole('status', { name: 'Updating the current packages' });
+    expect(status.parentElement).toHaveClass('loader-page-action');
+    // Screen readers read the caption with the status, not only its label.
+    expect(status).toHaveAccessibleDescription(
+      'Comparing the current packages at their latest versions. This can take a minute.',
+    );
+  });
+
+  it('shows the loader while a proposal is approved', async () => {
+    serve({ [`/api/reports/${id}/watch/approve`]: waiting });
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    await userEvent
+      .setup()
+      .click(await within(watch).findByRole('button', { name: 'Approve the new ranking' }));
+
+    expect(
+      await screen.findByRole('status', { name: 'Saving the new version' }),
+    ).toBeInTheDocument();
+  });
+
+  it('shows no loader when nothing runs', async () => {
+    serve();
+    renderAt(`/reports/${id}`);
+
+    const watch = await panel();
+    await within(watch).findByRole('region', { name: 'Proposal' });
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(watch).not.toHaveAttribute('aria-busy', 'true');
   });
 });

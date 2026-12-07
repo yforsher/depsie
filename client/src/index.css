@@ -530,8 +530,31 @@ summary {
   position: fixed;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
   pointer-events: none;
+}
+
+/* An action runs over a full page: a scrim behind the ring, which also takes the clicks, and the
+   caption on a framed card. Both fade in with the ring. */
+.loader-page-action {
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  pointer-events: auto;
+  opacity: 0;
+  animation: loader-in 0.3s ease-out 0.15s forwards;
+}
+
+/* What an action waits for, under the ring. */
+.loader-caption {
+  max-width: 34ch;
+  margin: 0;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
 }
 
 .loader {
@@ -1318,6 +1341,7 @@ pre.command {
   border-top: 1px solid var(--border);
 }
 
+.watch-group,
 .watch-group details {
   display: grid;
   gap: 8px;
@@ -1328,7 +1352,6 @@ pre.command {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 4px 12px;
-  cursor: pointer;
 }
 
 .watch-group h4 {
@@ -1346,9 +1369,8 @@ pre.command {
 /* The group's leading line: what the latest version does about its findings. The first thing
    read under the heading, so it is larger than the cards' text and carries an icon. */
 .watch-verdict {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  display: grid;
+  gap: 4px;
   margin: 10px 0 0;
   padding: 10px 12px;
   border: 1px solid currentColor;
@@ -1363,7 +1385,8 @@ pre.command {
   color: var(--text);
 }
 
-.watch-verdict span span {
+/* The icon carries the status color; the words stay in the text color. */
+.watch-checklist li span {
   color: var(--text);
 }
 
@@ -1483,4 +1506,48 @@ pre.command {
 .watch-actions {
   display: flex;
   gap: 12px;
+}
+
+/* The proposal leads the watch card, apart from the findings under it. */
+.watch-proposal {
+  display: grid;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-raised);
+}
+
+.watch-proposal h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.watch-proposal p {
+  margin: 0;
+}
+
+/* What updating changes, one fetched fact per line, each with its icon. */
+.watch-checklist {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.watch-checklist li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A caution, not a risk: the text color, with an info icon. */
+.watch-check-info {
+  color: var(--text-secondary);
+}
+
+.watch-ranking-title {
+  margin: 0;
+  color: var(--text-secondary);
 }

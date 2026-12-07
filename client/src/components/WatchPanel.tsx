@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { RankedCandidate, WatchFinding } from 'shared';
-import { approveProposal, dismissProposal, fetchWatch, setWatch } from '../api';
+import type { ReactNode } from 'react';
+import type { OwnedReport, RankedCandidate, WatchFinding } from 'shared';
+import { approveProposal, dismissProposal, fetchWatch, setWatch, updatePackages } from '../api';
 import { formatDate } from '../reportFormat';
-import { ReportView } from './ReportView';
+import { Loader } from './Loader';
+import { ClaimText, ReportView } from './ReportView';
 
-// The watch of the latest version of an owner's report (agents plan, Part 5): the switch, the
-// findings with their fetched facts, and a pending proposal to approve or dismiss. Nothing here
-// changes the report until Approve. `ranking` is the latest version's, to compare the proposal with.
+// The watch of the latest version of an owner's report (agents plan, Part 5): the switch, a pending
+// proposal first, then each package's findings with what updating it fixes. Nothing here changes
+// the report until Approve or Update the current packages. `ranking` is the latest version's, to
+// compare the proposal with.
 export function WatchPanel({ id, ranking }: { id: string; ranking: RankedCandidate[] }) {
   const queryClient = useQueryClient();
   const watch = useQuery({ queryKey: ['watch', id], queryFn: () => fetchWatch(id) });
@@ -14,64 +17,131 @@ export function WatchPanel({ id, ranking }: { id: string; ranking: RankedCandida
     await queryClient.invalidateQueries({ queryKey: ['watch', id] });
     await queryClient.invalidateQueries({ queryKey: ['reports'] });
   };
-  const approve = useMutation({
-    mutationFn: () => approveProposal(id),
-    onSuccess: async (next) => {
-      queryClient.setQueryData(['report', id, undefined], next);
-      await queryClient.invalidateQueries({ queryKey: ['report', id] });
-      await refresh();
-    },
-  });
+  // Approve and update both make the next version, which becomes the page's data.
+  const showVersion = async (next: OwnedReport) => {
+    queryClient.setQueryData(['report', id, undefined], next);
+    await queryClient.invalidateQueries({ queryKey: ['report', id] });
+    await refresh();
+  };
+  const approve = useMutation({ mutationFn: () => approveProposal(id), onSuccess: showVersion });
+  const update = useMutation({ mutationFn: () => updatePackages(id), onSuccess: showVersion });
   const dismiss = useMutation({ mutationFn: () => dismissProposal(id), onSuccess: refresh });
-  const error = watch.error ?? approve.error ?? dismiss.error;
+  const busy = approve.isPending || dismiss.isPending || update.isPending;
+  // What a running action waits for: an update makes a comparison call, which can take a minute.
+  const running = update.isPending
+    ? {
+        label: 'Updating the current packages',
+        caption: 'Comparing the current packages at their latest versions. This can take a minute.',
+      }
+    : approve.isPending
+      ? { label: 'Saving the new version', caption: 'Saving the new version.' }
+      : dismiss.isPending
+        ? { label: 'Dismissing the proposal', caption: 'Dismissing the proposal.' }
+        : null;
+  const error = watch.error ?? approve.error ?? dismiss.error ?? update.error;
   const open = watch.data?.findings.filter((f) => f.status === 'open') ?? [];
   const proposal = watch.data?.proposal;
+  const groups = byPackage(open);
+  // With no open finding there is no update to merge with, so the proposal stands alone.
+  const merged =
+    !!proposal && groups.length > 0 && agrees(ranking, proposal.report.ranking, groups);
+  const decide = (approveLabel: string) =>
+    proposal && (
+      <>
+        <RankingChanges from={ranking} to={proposal.report.ranking} />
+        <p className="hint">Proposed on {formatDate(proposal.createdAt)}.</p>
+        <details>
+          <summary>Show the full comparison</summary>
+          <ReportView report={proposal.report} />
+        </details>
+        <div className="watch-actions">
+          <button type="button" disabled={busy} onClick={() => approve.mutate()}>
+            {approveLabel}
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={busy}
+            onClick={() => dismiss.mutate()}
+          >
+            Dismiss
+          </button>
+        </div>
+      </>
+    );
+  // It updates every ranked package, so it is offered once: in the first group it helps.
+  const updateAt = groups.findIndex((findings) => (latestOf(findings)?.fixed ?? 0) > 0);
 
   return (
-    <section className="panel stack watch-panel" aria-label="Watch">
-      <h3>Watch</h3>
-      {watch.data && <WatchSwitch id={id} enabled={watch.data.enabled} label="Watch this report" />}
-      <p className="hint">
-        Checks the ranked packages daily for new high or critical vulnerabilities, deprecations and
-        a year without a release, and proposes a new version when something changes.
-      </p>
-      {byPackage(open).map((findings) => (
-        <FindingGroup key={`${findings[0]!.package}@${findings[0]!.version}`} findings={findings} />
-      ))}
-      {proposal && (
-        <>
-          <p>Proposed version, made on {formatDate(proposal.createdAt)}:</p>
-          <RankingChanges from={ranking} to={proposal.report.ranking} />
-          <details>
-            <summary>Show the proposed version</summary>
-            <ReportView report={proposal.report} />
-          </details>
-          <div className="watch-actions">
-            <button
-              type="button"
-              disabled={approve.isPending || dismiss.isPending}
-              onClick={() => approve.mutate()}
-            >
-              Approve
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={approve.isPending || dismiss.isPending}
-              onClick={() => dismiss.mutate()}
-            >
-              Dismiss
-            </button>
-          </div>
-        </>
-      )}
-      {error && (
-        <p className="errors" role="alert">
-          {error.message}
+    <>
+      {/* Outside the panel, so the panel's dimming does not dim it. */}
+      {running && <Loader label={running.label} caption={running.caption} />}
+      <section className="panel stack watch-panel" aria-label="Watch" aria-busy={busy}>
+        <h3>Watch</h3>
+        {watch.data && (
+          <WatchSwitch id={id} enabled={watch.data.enabled} label="Watch this report" />
+        )}
+        <p className="hint">
+          Checks the ranked packages daily for new high or critical vulnerabilities, deprecations
+          and a year without a release, and proposes a new version when something changes.
         </p>
-      )}
-    </section>
+        {proposal && !merged && (
+          <section className="watch-proposal" aria-label="Proposal">
+            <h4>{proposalHeadline(ranking, proposal.report.ranking)}</h4>
+            {proposal.report.summary && (
+              <p>
+                <ClaimText claim={proposal.report.summary} />
+              </p>
+            )}
+            {decide('Approve the new ranking')}
+          </section>
+        )}
+        {groups.map((findings, i) => (
+          <FindingGroup
+            key={`${findings[0]!.package}@${findings[0]!.version}`}
+            findings={findings}
+            merged={merged}
+            update={
+              merged
+                ? i === 0 && decide('Approve the update')
+                : i === updateAt && (
+                    <button type="button" disabled={busy} onClick={() => update.mutate()}>
+                      Update the current packages
+                    </button>
+                  )
+            }
+          />
+        ))}
+        {error && (
+          <p className="errors" role="alert">
+            {error.message}
+          </p>
+        )}
+      </section>
+    </>
   );
+}
+
+// The proposal is the update itself: the same package first, and every package with findings ranked
+// at the latest version its findings name. Then the card shows one recommendation.
+function agrees(from: RankedCandidate[], to: RankedCandidate[], groups: WatchFinding[][]) {
+  const top = (ranking: RankedCandidate[]) => ranking.find((c) => c.rank === 1)?.name;
+  if (top(from) !== top(to)) return false;
+  return groups.every((findings) => {
+    const latest = latestOf(findings);
+    const ranked = to.find((c) => c.name === findings[0]!.package);
+    // Only an update that fixes something is one: a latest version that still has it is no update.
+    return latest !== null && latest.fixed > 0 && ranked?.version === latest.version;
+  });
+}
+
+// What the proposal recommends, from the two rankings: "ranks first" is the comparison's rank 1,
+// never our own judgement of which package is better.
+function proposalHeadline(from: RankedCandidate[], to: RankedCandidate[]) {
+  const top = to.find((c) => c.rank === 1)!;
+  return from.find((c) => c.rank === 1)?.name === top.name
+    ? `${top.name} still ranks first in a fresh comparison`
+    : `A different package now ranks first: ${top.name} ${top.version}`;
 }
 
 // How the proposal's ranking differs from the latest version's, one line per package whose place or
@@ -80,11 +150,14 @@ function RankingChanges({ from, to }: { from: RankedCandidate[]; to: RankedCandi
   const lines = rankingChanges(from, to);
   if (lines.length === 0) return null;
   return (
-    <ul className="watch-ranking" aria-label="Ranking changes">
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
-      ))}
-    </ul>
+    <div>
+      <p className="watch-ranking-title">How the ranking changes</p>
+      <ul className="watch-ranking" aria-label="Ranking changes">
+        {lines.map((line) => (
+          <li key={line}>{line}</li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -92,17 +165,17 @@ function rankingChanges(from: RankedCandidate[], to: RankedCandidate[]) {
   const lines: string[] = [];
   for (const next of to) {
     const before = from.find((c) => c.name === next.name);
-    if (!before) lines.push(`${next.name} is new at ${next.rank}`);
-    else if (before.rank !== next.rank)
-      lines.push(`${next.name} moves from ${before.rank} to ${next.rank}`);
-    else if (before.version !== next.version)
-      lines.push(
-        `${next.name} stays ${ordinal(next.rank)}, from ${before.version} to ${next.version}`,
-      );
+    const now = ordinal(next.rank);
+    if (!before) lines.push(`${next.name} is new and ranks ${now}`);
+    else if (before.rank !== next.rank) {
+      const way = next.rank < before.rank ? 'rises' : 'drops';
+      lines.push(`${next.name} ${way} from ${ordinal(before.rank)} to ${now}`);
+    } else if (before.version !== next.version)
+      lines.push(`${next.name} stays ${now}, updated from ${before.version} to ${next.version}`);
   }
   for (const before of from)
     if (!to.some((c) => c.name === before.name))
-      lines.push(`${before.name} is no longer ranked (was ${before.rank})`);
+      lines.push(`${before.name} is no longer ranked (it was ${ordinal(before.rank)})`);
   return lines;
 }
 
@@ -123,37 +196,42 @@ function byPackage(findings: WatchFinding[]) {
   return [...groups.values()];
 }
 
-// One package version: named once, with each source's fetch date once, then its findings.
-function FindingGroup({ findings }: { findings: WatchFinding[] }) {
+// One package version: named once, its update line, each source's fetch date once, then its
+// findings folded under what the update fixes.
+function FindingGroup(props: { findings: WatchFinding[]; merged: boolean; update: ReactNode }) {
+  const { findings, merged, update } = props;
   const { package: name, version } = findings[0]!;
   const allBefore = findings.every((f) => f.alreadyThere);
+  const latest = latestOf(findings);
   // Each source and fetch date once; every card links to its own page at that source.
   const sources = [
     ...new Set(findings.map(({ facts: f }) => `${f.source}, fetched ${formatDate(f.fetchedAt)}.`)),
   ];
   return (
     <section className="watch-group" aria-label={`${name} ${version}`}>
-      <details open>
-        <summary className="watch-group-head">
-          <h4>{`${name} ${version}`}</h4>
-          <span className="watch-count">{countText(findings)}</span>
-        </summary>
-        <GroupVerdict findings={findings} />
-        <p className="hint">
-          {sources.map((s) => (
-            <span key={s} className="watch-source">
-              {s}
-            </span>
-          ))}
-          {allBefore && <span className="watch-source">{ALREADY_THERE}.</span>}
-        </p>
+      <div className="watch-group-head">
+        <h4>{`${name} ${version}`}</h4>
+        <span className="watch-count">{countText(findings)}</span>
+      </div>
+      {latest && <GroupVerdict name={name} recorded={version} latest={latest} merged={merged} />}
+      {update}
+      <p className="hint">
+        {sources.map((s) => (
+          <span key={s} className="watch-source">
+            {s}
+          </span>
+        ))}
+        {allBefore && <span className="watch-source">{ALREADY_THERE}.</span>}
+      </p>
+      <details>
+        <summary>{foldLabel(findings, latest)}</summary>
         <ul className="watch-findings">
           {findings.map((finding) => (
             <FindingItem
               key={finding.id}
               finding={finding}
               showBefore={!allBefore}
-              showLatest={latestOf(findings)?.showTags ?? false}
+              showLatest={latest?.showTags ?? false}
               showProposal={proposalMixed(findings)}
             />
           ))}
@@ -161,6 +239,21 @@ function FindingGroup({ findings }: { findings: WatchFinding[] }) {
       </details>
     </section>
   );
+}
+
+// "11 advisories fixed" when the latest version fixes them all, else just how many.
+function foldLabel(findings: WatchFinding[], latest: Latest | null) {
+  const n = findings.length;
+  const advisories = findings.every((f) => f.kind === 'vulnerability');
+  const noun = advisories
+    ? n === 1
+      ? 'advisory'
+      : 'advisories'
+    : n === 1
+      ? 'finding'
+      : 'findings';
+  const fixesAll = latest !== null && latest.total === n && latest.still === 0;
+  return `${n} ${noun}${fixesAll ? ' fixed' : ''}`;
 }
 
 // What the latest version does about a group's findings, from their fetched facts. OSV not listing
@@ -211,89 +304,97 @@ const major = (version: string) => version.split('.')[0];
 
 const toneClass = { clean: 'status-ok', mixed: 'status-warning', none: 'status-danger', plain: '' };
 
-// The group's leading line, written by code from the findings' facts, never by the model: "Update
-// to" when the latest version fixes at least one, with how many it fixes and adds; or that it
-// still has them all. Then what a pending proposal ranks for the package.
-function GroupVerdict({ findings }: { findings: WatchFinding[] }) {
-  const { package: name, version } = findings[0]!;
-  const latest = latestOf(findings);
+// The group's leading line, written by code from the findings' facts, never by the model: "If you
+// keep <package>: update to <latest>" when the latest version fixes at least one, with a checklist
+// of what it fixes and adds; or that it still has them all. A pending proposal is said in the
+// proposal block.
+function GroupVerdict(props: { name: string; recorded: string; latest: Latest; merged: boolean }) {
+  const { name, recorded, latest, merged } = props;
+  const checks = checklist(recorded, latest);
   return (
-    <>
-      {latest && (
-        <p
-          className={`watch-verdict watch-verdict-${latest.tone} ${toneClass[latest.tone]}`}
-          role="note"
-        >
-          {latest.tone !== 'plain' && (
-            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-              {latest.tone === 'clean' ? (
-                <path d="m3 8.5 3 3 7-7" />
-              ) : (
-                <path d="M8 1.5 15 14H1L8 1.5Zm0 4v4m0 2v.5" />
-              )}
-            </svg>
-          )}
-          <span>
-            <strong>{headline(name, latest)}</strong> <span>{details(version, latest)}</span>
-          </span>
-        </p>
+    <div
+      className={`watch-verdict watch-verdict-${latest.tone} ${toneClass[latest.tone]}`}
+      role="note"
+    >
+      <strong>
+        {latest.fixed === 0
+          ? `${name} ${latest.version}, the latest version, still has ${latest.total === 1 ? 'it' : `all ${latest.total}`}.`
+          : merged
+            ? `Update ${name} to ${latest.version}`
+            : `If you keep ${name}: update to ${latest.version}`}
+      </strong>
+      {checks.length > 0 && (
+        <ul className="watch-checklist">
+          {checks.map(({ text, level }) => (
+            <li key={text} className={levelClass[level]}>
+              <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                {levelIcon[level]}
+              </svg>
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
       )}
-      <ProposalLine findings={findings} />
-    </>
+    </div>
   );
 }
 
 type Latest = NonNullable<ReturnType<typeof latestOf>>;
 
-function headline(name: string, latest: Latest) {
-  const { version, vulnerabilities, added } = latest;
-  if (latest.fixed === 0) {
-    const all = latest.total === 1 ? 'it' : `all ${latest.total}`;
-    return `${name} ${version}, the latest version, still has ${all}.`;
-  }
-  if (vulnerabilities.length === 0) return `Update to ${name} ${version}.`;
+// ok: a check mark; risk: the warning sign; info: a caution that is no risk in itself (a major
+// version may need code changes), so it does not look like one.
+type Level = 'ok' | 'risk' | 'info';
+const levelClass = { ok: 'status-ok', risk: 'status-warning', info: 'watch-check-info' };
+const levelIcon = {
+  ok: <path d="m3 8.5 3 3 7-7" />,
+  risk: <path d="M8 1.5 15 14H1L8 1.5Zm0 4v4m0 2v.5" />,
+  info: <path d="M8 1.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13Zm0 6v4m0-6.5v.5" />,
+};
+
+// What updating changes, each item a fetched fact; the added count is left out when unknown.
+function checklist(recorded: string, latest: Latest) {
+  if (latest.fixed === 0) return [];
+  const { vulnerabilities, added } = latest;
   const n = vulnerabilities.length;
-  const fixedCount = vulnerabilities.filter((f) => !f.facts.latest!.stillHas).length;
-  const fixes =
-    fixedCount < n
-      ? `it fixes ${fixedCount} of these ${n} vulnerabilities`
-      : n === 1
-        ? 'it fixes this vulnerability'
-        : `it fixes all ${n} vulnerabilities`;
-  const adds =
-    added === undefined
-      ? ''
-      : added === 0
-        ? ' and adds no high or critical one'
-        : `, but has ${added} new high or critical ${added === 1 ? 'one' : 'ones'}`;
-  return `Update to ${name} ${version}: ${fixes}${adds}.`;
-}
-
-function details(recorded: string, latest: Latest) {
-  if (latest.fixed === 0) return '';
-  const stillThere = latest.vulnerabilities.filter((f) => f.facts.latest!.stillHas).length;
-  return [
-    stillThere > 0 && `${stillThere} ${stillThere === 1 ? 'is' : 'are'} still there, marked below.`,
-    latest.deprecation &&
-      `${latest.version} ${latest.deprecation.facts.latest!.stillHas ? 'is deprecated too' : 'is not deprecated'}.`,
-    major(latest.version) !== major(recorded) && `This is a major version change from ${recorded}.`,
-  ]
-    .filter(Boolean)
-    .join(' ');
-}
-
-function ProposalLine({ findings }: { findings: WatchFinding[] }) {
-  const { package: name } = findings[0]!;
-  const answers = findings.flatMap((f) => (f.proposal ? [f.proposal] : []));
-  if (answers.length === 0) return null;
-  const ranked = answers[0]!.version;
-  if (!ranked) return <p className="hint">{`The proposed version does not rank ${name}.`}</p>;
-  const still = answers.filter((a) => a.stillHas).length;
-  const has =
-    still === 0
-      ? 'which has none of these.'
-      : `which still has ${still} of these ${answers.length}.`;
-  return <p className="hint">{`The proposed version ranks ${name} ${ranked}, ${has}`}</p>;
+  const fixed = vulnerabilities.filter((f) => !f.facts.latest!.stillHas).length;
+  const items: { text: string; level: Level }[] = [];
+  if (n > 0) {
+    items.push(
+      fixed < n
+        ? {
+            text: `Fixes ${fixed} of these ${n} vulnerabilities; ${n - fixed} ${n - fixed === 1 ? 'is' : 'are'} still there, marked below`,
+            level: 'risk',
+          }
+        : {
+            text: n === 1 ? 'Fixes this vulnerability' : `Fixes all ${n} vulnerabilities`,
+            level: 'ok',
+          },
+    );
+    if (added !== undefined) {
+      items.push(
+        added === 0
+          ? { text: 'Adds no high or critical vulnerability', level: 'ok' }
+          : {
+              text: `Adds ${added} new high or critical ${added === 1 ? 'vulnerability' : 'vulnerabilities'}`,
+              level: 'risk',
+            },
+      );
+    }
+  }
+  if (latest.deprecation) {
+    const still = latest.deprecation.facts.latest!.stillHas;
+    items.push({
+      text: `${latest.version} ${still ? 'is deprecated too' : 'is not deprecated'}`,
+      level: still ? 'risk' : 'ok',
+    });
+  }
+  if (major(latest.version) !== major(recorded)) {
+    items.push({
+      text: `Major version change from ${recorded}: check the changelog`,
+      level: 'info',
+    });
+  }
+  return items;
 }
 
 function countText(findings: WatchFinding[]) {

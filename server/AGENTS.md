@@ -24,7 +24,8 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   hide.
 - `GET /api/usage` (same flag): the signed-in user's AI usage from `ai_usage` only, as
   `UsageResponse` (`shared/`): per UTC day with usage in the last 30 days, newest first, the
-  reports run (rows with source `query_expansion`: every report and refresh makes that call once),
+  reports run (rows with source `query_expansion` or `package_update`: every report and refresh
+  makes the first once, every update of the current packages the second),
   and tokens (prompt plus completion), plus today's reports and the daily cap in reports
   (`USER_DAILY_REPORTS`), and no cost: the user does not pay for it; `usageOf()` in
   `src/usage.ts`. 401 without a session.
@@ -60,7 +61,8 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   and answers with server-sent events: `step` (`{ tool }`) per tool call, then `reply` (the stored
   `ChatMessage`) or `error` (`{ error }`). Turns do not count as reports and the hourly report
   limit does not apply to them.
-- `GET`, `PUT /api/reports/:id/watch` and `POST /api/reports/:id/watch/approve` and `/dismiss`
+- `GET`, `PUT /api/reports/:id/watch` and `POST /api/reports/:id/watch/approve`, `/dismiss` and
+  `/update`
   (while `watch` is not off, for signed-in users `accounts` and `watch` are on for; anyone else
   gets 404): the watch of a saved report (agents plan, Part 5; `src/watch/routes.ts`). Each
   checks, before any work, 401 without a session, then 404 unless it is the caller's unexpired
@@ -73,7 +75,12 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
   `OwnedReport`; 404 without a pending proposal, or with one built from an older version (a
   refresh landed during its investigation), which it drops. `dismiss` deletes the proposal and marks its
   findings (those raised before it was made) dismissed (204), so they are not raised again; 404
-  without a pending proposal. While `watch` is on for the user,
+  without a pending proposal. `update` ("Update the current packages") also takes the
+  hourly report limit and the daily cap, like a refresh, then runs `saveReportVersion` with the
+  latest version's ranked names and source `watch`: each at its latest version, no other
+  candidate, no agent; its comparison is recorded as `package_update`, and the new version drops a
+  pending proposal. It returns the `OwnedReport`; a ranked package npm no longer has is a
+  `ToolError` the app maps to 404 naming it (400 for bad input). While `watch` is on for the user,
   `GET /api/reports` adds `watched` and `proposal` to each summary.
 - `POST /api/reports/:id/share` (while `accounts` or `report-links` is not off) creates the share
   link, or returns the existing one: for the owner of a signed-in report while `accounts` is on for
@@ -153,7 +160,7 @@ failing the request.
   file are written.
 - `ai_usage` (`src/db/schema.ts`): one row per AI call, with the signed-in user or none and the
   saved report or none (`report_id`, no foreign key: the row is written before the report row
-  exists); the daily caps count its `query_expansion` rows and read no other table. It is
+  exists); the daily caps count its `query_expansion` and `package_update` rows and read no other table. It is
   separate from `events`, which is never linked to users.
 - Schema changes: edit `src/db/schema.ts`, run `pnpm db:generate`, and commit the generated
   migration in `drizzle/` with the pull request. Never `drizzle-kit push`, never change the
@@ -326,7 +333,8 @@ failing the request.
   (reports per hour, anonymous reports per IP per day, and the daily caps of 10 per signed-in user
   and 400 shared by all anonymous use) and `checkDailyCap`, which counts today's (UTC) `ai_usage`
   rows with source `query_expansion` (one per report or refresh, written even when the report then
-  fails) for the user, or for all anonymous use, before any AI call: 429 at or above the cap, 503
+  fails) or `package_update` (`REPORT_SOURCES`: the comparison call of an update of the current
+  packages, which makes no query expansion; `setPackageUpdate()` in `src/usage.ts` names it) for the user, or for all anonymous use, before any AI call: 429 at or above the cap, 503
   when the database cannot be reached, so no report runs unchecked. The rule itself is
   `dailyCapReached(userId)`, which MCP's `createReport` calls too; the limit messages and
   `MCP_TOOL_CALLS_PER_HOUR` live here as well.
