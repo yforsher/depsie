@@ -415,7 +415,14 @@ ranking undici first, for $0.0029. The card then recommended "Update to axios 1.
 proposal ranked undici first, which led to the OpenSpec change `watch-card-recommendations`: the
 proposal shown first and apart, the update facts per package, and "Update the current packages".
 The check finishes with the new card live: the user approves or dismisses the proposal, and the
-next scheduled run raises nothing. Turning it on for everyone is a later decision.
+next scheduled run raises nothing.
+
+Flag: `watch` turned on for every signed-in user (`FEATURE_WATCH=on`) on 2026-12-07 by the
+user's decision, after `watch-card-recommendations` was released (#54, archived in #55): on the
+service, revision `depsie-00092-yur` after the "Smoke live" run passed, and on the job
+`depsie-watch`. The watch stays opt-in per report, with the limits in code (one run a day, 3
+investigations per user and 100 across all users a day). The live check on the prepared report
+finishes with the next scheduled runs.
 
 ## Part 6: Chat edits a saved report
 
