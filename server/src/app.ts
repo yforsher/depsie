@@ -47,6 +47,7 @@ import {
   revokeShareLink,
   saveReport,
 } from './reports.js';
+import { ToolError } from './tools.js';
 import { markSaved, requestSpan } from './tracing.js';
 import { setUsageReport, usageOf, usageUser } from './usage.js';
 import { loadUser, type User } from './users.js';
@@ -170,11 +171,15 @@ export function createApp(clientDir: string) {
         if (isOn(flags.watch, loginOf(res))) next();
         else next('route');
       };
-      const watch = watchRoutes([...withUser, requireAccounts, requireWatch]);
+      const watch = watchRoutes(
+        [...withUser, requireAccounts, requireWatch],
+        [usageUser, reportLimiter, checkDailyCap],
+      );
       app.get('/api/reports/:id/watch', ...watch.read);
       app.put('/api/reports/:id/watch', ...watch.toggle);
       app.post('/api/reports/:id/watch/approve', ...watch.approve);
       app.post('/api/reports/:id/watch/dismiss', ...watch.dismiss);
+      app.post('/api/reports/:id/watch/update', ...watch.update);
     }
 
     // 401, not 404, without a session: there is no report id to hide.
@@ -403,6 +408,7 @@ export function createApp(clientDir: string) {
 
   app.use(aiErrorHandler);
   app.use(npmErrorHandler);
+  app.use(toolErrorHandler);
   app.use(unexpectedErrorHandler);
 
   return app;
@@ -437,6 +443,12 @@ const npmErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
   if (!(error instanceof NpmError)) return next(error);
   log(`npm search failed: ${error.message}`, 'ERROR');
   res.status(502).json({ error: error.message });
+};
+
+// A tool run by a route ("Update the current packages") names what it could not find or read.
+const toolErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
+  if (!(error instanceof ToolError)) return next(error);
+  res.status(error.kind === 'not_found' ? 404 : 400).json({ error: error.message });
 };
 
 // Report ids are uuids; anything else cannot exist, and Postgres would reject it as a uuid.

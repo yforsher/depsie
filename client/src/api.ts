@@ -140,6 +140,14 @@ export async function approveProposal(id: string): Promise<OwnedReport> {
   return res.json() as Promise<OwnedReport>;
 }
 
+// "Update the current packages": a new version comparing the ranked packages at their latest
+// versions; its errors read as a refresh's (429 for the hourly or daily limit).
+export async function updatePackages(id: string): Promise<OwnedReport> {
+  const res = await fetch(`/api/reports/${id}/watch/update`, { method: 'POST' });
+  if (!res.ok) throw new Error(await errorMessage(res));
+  return res.json() as Promise<OwnedReport>;
+}
+
 export async function dismissProposal(id: string): Promise<void> {
   const res = await fetch(`/api/reports/${id}/watch/dismiss`, { method: 'POST' });
   if (!res.ok) throw new Error(`The proposal could not be dismissed (status ${res.status}).`);

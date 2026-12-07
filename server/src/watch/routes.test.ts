@@ -4,9 +4,11 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import type { Report } from 'shared';
 import request from 'supertest';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app.js';
 import { db, openDatabase } from '../db/client.js';
+import { fakeFetch } from '../fixtureResponses.js';
+import { USER_DAILY_REPORTS } from '../limits.js';
 import { appendVersion, saveReport } from '../reports.js';
 import { signedInUser } from '../testUsers.js';
 import type { PackageFacts } from './facts.js';
@@ -315,5 +317,133 @@ describe('watch routes', () => {
     expect(byId(on.body).get(id)).toMatchObject({ watched: true, proposal: true });
     expect(byId(on.body).get(plain)).toMatchObject({ watched: false, proposal: false });
     expect(byId(off.body).get(id)).not.toHaveProperty('watched');
+  });
+});
+
+// "Update the current packages": the ranked packages at their latest versions, compared again.
+describe('POST /api/reports/:id/watch/update', () => {
+  const NAME = '@hookform/resolvers';
+  const ranked = {
+    ...report,
+    ranking: [{ rank: 1, name: NAME, version: '5.0.0' }],
+  } as unknown as Report;
+
+  async function rankedReport(userId: string) {
+    const id = crypto.randomUUID();
+    await saveReport(id, userId, { need: report.need, framework: 'Node' }, ranked);
+    return id;
+  }
+
+  const calls = () => vi.mocked(fetch).mock.calls.map(([url]) => String(url));
+  const update = (app: ReturnType<typeof appWith>, id: string, cookie: string) =>
+    request(app).post(`/api/reports/${id}/watch/update`).set('Cookie', cookie);
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(fakeFetch));
+  });
+  afterEach(async () => {
+    vi.unstubAllGlobals();
+    await db().execute(sql`delete from ai_usage`);
+  });
+
+  it('adds a version comparing exactly the ranked packages at their latest versions', async () => {
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+
+    const response = await update(app, id, alice.cookie);
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ id, version: 2 });
+    expect(response.body.versions.map((v: { source: string }) => v.source)).toEqual([
+      'pipeline',
+      'watch',
+    ]);
+    const latest = calls().filter((url) => url.endsWith('/latest'));
+    expect(latest).toHaveLength(1);
+    expect(decodeURIComponent(latest[0]!)).toContain(NAME);
+    // No query expansion: one AI call, the comparison, counted as the report.
+    expect(calls().filter((url) => url.includes('openrouter'))).toHaveLength(1);
+    await vi.waitFor(async () =>
+      expect((await db().execute(sql`select source from ai_usage`)).rows).toEqual([
+        { source: 'package_update' },
+      ]),
+    );
+  });
+
+  // Like refresh: the request and the saved id are in the log, so its trace can be found.
+  it('logs the update and the saved report id', async () => {
+    const logged = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+
+    await update(app, id, alice.cookie);
+
+    const messages = logged.mock.calls.map(([line]) => JSON.parse(String(line)).message);
+    expect(messages).toContain('package update received: 1 packages');
+    expect(messages).toContain(`report saved: ${id}`);
+    logged.mockRestore();
+  });
+
+  it("answers 404 for another user's report, with no outside call", async () => {
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const bob = await signedInUser('bob');
+    const id = await rankedReport(alice.id);
+
+    expect((await update(app, id, bob.cookie)).status).toBe(404);
+    expect(calls()).toEqual([]);
+  });
+
+  it('answers 404 while watch is not on for the user', async () => {
+    const app = appWith('bob');
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+
+    expect((await update(app, id, alice.cookie)).status).toBe(404);
+    expect(calls()).toEqual([]);
+  });
+
+  it('drops a pending proposal', async () => {
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+    await saveProposal(id, alice.id, 1, proposed, snapshot);
+
+    expect((await update(app, id, alice.cookie)).status).toBe(200);
+    expect(await findProposal(id, alice.id)).toBeNull();
+  });
+
+  // A ranked package unpublished since the report: the owner learns which one, not a bare 500.
+  it('answers 404 naming a ranked package npm no longer has, with no AI call', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init?: RequestInit) =>
+        url.endsWith('/latest') ? new Response('Not Found', { status: 404 }) : fakeFetch(url, init),
+      ),
+    );
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+
+    const response = await update(app, id, alice.cookie);
+
+    expect(response.status).toBe(404);
+    expect(response.body.error).toContain(NAME);
+    expect(calls().some((url) => url.includes('openrouter'))).toBe(false);
+  });
+
+  it('answers 429 at the daily cap, with no AI call', async () => {
+    const app = appWith();
+    const alice = await signedInUser('alice');
+    const id = await rankedReport(alice.id);
+    for (let i = 0; i < USER_DAILY_REPORTS; i++) {
+      await db().execute(sql`insert into ai_usage (user_id, source, model, prompt_tokens,
+        completion_tokens, cost) values (${alice.id}, 'query_expansion', 'm', 1, 1, 0)`);
+    }
+
+    expect((await update(app, id, alice.cookie)).status).toBe(429);
+    expect(calls().some((url) => url.includes('openrouter'))).toBe(false);
   });
 });

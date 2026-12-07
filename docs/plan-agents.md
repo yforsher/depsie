@@ -406,6 +406,17 @@ approved one and dismissed another, and the next run raised nothing new. The run
 waits for the user to turn `watch` on for their login on the service and the job, and to resume
 the paused `depsie-watch-daily` schedule.
 
+Flag: `watch` turned on for the user's login only (`FEATURE_WATCH=yforsher`) on 2026-12-07 by the
+user's decision, on the service (revision `depsie-00088-wed`, after the "Smoke live" run passed)
+and on the job `depsie-watch`; the `depsie-watch-daily` schedule was resumed. Live check so far:
+a prepared report ranking axios 0.21.1 was watched, and a run started by hand (execution
+`depsie-watch-dxhmx`) raised its 11 high vulnerabilities, investigated once and proposed a version
+ranking undici first, for $0.0029. The card then recommended "Update to axios 1.22.0" while the
+proposal ranked undici first, which led to the OpenSpec change `watch-card-recommendations`: the
+proposal shown first and apart, the update facts per package, and "Update the current packages".
+The check finishes with the new card live: the user approves or dismisses the proposal, and the
+next scheduled run raises nothing. Turning it on for everyone is a later decision.
+
 ## Part 6: Chat edits a saved report
 
 - [ ] The chat can change the report ("add an option with no dependencies", "drop the second

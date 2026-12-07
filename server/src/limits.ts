@@ -1,4 +1,4 @@
-import { and, count, eq, isNull } from 'drizzle-orm';
+import { and, count, eq, inArray, isNull } from 'drizzle-orm';
 import type { RequestHandler } from 'express';
 import { db } from './db/client.js';
 import { aiUsage } from './db/schema.js';
@@ -27,19 +27,21 @@ export function utcToday() {
 }
 
 // Today's AI calls of one source by one signed-in user, or by all anonymous use together.
-async function callsToday(userId: string | null, source: string) {
+async function callsToday(userId: string | null, sources: string[]) {
   const owner = userId ? eq(aiUsage.user_id, userId) : isNull(aiUsage.user_id);
   const [row] = await db()
     .select({ calls: count() })
     .from(aiUsage)
-    .where(and(owner, eq(aiUsage.source, source), eq(aiUsage.day, utcToday())));
+    .where(and(owner, inArray(aiUsage.source, sources), eq(aiUsage.day, utcToday())));
   // A count always returns one row.
   return row!.calls;
 }
 
 // Every report and refresh makes one query expansion call first, recorded even when the report
-// then fails.
-const reportsToday = (userId: string | null) => callsToday(userId, 'query_expansion');
+// then fails; an update of the current packages makes one package_update call instead.
+export const REPORT_SOURCES = ['query_expansion', 'package_update'];
+
+const reportsToday = (userId: string | null) => callsToday(userId, REPORT_SOURCES);
 
 export const DAILY_CAP_REACHED =
   'The daily limit for reports was reached; it resets at midnight UTC.';
@@ -63,7 +65,7 @@ export const CHAT_TOKENS_PER_TURN = 60_000;
 export const CHAT_HISTORY_MESSAGES = 10;
 export const CHAT_CAP_REACHED = `The daily limit of ${CHAT_TURNS_PER_DAY} chat turns was reached; it resets at midnight UTC.`;
 
-export const chatTurnsToday = (userId: string) => callsToday(userId, 'chat_turn');
+export const chatTurnsToday = (userId: string) => callsToday(userId, ['chat_turn']);
 
 // Throws when the database cannot be read, so no turn runs unchecked.
 export async function chatCapReached(userId: string) {

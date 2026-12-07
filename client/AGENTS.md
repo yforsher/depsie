@@ -31,7 +31,8 @@ as a new report), `GET`/`DELETE /api/s/:shareId` (a shared report, delete by lin
 `GET`/`POST /api/keys` and `DELETE /api/keys/:id` (the user's API keys for MCP; a new key is in
 the `POST` answer only), `GET`/`POST /api/reports/:id/chat` (the chat about a saved report; `POST`
 answers with server-sent events: `step`, then `reply` or `error`), `GET`/`PUT /api/reports/:id/watch`
-and `POST /api/reports/:id/watch/approve` and `/dismiss` (the watch of a saved report), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
+and `POST /api/reports/:id/watch/approve`, `/dismiss` and `/update` (the watch of a saved report;
+`/update` is Update the current packages, with the same errors as a refresh), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
 `/signin` is shown even while no sign-in button is).
 Show a clear message for each error: 400 (invalid input), 429 (hourly or daily limit), 502 (AI
 failure), 503 (reports unavailable while the database is down).
@@ -144,8 +145,8 @@ label or icon, never color alone.
   `fetchFeatures()` reads `GET /api/features`; `changeShareLink()`, `fetchOwnedReport()` and
   `fetchSharedReport()` (null on 404), `deleteSharedReport()`; `fetchReports()`, `deleteReport()` and
   `refreshReport()` (its errors read as `fetchReport()`'s); `fetchUsage()`; `fetchApiKeys()`,
-  `createApiKey()` and `revokeApiKey()`; `fetchWatch()`, `setWatch()`, `approveProposal()` (returns
-  the new version) and `dismissProposal()`; `fetchChat()` and `sendChat(id, message, onStep)`, which
+  `createApiKey()` and `revokeApiKey()`; `fetchWatch()`, `setWatch()`, `approveProposal()` and `updatePackages()` (both return
+  the new version; the latter's errors read as a refresh's) and `dismissProposal()`; `fetchChat()` and `sendChat(id, message, onStep)`, which
   reads the turn's event stream from the `POST` body with `fetch` (EventSource is GET only),
   calls `onStep` per tool call and returns the reply, or throws the server's message (400, 429,
   503 before the stream, or its `error` event).
@@ -175,28 +176,32 @@ label or icon, never color alone.
   it; a failed delete stays on the page with its message.
 - `src/components/WatchPanel.tsx`: the watch of the latest version of an owner's saved report
   while `watch` is on (not on an earlier version, an older format or a shared report): the
-  per-report switch (`WatchSwitch`, also used by the reports list), the open findings in a
-  collapsible group per package version (open at first; its source and fetch date once), a card
-  each: OSV's severity in sentence case ("High"; "Critical" stronger, filled) or "No severity
-  given in OSV" (never a severity of our own), whether the latest version still has it, OSV's
-  summary as fetched (unquoted; "No summary given in OSV" without one) or npm's deprecation
-  message in quotes (the author's words), a link to the advisory on OSV (the id in its accessible
-  name and tooltip; no copy button, the page shows the id and its aliases) or to the npm page,
-  and "already there when the watch started" for the first check of an older report, once for
-  the group when it holds for all. Each group leads with one line written in code from the
-  findings' facts (`GroupVerdict`): "Update to <package> <latest>" when the latest version fixes at
-  least one, with how many it fixes and how many high or critical ones it adds (left out for
-  findings raised before that count was kept), marked clean only when it fixes all and adds none;
-  or that it still has them all. Then a deprecation on its own, a major version change when there
-  is one, and what a pending proposal ranks for the package; card tags read "Fixed in" or "Still
-  in" the latest version; a card shows its own latest-version or proposal
-  tag only when the group's line cannot speak for all of its findings. Then a pending proposal:
-  a "Ranking changes" list worked out in code from the latest version's ranking (passed in by
-  `SavedReportPage`) and the proposal's, one line per package that moves, is new, is no longer
-  ranked or keeps its rank on another version (none when nothing changes), and the proposal in
-  `ReportView` inside a closed `<details>`, with Approve (the answer becomes the page's data as
-  the new latest version, labelled `watch`) and Dismiss. Both refresh the watch and the reports
-  list.
+  per-report switch (`WatchSwitch`, also used by the reports list), then two recommendations, each
+  written in code, never by the model. First, a pending proposal (region "Proposal"): "A different
+  package now ranks first: <name> <version>" or "<name> still ranks first in a fresh comparison"
+  (the comparison's rank 1, not our judgement), the proposal's summary with its sources
+  (`ClaimText`), a "Ranking changes" list from the latest version's ranking (passed in by
+  `SavedReportPage`) and the proposal's (one line per package that moves, is new, is no longer
+  ranked or keeps its rank on another version; none when nothing changes), the date, the full
+  comparison in a closed `<details>`, "Approve the new ranking" and Dismiss. Then one group per
+  package version with open findings: its name and counts, a line (`GroupVerdict`) reading "If you
+  keep <package>: update to <latest>" when the latest version fixes at least one, with a checklist
+  (what it fixes, how many high or critical ones it adds, left out for findings raised before that
+  count was kept, a deprecation on its own, a major version change), marked clean only when it fixes
+  all and adds none, or that it still has them all; "Update the current packages" once per card, in
+  the first group it helps (a new version comparing the ranked packages at their latest versions);
+  each source and fetch date once and "already there when the watch started" once when it holds for
+  all; and the cards folded under "N advisories fixed" (or just how many). A card: OSV's severity in
+  sentence case ("High"; "Critical" stronger, filled) or "No severity given in OSV", OSV's summary
+  as fetched (unquoted; "No summary given in OSV" without one) or npm's deprecation message in
+  quotes (the author's words), a link to the advisory on OSV (the id in its accessible name and
+  tooltip) or to the npm page, and "Fixed in" / "Still in" the latest version or "Still in" / "Not
+  in the proposal" only when the group's line cannot speak for all its findings. When the proposal
+  keeps the same package first and ranks every package with findings at its latest version, the
+  two merge: the line reads "Update <package> to <latest>", the first group holds the ranking
+  changes, "Approve the update" and Dismiss, and there is no proposal region and no update button.
+  Approve and update make the page's data the new latest version (labelled `watch`); every action
+  refreshes the watch and the reports list.
 - `src/components/ChatPanel.tsx`: the chat about the report, on the latest version of an owner's
   saved report while `chat` is on (not on an earlier version, an older format or a shared report).
   From 960px wide it is a second column beside the report, held in view while the report scrolls,

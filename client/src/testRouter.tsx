@@ -20,7 +20,7 @@ export const alice: Me = {
 export function stubServer(
   features: FeaturesResponse,
   me: Me | null,
-  answers: Record<string, (init?: RequestInit) => Response> = {},
+  answers: Record<string, (init?: RequestInit) => Response | Promise<Response>> = {},
 ) {
   const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
     const url = String(input instanceof Request ? input.url : input);
