@@ -29,7 +29,7 @@ it('builds the events table on an empty database and applies each migration once
     'status',
   ]);
   const applied = await client.query('select * from drizzle.__drizzle_migrations');
-  expect(applied.rows).toHaveLength(10);
+  expect(applied.rows).toHaveLength(11);
 });
 
 it('builds the ai_usage table, one row per AI call', async () => {

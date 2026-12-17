@@ -56,16 +56,22 @@ const indexRoute = createRoute({
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/signin',
-  // Better Auth sends a sign-in that did not complete back here with ?error=<code>.
-  validateSearch: (search: Record<string, unknown>): { error?: string } => ({
+  // Better Auth sends a sign-in that did not complete back here with ?error=<code>, and
+  // ?provider=gitlab when it was GitLab's.
+  validateSearch: (search: Record<string, unknown>): { error?: string; provider?: 'gitlab' } => ({
     error: typeof search.error === 'string' ? search.error : undefined,
+    provider: search.provider === 'gitlab' ? 'gitlab' : undefined,
   }),
   component: function SignIn() {
     const settled = useFeaturesSettled();
     const signIn = useSignIn();
-    const { error } = useSearch({ from: '/signin' });
+    const { error, provider } = useSearch({ from: '/signin' });
     if (!settled) return <Loader label="Loading page" />;
-    return signIn ? <SignInPage failed={!!error} /> : <Navigate to="/" replace />;
+    return signIn ? (
+      <SignInPage failed={!!error} provider={provider} />
+    ) : (
+      <Navigate to="/" replace />
+    );
   },
 });
 

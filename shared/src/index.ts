@@ -136,9 +136,9 @@ export const reportRequestSchema = z.object({
 });
 export type ReportRequest = z.infer<typeof reportRequestSchema>;
 
-// Each flag is turned on by FEATURE_<NAME>=on on the server; accounts, mcp and chat can also be a list of
-// GitHub logins (see server/src/features.ts).
-export const features = ['report-links', 'accounts', 'mcp', 'chat', 'watch'] as const;
+// Each flag is turned on by FEATURE_<NAME>=on on the server; most can also be a list of
+// logins (see server/src/features.ts).
+export const features = ['report-links', 'accounts', 'gitlab', 'mcp', 'chat', 'watch'] as const;
 export type Feature = (typeof features)[number];
 
 /** GET /api/features */
@@ -147,6 +147,8 @@ export interface FeaturesResponse {
   enabled: Feature[];
   /** Sign-in works (accounts on, or a list of logins): /signin is shown even without a button. */
   signIn: boolean;
+  /** Sign-in with GitLab works (gitlab on, or a list of logins), even without a button. */
+  gitlabSignIn?: true;
 }
 
 /** GET /api/keys: one of the user's API keys for the MCP endpoint, never the key itself. */
@@ -161,13 +163,19 @@ export interface CreatedApiKey extends ApiKey {
   key: string;
 }
 
-/** GET /api/me: the signed-in user, from GitHub; null when nobody is signed in. */
+/** Where an account can come from. */
+export type Provider = 'github' | 'gitlab';
+
+/** GET /api/me: the signed-in user, from GitHub or GitLab; null when nobody is signed in. */
 export interface Me {
   id: string;
   name: string;
+  /** The GitHub login when the account has one, else the GitLab login. */
   login: string;
   image: string | null;
   email: string;
+  /** The providers the user has signed in with; the login belongs to the first. */
+  providers: Provider[];
 }
 
 /** Points at one fetched data field; the server checks it exists for the report. */

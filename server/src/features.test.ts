@@ -11,6 +11,7 @@ describe('readFlags', () => {
       mcp: false,
       chat: false,
       watch: false,
+      gitlab: false,
     });
   });
 
@@ -25,6 +26,7 @@ describe('readFlags', () => {
       mcp: false,
       chat: false,
       watch: false,
+      gitlab: false,
     });
   });
 
@@ -66,6 +68,21 @@ describe('readFlags', () => {
     expect(enabledFor(flags, 'bob')).toEqual([]);
   });
 
+  it('reads gitlab as on, off or a list of logins while accounts is on', () => {
+    const gitlab = (value?: string) =>
+      readFlags({ FEATURE_ACCOUNTS: 'on', FEATURE_GITLAB: value }).gitlab;
+    expect(gitlab('on')).toBe(true);
+    expect(gitlab('off')).toBe(false);
+    expect(gitlab()).toBe(false);
+    expect(gitlab('Alice, bob')).toEqual(['alice', 'bob']);
+  });
+
+  it('leaves gitlab off unless accounts is on for everyone', () => {
+    expect(readFlags({ FEATURE_GITLAB: 'on' }).gitlab).toBe(false);
+    expect(readFlags({ FEATURE_ACCOUNTS: 'alice', FEATURE_GITLAB: 'on' }).gitlab).toBe(false);
+    expect(readFlags({ FEATURE_ACCOUNTS: 'alice', FEATURE_GITLAB: 'alice' }).gitlab).toBe(false);
+  });
+
   it('still leaves report-links off for a list of logins', () => {
     expect(readFlags({ FEATURE_REPORT_LINKS: 'alice' })['report-links']).toBe(false);
   });
@@ -85,6 +102,14 @@ describe('enabledFor', () => {
 
   it('lists a flag that is on for everyone', () => {
     expect(enabledFor(readFlags({ FEATURE_ACCOUNTS: 'on' }))).toEqual(['accounts']);
+  });
+
+  it('lists gitlab only while it is on for everyone', () => {
+    const withGitlab = (value: string) =>
+      readFlags({ FEATURE_ACCOUNTS: 'on', FEATURE_GITLAB: value });
+    expect(enabledFor(withGitlab('on'))).toEqual(['accounts', 'gitlab']);
+    // The list holds GitLab logins; the login given here is the GitHub one, maybe someone else's.
+    expect(enabledFor(withGitlab('alice'), 'alice')).toEqual(['accounts']);
   });
 });
 
@@ -111,5 +136,23 @@ describe('GET /api/features', () => {
     const response = await request(createApp('client-dist')).get('/api/features');
 
     expect(response.body).toEqual({ enabled: [], signIn: false });
+  });
+
+  it.each(['on', 'alice'])('says GitLab sign-in is possible while gitlab is %s', async (value) => {
+    vi.stubEnv('FEATURE_ACCOUNTS', 'on');
+    vi.stubEnv('FEATURE_GITLAB', value);
+
+    const response = await request(createApp('client-dist')).get('/api/features');
+
+    expect(response.body.gitlabSignIn).toBe(true);
+  });
+
+  it('does not mention GitLab sign-in while gitlab is off', async () => {
+    vi.stubEnv('FEATURE_ACCOUNTS', 'on');
+    vi.stubEnv('FEATURE_GITLAB', 'off');
+
+    const response = await request(createApp('client-dist')).get('/api/features');
+
+    expect(response.body).not.toHaveProperty('gitlabSignIn');
   });
 });

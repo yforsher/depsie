@@ -2,7 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import type { Me } from 'shared';
-import { authClient } from '../account';
+import { authClient, providerNames } from '../account';
 import { useFeature } from '../features';
 import { ApiKeysPanel } from './ApiKeysPanel';
 import { ConfirmDialog } from './ConfirmDialog';
@@ -17,6 +17,7 @@ export function AccountPage({ me }: { me: Me }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const mcp = useFeature('mcp');
+  const names = me.providers.map((provider) => providerNames[provider]);
 
   async function deleteAccount() {
     setPending(true);
@@ -48,8 +49,8 @@ export function AccountPage({ me }: { me: Me }) {
             </div>
           </div>
           <p className="hint">
-            Signed in with GitHub. Depsie keeps your name, login, avatar and email, and no GitHub
-            token.
+            Signed in with {names.join(' or ')}. Depsie keeps your name, login, avatar and email,
+            and no {names.join(' or ')} token.
           </p>
         </section>
         <section className="panel stack" aria-labelledby="delete-title">
@@ -59,7 +60,7 @@ export function AccountPage({ me }: { me: Me }) {
             trigger="Delete account"
             title="Delete your account?"
             confirmLabel="Delete my account"
-            // GitHub logins are case-insensitive.
+            // GitHub and GitLab logins are case-insensitive.
             confirmDisabled={pending || typed.toLowerCase() !== me.login.toLowerCase()}
             onOpen={() => {
               setTyped('');
@@ -72,10 +73,13 @@ export function AccountPage({ me }: { me: Me }) {
               reports with all their versions and share links, and your API keys. Shared links stop
               working. This cannot be undone.
             </p>
-            <p className="hint">Your GitHub account is not affected.</p>
+            <p className="hint">
+              Your {names.join(' and ')} {names.length > 1 ? 'accounts are' : 'account is'} not
+              affected.
+            </p>
             <label className="stack confirm-field">
               <span>
-                To confirm, type your GitHub login <strong>{me.login}</strong>
+                To confirm, type your {names[0]} login <strong>{me.login}</strong>
               </span>
               <input
                 value={typed}

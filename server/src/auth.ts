@@ -1,6 +1,6 @@
 import { betterAuth, type BetterAuthPlugin } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import type { GithubProfile } from 'better-auth/social-providers';
+import type { GithubProfile, GitlabProfile } from 'better-auth/social-providers';
 import { db } from './db/client.js';
 import * as schema from './db/schema.js';
 import { isOn, readFlags } from './features.js';
@@ -42,7 +42,41 @@ async function gitHubUserInfo({ accessToken }: { accessToken?: string }) {
   };
 }
 
-// Depsie never calls GitHub for the user after sign-in, so the tokens are not kept.
+// The only OpenID Connect claims Depsie reads; GitLab also returns group names, which are dropped.
+interface GitLabClaims {
+  sub: string;
+  name?: string;
+  nickname: string;
+  picture: string | null;
+  email?: string;
+  email_verified?: boolean;
+}
+
+// Replaces Better Auth's GitLab lookup, which needs the wider read_user scope.
+async function gitLabUserInfo({ accessToken }: { accessToken?: string }) {
+  const res = await fetch('https://gitlab.com/oauth/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw new Error(`GitLab userinfo failed with status ${res.status}`);
+  const claims = (await res.json()) as GitLabClaims;
+  // As for GitHub: a login outside the list is refused before a user or a session exists.
+  if (!isOn(readFlags(process.env).gitlab, claims.nickname)) return null;
+  // An equal email signs in to an existing user, so an unverified one is never accepted.
+  if (!claims.email || claims.email_verified !== true) return null;
+  return {
+    user: {
+      name: claims.name || claims.nickname,
+      email: claims.email,
+      image: claims.picture ?? undefined,
+      emailVerified: true,
+      gitlabLogin: claims.nickname,
+    },
+    // Better Auth takes the account's identity from the id; the username can change.
+    data: { id: claims.sub } as unknown as GitlabProfile,
+  };
+}
+
+// Depsie never calls GitHub or GitLab for the user after sign-in, so the tokens are not kept.
 const withoutTokens = async <T extends object>(account: T) => ({
   data: {
     ...account,
@@ -62,11 +96,14 @@ export function createAuth(plugins: BetterAuthPlugin[] = []) {
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db(), { provider: 'pg', schema }),
     // No profile editing in Depsie; githubLogin, which decides the login-list flag, must only
-    // come from GitHub at sign-in.
+    // come from GitHub at sign-in, and gitlabLogin only from GitLab.
     disabledPaths: ['/update-user'],
     user: {
       additionalFields: {
         githubLogin: { type: 'string', required: false },
+        // Apart from githubLogin: the same login on GitLab can be someone else, and must never turn
+        // on a flag whose list holds GitHub logins.
+        gitlabLogin: { type: 'string', required: false },
       },
       deleteUser: { enabled: true },
     },
@@ -84,6 +121,18 @@ export function createAuth(plugins: BetterAuthPlugin[] = []) {
         // login the accounts flag checks.
         overrideUserInfoOnSignIn: true,
       },
+      // Left out while the flag is off, so sign-in with GitLab cannot start.
+      ...(readFlags(process.env).gitlab !== false && {
+        gitlab: {
+          clientId: process.env.GITLAB_CLIENT_ID!,
+          clientSecret: process.env.GITLAB_CLIENT_SECRET!,
+          // No access to the GitLab API, so none to repositories.
+          disableDefaultScope: true,
+          scope: ['openid', 'profile', 'email'],
+          getUserInfo: gitLabUserInfo,
+          overrideUserInfoOnSignIn: true,
+        },
+      }),
     },
     databaseHooks: {
       account: {
@@ -98,6 +147,9 @@ export function createAuth(plugins: BetterAuthPlugin[] = []) {
         },
       },
     },
+    // Better Auth would log an unexpected error whole, and a database error holds the user's email
+    // and id. Thrown instead, it reaches the handlers in app.ts, which log only its name.
+    onAPIError: { throw: true },
     plugins,
   });
 }

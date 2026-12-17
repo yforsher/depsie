@@ -75,8 +75,8 @@ function stubFetch(comparisonAnswer?: object) {
 }
 
 // A signed-in user with an API key.
-async function userWithKey(login = 'alice') {
-  const user = await signedInUser(login);
+async function userWithKey(login = 'alice', provider: 'github' | 'gitlab' = 'github') {
+  const user = await signedInUser(login, provider);
   const { id, key } = await createApiKey(user.id, 'test');
   return { ...user, keyId: id, key };
 }
@@ -141,6 +141,16 @@ describe('MCP authentication', () => {
 
     expect((await rpc('depsie_unknown', 'tools/list')).status).toBe(401);
     expect((await rpc(alice.key, 'tools/list')).status).toBe(401);
+  });
+
+  it('works for a GitLab user while mcp is on, but not through a list with the same login', async () => {
+    const alice = await userWithKey('alice', 'gitlab');
+    const on = await rpc(alice.key, 'tools/list');
+    vi.stubEnv('FEATURE_MCP', 'alice');
+    const listed = await rpc(alice.key, 'tools/list');
+
+    expect(on.status).toBe(200);
+    expect(listed.status).toBe(404);
   });
 
   it("is 404 while mcp is off, or not on for the key's user", async () => {

@@ -40,6 +40,13 @@ describe('userForKey', () => {
     expect(await userForKey(key)).toEqual({ id: alice.id, login: 'alice' });
   });
 
+  it('finds no login for a user without a GitHub login', async () => {
+    const alice = await signedInUser('alice', 'gitlab');
+    const { key } = await createApiKey(alice.id, 'laptop');
+
+    expect(await userForKey(key)).toEqual({ id: alice.id, login: undefined });
+  });
+
   it('finds nothing for an unknown or a revoked key', async () => {
     const alice = await signedInUser('alice');
     const { id, key } = await createApiKey(alice.id, 'laptop');

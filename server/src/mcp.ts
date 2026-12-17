@@ -182,14 +182,14 @@ export function mcpRoute(flags: Flags, reportStore: MemoryStore): RequestHandler
     createMcpHandler(({ authInfo }) =>
       buildServer(
         authInfo!.clientId,
-        isOn(flags.watch, authInfo!.extra!.login as string),
+        isOn(flags.watch, authInfo!.extra!.login as string | undefined),
         reportStore,
         toolStore,
       ),
     ),
   );
   const flagOn: RequestHandler = (req, _res, next) => {
-    const login = (req as typeof req & { auth: AuthInfo }).auth.extra!.login as string;
+    const login = (req as typeof req & { auth: AuthInfo }).auth.extra!.login as string | undefined;
     if (isOn(flags.mcp, login) && isOn(flags.accounts, login)) next();
     else next('route');
   };

@@ -6,7 +6,7 @@ Users, use cases and the storage decisions are in `docs/product.md`.
 
 The form flow below is the same with or without an account. It has no chat and no follow-up
 turns: each request makes a fixed, small number of AI calls to keep costs predictable. Signed-in
-users (GitHub) also get private saved reports, history, refresh, share links, a chat that refines
+users (GitHub or GitLab) also get private saved reports, history, refresh, share links, a chat that refines
 or creates reports, a watch agent they can turn on, and an MCP server (built in the order of
 `docs/plan-agents.md`). Chat, watch and MCP are for signed-in users only. Every agent has a step
 limit and a cost cap enforced in code: chat has 30 turns per user per day apart from the reports;

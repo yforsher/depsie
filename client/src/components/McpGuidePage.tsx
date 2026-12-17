@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { useMe } from '../account';
+import { useFeature } from '../features';
 import { mcpCommand, mcpUrl } from '../mcp';
 import { CopyButton } from './CopyButton';
 
@@ -58,6 +59,7 @@ export function McpGuidePage() {
 
 function GetAKey() {
   const me = useMe();
+  const gitlab = useFeature('gitlab');
   return (
     <section className="stack">
       <h2>Get a key</h2>
@@ -68,7 +70,7 @@ function GetAKey() {
           </li>
         ) : (
           <li>
-            <Link to="/signin">Sign in</Link> to Depsie with GitHub and open{' '}
+            <Link to="/signin">Sign in</Link> to Depsie{gitlab ? '' : ' with GitHub'} and open{' '}
             <strong>Account</strong>.
           </li>
         )}

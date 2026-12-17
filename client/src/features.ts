@@ -18,6 +18,12 @@ export function useSignIn(): boolean {
   return useFeatures().data?.signIn ?? false;
 }
 
+// GitLab sign-in exists (gitlab on, or a list of logins): its button shows at /signin?provider=gitlab
+// even when it is not announced.
+export function useGitLabSignIn(): boolean {
+  return useFeatures().data?.gitlabSignIn ?? false;
+}
+
 // True once the flags are known (or failed to load), so pages can wait instead of flashing.
 export function useFeaturesSettled(): boolean {
   return useFeatures().isFetched;

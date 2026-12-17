@@ -1,36 +1,44 @@
 import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
-import { authClient } from '../account';
-import { useFeature } from '../features';
+import type { Provider } from 'shared';
+import { authClient, providerNames } from '../account';
+import { useFeature, useGitLabSignIn } from '../features';
 import { GitHubMark } from './GitHubMark';
+import { GitLabMark } from './GitLabMark';
 import { PrivacyNote } from './PrivacyNote';
 
-// failed: GitHub sign-in came back without completing (refused, cancelled, or no verified email).
-export function SignInPage({ failed }: { failed: boolean }) {
-  const [redirecting, setRedirecting] = useState(false);
+// failed: sign-in came back without completing (refused, cancelled, or no verified email).
+// provider: gitlab when that was GitLab's, or when the page was opened by the GitLab test link.
+export function SignInPage({ failed, provider }: { failed: boolean; provider?: 'gitlab' }) {
+  const [redirecting, setRedirecting] = useState<Provider>();
   const [startFailed, setStartFailed] = useState(false);
   // The list of what an account gives names MCP, so it waits for the flag.
   const mcp = useFeature('mcp');
+  const announced = useFeature('gitlab');
+  const possible = useGitLabSignIn();
+  const gitlab = announced || (possible && provider === 'gitlab');
+  const names = gitlab ? 'GitHub or GitLab' : 'GitHub';
+  const failedName = providerNames[gitlab && provider ? provider : 'github'];
 
-  async function signIn() {
-    // One click starts one sign-in; the page then leaves for GitHub.
-    setRedirecting(true);
+  async function signIn(provider: Provider) {
+    // One click starts one sign-in; the page then leaves for the provider.
+    setRedirecting(provider);
     setStartFailed(false);
     const { error } = await authClient.signIn.social({
-      provider: 'github',
+      provider,
       callbackURL: '/',
-      errorCallbackURL: '/signin',
+      errorCallbackURL: provider === 'gitlab' ? '/signin?provider=gitlab' : '/signin',
     });
     if (error) {
       setStartFailed(true);
-      setRedirecting(false);
+      setRedirecting(undefined);
     }
   }
 
   const message = startFailed
     ? 'Sign-in could not start. Please try again.'
     : failed
-      ? 'Sign-in with GitHub did not complete. Depsie needs a verified primary email address on your GitHub account. Please try again.'
+      ? `Sign-in with ${failedName} did not complete. Depsie needs a verified primary email address on your ${failedName} account. Please try again.`
       : '';
 
   return (
@@ -52,17 +60,27 @@ export function SignInPage({ failed }: { failed: boolean }) {
           </>
         )}
         <p>
-          Depsie reads your GitHub name, avatar and email address, to show who is signed in and to
+          Depsie reads your {names} name, avatar and email address, to show who is signed in and to
           keep your reports private to you.
         </p>
         <p>
-          It has no access to your repositories. You can revoke access at any time in your GitHub
+          It has no access to your repositories. You can revoke access at any time in your {names}{' '}
           settings, under Applications.
         </p>
-        <button type="button" className="github-button" onClick={signIn} disabled={redirecting}>
-          <GitHubMark />
-          {redirecting ? 'Redirecting to GitHub...' : 'Sign in with GitHub'}
-        </button>
+        {(gitlab ? (['github', 'gitlab'] as const) : (['github'] as const)).map((id) => (
+          <button
+            key={id}
+            type="button"
+            className="provider-button"
+            onClick={() => signIn(id)}
+            disabled={!!redirecting}
+          >
+            {id === 'github' ? <GitHubMark /> : <GitLabMark />}
+            {redirecting === id
+              ? `Redirecting to ${providerNames[id]}...`
+              : `Sign in with ${providerNames[id]}`}
+          </button>
+        ))}
         {message && (
           <p className="error-text" role="alert">
             {message}

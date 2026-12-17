@@ -9,8 +9,8 @@ The server is the only place that holds API keys (`OPENROUTER_API_KEY`, `GITHUB_
 
 - `GET /api/health` returns `{ status: "ok" }`.
 - `GET /api/features` returns the flags on for the caller and whether sign-in exists,
-  `{ enabled: Feature[], signIn: boolean }`.
-- `/api/auth/*` (Better Auth: GitHub sign-in, sign-out, delete account) and `GET /api/me` (the
+  `{ enabled: Feature[], signIn: boolean }`, plus `gitlabSignIn: true` while `gitlab` is not off.
+- `/api/auth/*` (Better Auth: GitHub and GitLab sign-in, sign-out, delete account) and `GET /api/me` (the
   signed-in user, or `null`: not 401, which browsers log as a console error) exist only while
   `accounts` is not off.
 - `POST /api/report` is the only endpoint that makes a report. It validates
@@ -192,14 +192,16 @@ failing the request.
   unless set and `.env.example` turns them on for local development. Any other value of
   `FEATURE_ACCOUNTS`, `FEATURE_MCP`, `FEATURE_CHAT` or `FEATURE_WATCH` is a comma-separated list of GitHub logins (any
   case): on only for those signed-in users (for `mcp`, also for the user of their API key). To test sign-in on the live URL, set `FEATURE_ACCOUNTS=<your login>` on Cloud
-  Run and open `/signin` (no button is shown). `readFlags()` reads them once at startup;
+  Run and open `/signin` (no button is shown). `FEATURE_GITLAB` can be a list of GitLab logins, checked
+  only at sign-in and never against GitHub logins; it is off unless `FEATURE_ACCOUNTS` is `on`.
+  While it is a list, the GitLab button shows only at `/signin?provider=gitlab`. `readFlags()` reads them once at startup;
   `enabledFor(flags, login)` answers for one caller. Put a route behind a flag by registering it
   in `createApp()` only when the flag is not off: while it is off the route does not exist and
   gets the same 404 as an unknown API path, however it is mounted. Routes of signed-in users also
   take `requireAccounts`, which gives that same 404 to anyone the flag is not on for.
 - `src/auth.ts`: `createAuth()` builds Better Auth (Drizzle adapter, no transactions: user-owned
-  rows reference `user.id` with `ON DELETE CASCADE`, so one delete removes a user's data). GitHub
-  only, scope `user:email` (name, login and avatar are public profile data, readable with any
+  rows reference `user.id` with `ON DELETE CASCADE`, so one delete removes a user's data). GitHub,
+  scope `user:email` (name, login and avatar are public profile data, readable with any
   token); `getUserInfo` reads `/user` and `/user/emails`, keeps
   the verified primary email and the login (`githubLogin`), and returns null for a login the
   `accounts` list does not include, so no user or session is created. Account hooks clear the
@@ -208,6 +210,14 @@ failing the request.
   the IP address and User-Agent Better Auth would store with each session. Settings: `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`,
   `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. Tests pass Better Auth's `testUtils` plugin to
   create users and sessions directly.
+  GitLab.com, only while `gitlab` is not off: scopes `openid profile email` and its own
+  `getUserInfo` on `/oauth/userinfo`, which returns null without a verified email or for a login the
+  `gitlab` list does not include. It writes `gitlabLogin`, never `githubLogin`: the same login can
+  belong to two people. The account id is GitLab's `sub`. Settings: `GITLAB_CLIENT_ID`,
+  `GITLAB_CLIENT_SECRET`. The same verified email on both gives one user (Better Auth's default
+  linking); do not add `trustedProviders`, which links without a verified email. An unexpected error
+  is thrown to `app.ts` (`onAPIError`), since Better Auth would log it whole, with the user's email
+  and id; there only its name is logged, and a failed callback goes back to `/signin?error=...`.
 - `src/users.ts`: `loadUser(auth)` puts the session's user in `res.locals.user` (the only source of
   the user: never an id from the request), forwards the renewed session cookie Better Auth sends
   when it extends a session, and answers 503 when the session cannot be read (database down).

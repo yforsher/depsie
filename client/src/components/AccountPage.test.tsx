@@ -114,6 +114,41 @@ describe('/account', () => {
     expect(screen.getByRole('main')).toHaveTextContent('Signed in with GitHub');
   });
 
+  it('names GitLab, and takes the GitLab login to delete, for a user who only uses GitLab', async () => {
+    const fetchMock = stubServer(accountsOn, {
+      ...alice,
+      login: 'alice-lab',
+      providers: ['gitlab'],
+    });
+    renderAt('/account');
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Delete account' }));
+    const page = screen.getByRole('main');
+    expect(page).toHaveTextContent('Signed in with GitLab. Depsie keeps');
+    expect(page).toHaveTextContent('no GitLab token');
+    expect(page).toHaveTextContent('Your GitLab account is not affected.');
+    expect(page).not.toHaveTextContent('GitHub');
+    await user.type(screen.getByLabelText(/type your GitLab login/), 'alice-lab');
+    await user.click(screen.getByRole('button', { name: 'Delete my account' }));
+
+    await waitFor(() =>
+      expect(calledUrls(fetchMock).some((url) => url.endsWith('/api/auth/delete-user'))).toBe(true),
+    );
+  });
+
+  it('names both for a user who has used both, and takes the GitHub login to delete', async () => {
+    stubServer(accountsOn, { ...alice, providers: ['github', 'gitlab'] });
+    renderAt('/account');
+
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Delete account' }));
+    const page = screen.getByRole('main');
+    expect(page).toHaveTextContent('Signed in with GitHub or GitLab. Depsie keeps');
+    expect(page).toHaveTextContent('no GitHub or GitLab token');
+    expect(page).toHaveTextContent('Your GitHub and GitLab accounts are not affected.');
+    expect(screen.getByLabelText(/type your GitHub login/)).toBeInTheDocument();
+  });
+
   // Intended change: /account is no longer shown to visitors who are not signed in.
   it('sends a visitor who is not signed in to the sign-in page', async () => {
     stubServer(accountsOn, null);

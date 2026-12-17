@@ -30,6 +30,7 @@ Feature flags in this plan:
 | -------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
 | `report-links` | saving anonymous reports and their links, and the matching privacy note                    | on since 2026-11-18 (after Part 5) |
 | `accounts`     | sign-in, saved reports of signed-in users, their share links, history, refresh, usage page | on since 2026-11-22 (after Part 6) |
+| `gitlab`       | the GitLab sign-in button and route                                                        | off (Part 10)                      |
 
 ## Part 1: Product requirements
 
@@ -462,6 +463,53 @@ signed-in user on that IP still gets reports; the caps count from zero on a new 
 
 Success criteria: no dollar amount is checked by a limit or shown to a user, the caps hold in
 reports, and all existing tests and the smoke test pass.
+
+## Part 10: Sign in with GitLab
+
+Added on 2026-12-17; built in the OpenSpec change `gitlab-sign-in`, flag off. Signing in
+with GitHub is Part 4; this part adds GitLab.com next to it with the same rules: ask for as little
+as possible, store no tokens, and keep anonymous use as it is. Self-hosted GitLab is out of scope.
+
+- [ ] Check first and record the answers here:
+  - Which scope is the narrowest that gives the name, login, avatar and primary email? Better Auth
+    1.7 asks for `read_user` by default; compare it with the OpenID Connect scopes (`openid`,
+    `profile`, `email`)
+  - Which field of GitLab's answer proves that the primary email is verified? Better Auth reads
+    `email_verified` and treats a missing value as not verified
+  - Answers (2026-12-17): `openid profile email`, read from `/oauth/userinfo`, so no access to the
+    GitLab API. `email_verified` there covers the primary email, also when it is hidden from the
+    profile (checked with a real sign-in)
+- [ ] Two GitLab OAuth apps, one for local development and one for production, with the callback
+      `/api/auth/callback/gitlab`; `GITLAB_CLIENT_ID` and `GITLAB_CLIENT_SECRET` in `.env` and in
+      Secret Manager
+- [ ] Better Auth's `gitlab` provider in `server/src/auth.ts`: only the chosen scope
+      (`disableDefaultScope`), and its own `getUserInfo` that refuses a blocked account or an
+      unverified email. The existing hooks already clear the tokens, IP address and browser details
+- [ ] Column `gitlab_login` on `user`, in an additive migration, next to `github_login`. The two
+      stay separate because flag lists hold GitHub logins: the same login on GitLab can belong to
+      someone else and must never match them
+- [ ] One user for both providers when the verified email is the same (Better Auth's default), so
+      the reports and limits are shared. GitLab is not added to `trustedProviders`, which would link
+      accounts without a verified email
+- [ ] `GET /api/me`, the account page (including the login typed to confirm deletion) and
+      `pnpm users` work for a user with no GitHub login
+- [ ] Sign-in page: a "Sign in with GitLab" button under the GitHub one; what Depsie reads, that it
+      has no access to repositories, where to revoke access and the error message name the right
+      provider
+- [ ] Update the privacy note, `docs/product.md`, `docs/hosting.md`, `.env.example` and the
+      `AGENTS.md` files, which name only GitHub
+- [ ] Behind a `gitlab` flag, which needs `accounts` on. It can be a list of GitLab logins: on only
+      for those, with no GitLab button shown, so it can be tested on the live URL
+
+Tests: with `gitlab` off, GitLab sign-in cannot start and the button is not shown; a first sign-in
+creates a user with `gitlab_login` and no tokens; an unverified email or a login outside the list is
+refused, with no user or session created; the same verified email signs in to the existing GitHub
+user; a GitLab login equal to a GitHub login in a flag list does not turn that flag on; a GitLab
+user can delete their account; the GitHub sign-in tests pass unchanged.
+
+Success criteria: with `gitlab` set to the user's login on the live URL, signing in and out with
+GitLab works, a saved report stays private to its owner, other visitors see no change, and GitLab's
+consent screen lists only the chosen scope.
 
 ## Later
 

@@ -10,6 +10,8 @@ export const authClient = createAuthClient({
   fetchOptions: { customFetchImpl: (input, init) => fetch(input, init) },
 });
 
+export const providerNames = { github: 'GitHub', gitlab: 'GitLab' };
+
 // The signed-in user; asked for only while accounts is on for this visitor, so with the flag off
 // the page makes no extra request.
 export function useMe() {

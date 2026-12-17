@@ -77,6 +77,7 @@ export function createApp(clientDir: string) {
     res.json({
       enabled: enabledFor(flags, loginOf(res)),
       signIn: !!auth,
+      ...(flags.gitlab !== false && { gitlabSignIn: true as const }),
     } satisfies FeaturesResponse);
   });
 
@@ -125,6 +126,7 @@ export function createApp(clientDir: string) {
   if (auth) {
     // Before any body parser: Better Auth reads the request stream itself.
     app.all('/api/auth/*splat', toNodeHandler(auth));
+    app.use('/api/auth/callback', signInErrorHandler);
     // null, not 401, when nobody is signed in: browsers log every 4xx answer as a console error.
     app.get('/api/me', ...withUser, requireAccounts, (_req, res) => {
       const user = res.locals.user as User | undefined;
@@ -132,9 +134,13 @@ export function createApp(clientDir: string) {
         ? {
             id: user.id,
             name: user.name,
-            login: user.githubLogin!,
+            login: (user.githubLogin ?? user.gitlabLogin)!,
             image: user.image ?? null,
             email: user.email,
+            providers: [
+              ...(user.githubLogin ? ['github' as const] : []),
+              ...(user.gitlabLogin ? ['gitlab' as const] : []),
+            ],
           }
         : null;
       res.json(me);
@@ -432,6 +438,16 @@ const unexpectedErrorHandler: ErrorRequestHandler = (
   }
   log(`request failed: ${error.name}`, 'ERROR');
   res.status(500).json({ error: 'Something went wrong. Please try again later.' });
+};
+
+// The browser itself is on the callback URL, so a JSON error would be all the user sees: back to the
+// sign-in page, which says that sign-in did not complete.
+// Express knows an error handler by its four arguments.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const signInErrorHandler: ErrorRequestHandler = (error, req, res, _next) => {
+  log(`sign-in failed: ${error.name}`, 'ERROR');
+  const provider = req.path === '/gitlab' ? 'provider=gitlab&' : '';
+  res.redirect(`/signin?${provider}error=sign_in_failed`);
 };
 
 const aiErrorHandler: ErrorRequestHandler = (error, _req, res, next) => {
