@@ -30,7 +30,7 @@ Feature flags in this plan:
 | -------------- | ------------------------------------------------------------------------------------------ | ---------------------------------- |
 | `report-links` | saving anonymous reports and their links, and the matching privacy note                    | on since 2026-11-18 (after Part 5) |
 | `accounts`     | sign-in, saved reports of signed-in users, their share links, history, refresh, usage page | on since 2026-11-22 (after Part 6) |
-| `gitlab`       | the GitLab sign-in button and route                                                        | off (Part 10)                      |
+| `gitlab`       | the GitLab sign-in button and route                                                        | on for everyone, 2026-12-17        |
 
 ## Part 1: Product requirements
 
@@ -467,10 +467,11 @@ reports, and all existing tests and the smoke test pass.
 ## Part 10: Sign in with GitLab
 
 Added on 2026-12-17; built in the OpenSpec change `gitlab-sign-in` and released the
-same day with the flag off (#57, revision `depsie-00094-fen`). Still to do: the production GitLab
-app and its secrets, then the live check in the success criteria. Signing in with GitHub is Part 4;
-this part adds GitLab.com next to it with the same rules: ask for as little as possible, store no
-tokens, and keep anonymous use as it is. Self-hosted GitLab is out of scope.
+same day with the flag off (#57, revision `depsie-00094-fen`). The flag was then on for the user's
+GitLab login (`depsie-00100-qac`) and, after their live check passed, for everyone
+(`depsie-00102-won`), each after a passing Smoke live run. Signing in with GitHub is Part 4; this
+part adds GitLab.com next to it with the same rules: ask for as little as possible, store no tokens,
+and keep anonymous use as it is. Self-hosted GitLab is out of scope.
 
 - [x] Check first and record the answers here:
   - Which scope is the narrowest that gives the name, login, avatar and primary email? Better Auth
@@ -481,9 +482,9 @@ tokens, and keep anonymous use as it is. Self-hosted GitLab is out of scope.
   - Answers (2026-12-17): `openid profile email`, read from `/oauth/userinfo`, so no access to the
     GitLab API. `email_verified` there covers the primary email, also when it is hidden from the
     profile (checked with a real sign-in)
-- [ ] Two GitLab OAuth apps, one for local development and one for production, with the callback
+- [x] Two GitLab OAuth apps, one for local development and one for production, with the callback
       `/api/auth/callback/gitlab`; `GITLAB_CLIENT_ID` and `GITLAB_CLIENT_SECRET` in `.env` and in
-      Secret Manager. The local app is done; the production app and its secrets are not
+      Secret Manager
 - [x] Better Auth's `gitlab` provider in `server/src/auth.ts`: only the chosen scope
       (`disableDefaultScope`), and its own `getUserInfo` that refuses a blocked account or an
       unverified email. The existing hooks already clear the tokens, IP address and browser details.
