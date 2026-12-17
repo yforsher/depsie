@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { useFeature, useSignIn } from '../features';
+import { useFeature, useGitLabSignIn, useSignIn } from '../features';
 
 // A link-styled button that opens the privacy details in a native modal dialog, which handles
 // focus, Esc and the backdrop itself.
@@ -82,6 +82,7 @@ export function PrivacyNote() {
 function StorageLine() {
   const reportLinks = useFeature('report-links');
   const signIn = useSignIn();
+  const gitlab = useGitLabSignIn();
   const mcp = useFeature('mcp');
   const chat = useFeature('chat');
   const watch = useFeature('watch');
@@ -104,11 +105,14 @@ function StorageLine() {
         <li>
           Signed in, your reports are stored with your account, private, and deleted 100 days after
           their latest version. You can share one with a link, which anyone can open read-only until
-          you revoke it. Signing in with GitHub stores your GitHub name, login, avatar and email,
+          you revoke it.{' '}
+          {gitlab
+            ? 'Signing in with GitHub or GitLab stores your name, login, avatar and email from there (one account when the verified email is the same),'
+            : 'Signing in with GitHub stores your GitHub name, login, avatar and email,'}{' '}
           and sets a session cookie, which sign-in needs to work (plus a short-lived one while
-          sign-in is under way); the GitHub access token and your IP address are not kept. Deleting
-          your account deletes all of it, your reports included. Without an account there are no
-          cookies.
+          sign-in is under way); the {gitlab ? 'GitHub or GitLab' : 'GitHub'} access token and your
+          IP address are not kept. Deleting your account deletes all of it, your reports included.
+          Without an account there are no cookies.
           {mcp &&
             " API keys you create for MCP are stored only as a hash, can be revoked at any time and are deleted with your account. The names of packages your AI agent looks up through MCP appear in the server's traces of those lookups."}
           {chat &&

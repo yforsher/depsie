@@ -1,13 +1,16 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { inspect } from 'node:util';
 import { sql } from 'drizzle-orm';
+import type { Report } from 'shared';
 import request from 'supertest';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from './app.js';
 import { signedInUser } from './testUsers.js';
 import { db, openDatabase } from './db/client.js';
 import { fakeFetch } from './fixtureResponses.js';
+import { saveReport } from './reports.js';
 
 const origin = 'http://localhost:3000';
 const clientDir = mkdtempSync(join(tmpdir(), 'client-dist-'));
@@ -20,6 +23,8 @@ beforeAll(async () => {
   vi.stubEnv('BETTER_AUTH_SECRET', 'test-secret-that-is-long-enough-0123456789');
   vi.stubEnv('GITHUB_CLIENT_ID', 'client-id');
   vi.stubEnv('GITHUB_CLIENT_SECRET', 'client-secret');
+  vi.stubEnv('GITLAB_CLIENT_ID', 'gitlab-client-id');
+  vi.stubEnv('GITLAB_CLIENT_SECRET', 'gitlab-client-secret');
   await openDatabase();
 });
 
@@ -78,6 +83,64 @@ async function signInWithGitHub() {
   return { authorize, callback };
 }
 
+// GitLab's token and OpenID Connect userinfo endpoints, answered like the real ones.
+function stubGitLab(claims: Record<string, unknown> = {}) {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: string | URL | Request) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (url === 'https://gitlab.com/oauth/token') {
+        return Response.json({
+          access_token: 'glat_secret',
+          refresh_token: 'glrt_secret',
+          id_token: 'glid_secret',
+          token_type: 'Bearer',
+          expires_in: 7200,
+          scope: 'openid profile email',
+        });
+      }
+      if (url === 'https://gitlab.com/oauth/userinfo') {
+        return Response.json({
+          sub: '77',
+          name: 'Alice Lab',
+          nickname: 'alice-lab',
+          preferred_username: 'alice-lab',
+          email: 'alice@example.com',
+          email_verified: true,
+          profile: 'https://gitlab.com/alice-lab',
+          picture: 'https://gitlab.example/a.png',
+          groups: ['secret-group'],
+          ...claims,
+        });
+      }
+      throw new Error(`Unexpected fetch: ${url}`);
+    }),
+  );
+}
+
+// As the client starts it: a refusal comes back to the page that shows the GitLab button.
+function startGitLab(agent: ReturnType<typeof request.agent>) {
+  return agent.post('/api/auth/sign-in/social').set('Origin', origin).send({
+    provider: 'gitlab',
+    callbackURL: '/',
+    errorCallbackURL: '/signin?provider=gitlab',
+  });
+}
+
+async function signInWithGitLab() {
+  const agent = request.agent(createApp(clientDir));
+  const authorize = new URL((await startGitLab(agent)).body.url);
+  const callback = await agent
+    .get(`/api/auth/callback/gitlab?code=code&state=${authorize.searchParams.get('state')}`)
+    .set('X-Forwarded-For', '203.0.113.7')
+    .set('User-Agent', 'Mozilla/5.0 (Windows NT 10.0)');
+  return { authorize, callback };
+}
+
+async function rows(table: 'user' | 'account' | 'session') {
+  return (await db().execute(sql.raw(`select * from "${table}"`))).rows;
+}
+
 describe('GET /api/me', () => {
   // 200 with null, not 401: browsers log every 4xx answer as a console error.
   it('returns no user without a session', async () => {
@@ -98,7 +161,23 @@ describe('GET /api/me', () => {
       login: 'alice',
       image: 'https://avatars.example/a.png',
       email: 'alice@example.com',
+      providers: ['github'],
     });
+  });
+
+  it('returns the GitLab login of a user who has no GitHub login', async () => {
+    const { cookie } = await signedInUser('alice-lab', 'gitlab');
+    const response = await request(createApp(clientDir)).get('/api/me').set('Cookie', cookie);
+
+    expect(response.body).toMatchObject({ login: 'alice-lab', providers: ['gitlab'] });
+  });
+
+  it('returns the GitHub login and both providers of a user who has used both', async () => {
+    const { cookie } = await signedInUser('alice');
+    await db().execute(sql`update "user" set gitlab_login = 'alice-lab'`);
+    const response = await request(createApp(clientDir)).get('/api/me').set('Cookie', cookie);
+
+    expect(response.body).toMatchObject({ login: 'alice', providers: ['github', 'gitlab'] });
   });
 });
 
@@ -180,6 +259,21 @@ describe('sign-in with GitHub', () => {
     expect(users.rows).toEqual([{ name: 'Alice Renamed', github_login: 'alice-renamed' }]);
   });
 
+  it('comes back to the sign-in page when GitHub does not answer', async () => {
+    stubGitHub();
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input) === 'https://api.github.com/user'
+        ? new Response('unavailable', { status: 503 })
+        : answer(input, init),
+    );
+
+    const { callback } = await signInWithGitHub();
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.location).toMatch(/^\/signin\?error=/);
+  });
+
   it('sets the session in an httpOnly, SameSite=Lax cookie', async () => {
     stubGitHub();
     const { callback } = await signInWithGitHub();
@@ -189,6 +283,252 @@ describe('sign-in with GitHub', () => {
       .find((cookie) => cookie?.includes('session_token='));
     expect(session).toMatch(/HttpOnly/i);
     expect(session).toMatch(/SameSite=Lax/i);
+  });
+});
+
+describe('sign-in with GitLab', () => {
+  beforeEach(() => {
+    vi.stubEnv('FEATURE_GITLAB', 'on');
+  });
+
+  afterEach(() => {
+    vi.stubEnv('FEATURE_GITLAB', '');
+  });
+
+  it('asks only for the profile and the email address', async () => {
+    stubGitLab();
+    const { authorize } = await signInWithGitLab();
+
+    expect(authorize.origin + authorize.pathname).toBe('https://gitlab.com/oauth/authorize');
+    expect(authorize.searchParams.get('scope')).toBe('openid profile email');
+    expect(authorize.searchParams.get('redirect_uri')).toBe(`${origin}/api/auth/callback/gitlab`);
+  });
+
+  it('stores the profile and verified email, under the GitLab id', async () => {
+    stubGitLab();
+    const { callback } = await signInWithGitLab();
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.location).toBe('/');
+    expect(await rows('user')).toMatchObject([
+      {
+        name: 'Alice Lab',
+        email: 'alice@example.com',
+        image: 'https://gitlab.example/a.png',
+        github_login: null,
+        gitlab_login: 'alice-lab',
+      },
+    ]);
+    expect(await rows('account')).toMatchObject([{ provider_id: 'gitlab', account_id: '77' }]);
+  });
+
+  it('stores no token, group name, IP address or browser, also at a later sign-in', async () => {
+    stubGitLab();
+    await signInWithGitLab();
+    await signInWithGitLab();
+
+    const stored = JSON.stringify([
+      await rows('user'),
+      await rows('account'),
+      await rows('session'),
+    ]);
+    expect(stored).toContain('alice-lab');
+    expect(stored).not.toMatch(/glat_secret|glrt_secret|glid_secret|secret-group/);
+    expect(stored).not.toMatch(/203\.0\.113\.7|Mozilla/);
+  });
+
+  it('uses the username when the GitLab profile has no name', async () => {
+    stubGitLab({ name: '' });
+    await signInWithGitLab();
+
+    expect(await rows('user')).toMatchObject([{ name: 'alice-lab' }]);
+  });
+
+  it('reaches the same user after a rename on GitLab', async () => {
+    stubGitLab();
+    await signInWithGitLab();
+    stubGitLab({ nickname: 'alice-new', name: 'Alice New' });
+    await signInWithGitLab();
+
+    expect(await rows('user')).toMatchObject([{ name: 'Alice New', gitlab_login: 'alice-new' }]);
+  });
+
+  it.each([
+    ['there is no email', { email: undefined, email_verified: undefined }],
+    ['the email is not verified', { email_verified: false }],
+    ['GitLab does not say whether it is verified', { email_verified: undefined }],
+  ])('is refused when %s, and returns to the GitLab sign-in page', async (_case, claims) => {
+    stubGitLab(claims);
+    const { callback } = await signInWithGitLab();
+
+    const back = new URL(callback.headers.location!, origin);
+    expect(back.pathname).toBe('/signin');
+    expect(back.searchParams.get('provider')).toBe('gitlab');
+    expect(back.searchParams.get('error')).toBeTruthy();
+    for (const table of ['user', 'account', 'session'] as const) {
+      expect(await rows(table)).toEqual([]);
+    }
+  });
+
+  it('comes back to the sign-in page when GitLab does not answer', async () => {
+    stubGitLab();
+    const answer = fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
+      String(input instanceof Request ? input.url : input).endsWith('/userinfo')
+        ? new Response('unavailable', { status: 503 })
+        : answer(input, init),
+    );
+
+    const { callback } = await signInWithGitLab();
+
+    expect(callback.status).toBe(302);
+    expect(callback.headers.location).toMatch(/^\/signin\?provider=gitlab&error=/);
+  });
+
+  it('lets in only listed GitLab logins, in any case, while gitlab is a list', async () => {
+    vi.stubEnv('FEATURE_GITLAB', 'Alice-Lab');
+    stubGitLab({ sub: '88', nickname: 'mallory', email: 'mallory@example.com' });
+    const refused = await signInWithGitLab();
+    expect(refused.callback.headers.location).toContain('error=');
+    expect(await rows('user')).toEqual([]);
+    expect(await rows('session')).toEqual([]);
+
+    stubGitLab({ nickname: 'ALICE-lab' });
+    await signInWithGitLab();
+    expect(await rows('user')).toMatchObject([{ gitlab_login: 'ALICE-lab' }]);
+  });
+
+  it.each([
+    ['gitlab is off', 'on', 'off'],
+    ['accounts is a list', 'alice', 'on'],
+  ])('cannot start while %s', async (_case, accounts, gitlab) => {
+    vi.stubEnv('FEATURE_ACCOUNTS', accounts);
+    vi.stubEnv('FEATURE_GITLAB', gitlab);
+    const response = await startGitLab(request.agent(createApp(clientDir)));
+    vi.stubEnv('FEATURE_ACCOUNTS', 'on');
+
+    expect(response.status).toBe(404);
+    expect(response.body.url).toBeUndefined();
+  });
+});
+
+describe('the same person on GitHub and GitLab', () => {
+  beforeEach(() => {
+    vi.stubEnv('FEATURE_GITLAB', 'on');
+  });
+
+  afterEach(() => {
+    vi.stubEnv('FEATURE_GITLAB', '');
+  });
+
+  const github = async () => {
+    stubGitHub();
+    return (await signInWithGitHub()).callback;
+  };
+  const gitlab = async (claims = {}) => {
+    stubGitLab(claims);
+    return (await signInWithGitLab()).callback;
+  };
+
+  it.each([
+    ['GitHub then GitLab', github, gitlab],
+    ['GitLab then GitHub', gitlab, github],
+  ])(
+    'is one user with their reports when the email is the same: %s',
+    async (_case, first, second) => {
+      await first();
+      const [user] = (await rows('user')) as { id: string }[];
+      const id = '00000000-0000-4000-8000-000000000001';
+      await saveReport(id, user!.id, { need: 'dates', framework: 'React' }, {} as Report);
+
+      const cookie = [(await second()).headers['set-cookie']].flat().join('; ');
+
+      expect(await rows('user')).toMatchObject([
+        { id: user!.id, github_login: 'alice', gitlab_login: 'alice-lab' },
+      ]);
+      expect(await rows('account')).toHaveLength(2);
+      const list = await request(createApp(clientDir)).get('/api/reports').set('Cookie', cookie);
+      expect(list.body).toMatchObject([{ id, need: 'dates' }]);
+    },
+  );
+
+  it('is refused, and the existing user left alone, when the GitLab email is not verified', async () => {
+    await github();
+    const before = [await rows('user'), await rows('account'), await rows('session')];
+
+    const callback = await gitlab({ email_verified: false });
+
+    expect(callback.headers.location).toContain('error=');
+    expect([await rows('user'), await rows('account'), await rows('session')]).toEqual(before);
+  });
+
+  // The GitLab user then changes their GitLab email to the one of the GitHub user.
+  it('comes back to the sign-in page, logging nothing personal, when the new email is taken', async () => {
+    await github();
+    await gitlab({ email: 'alice@work.example' });
+    const ids = ((await rows('user')) as { id: string }[]).map((user) => user.id);
+    const output: unknown[][] = [];
+    for (const method of ['log', 'info', 'warn', 'error'] as const) {
+      vi.spyOn(console, method).mockImplementation((...args) => void output.push(args));
+    }
+
+    const callback = await gitlab({ email: 'alice@example.com' });
+    vi.restoreAllMocks();
+
+    const logged = inspect(output, { depth: 10 });
+    for (const personal of ['alice@example.com', 'alice-lab', 'Alice Lab', ...ids]) {
+      expect(logged).not.toContain(personal);
+    }
+    expect(callback.status).toBe(302);
+    expect(callback.headers.location).toMatch(/^\/signin\?provider=gitlab&error=/);
+  });
+
+  it('is two users when the emails differ', async () => {
+    await github();
+    await gitlab({ email: 'alice@work.example' });
+
+    expect(await rows('user')).toHaveLength(2);
+  });
+});
+
+describe('a user who signed up with GitLab', () => {
+  it('has a GitLab login and no GitHub login', async () => {
+    await signedInUser('alice', 'gitlab');
+
+    const users = await db().execute(sql`select github_login, gitlab_login from "user"`);
+    expect(users.rows).toEqual([{ github_login: null, gitlab_login: 'alice' }]);
+  });
+
+  it('gets nothing from a list of GitHub logins that holds the same login', async () => {
+    const { cookie } = await signedInUser('alice', 'gitlab');
+    vi.stubEnv('FEATURE_CHAT', 'alice');
+    const app = createApp(clientDir);
+    vi.stubEnv('FEATURE_CHAT', '');
+
+    const features = await request(app).get('/api/features').set('Cookie', cookie);
+    expect(features.body.enabled).not.toContain('chat');
+    const id = '00000000-0000-4000-8000-000000000001';
+    const chat = await request(app).get(`/api/reports/${id}/chat`).set('Cookie', cookie);
+    expect(chat.body).toEqual((await request(app).get('/api/unknown')).body);
+    expect(chat.status).toBe(404);
+  });
+
+  it('can delete the account, leaving no row', async () => {
+    vi.stubEnv('FEATURE_GITLAB', 'on');
+    stubGitLab();
+    const { callback } = await signInWithGitLab();
+    vi.stubEnv('FEATURE_GITLAB', '');
+
+    const response = await request(createApp(clientDir))
+      .post('/api/auth/delete-user')
+      .set('Cookie', [callback.headers['set-cookie']].flat().join('; '))
+      .set('Origin', origin)
+      .send({});
+
+    expect(response.status).toBe(200);
+    for (const table of ['user', 'account', 'session'] as const) {
+      expect(await rows(table)).toEqual([]);
+    }
   });
 });
 

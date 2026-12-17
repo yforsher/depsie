@@ -33,7 +33,7 @@ the `POST` answer only), `GET`/`POST /api/reports/:id/chat` (the chat about a sa
 answers with server-sent events: `step`, then `reply` or `error`), `GET`/`PUT /api/reports/:id/watch`
 and `POST /api/reports/:id/watch/approve`, `/dismiss` and `/update` (the watch of a saved report;
 `/update` is Update the current packages, with the same errors as a refresh), and `GET /api/features` for the flags on for this visitor and `signIn` (sign-in exists, so
-`/signin` is shown even while no sign-in button is).
+`/signin` is shown even while no sign-in button is) and `gitlabSignIn` (the same for GitLab).
 Show a clear message for each error: 400 (invalid input), 429 (hourly or daily limit), 502 (AI
 failure), 503 (reports unavailable while the database is down).
 
@@ -100,14 +100,16 @@ label or icon, never color alone.
   or the avatar with a menu (Reports, Usage, Account, Sign out), which a click outside it closes. Signing out reads the
   flags and the user again, since a login list can depend on the user.
 - `src/components/SignInPage.tsx`: what Depsie reads (name, avatar, email), no repository access,
-  how to revoke it in GitHub, the privacy note, a way back, in one panel; the GitHub button
-  (`GitHubMark.tsx` is GitHub's mark) starts Better Auth's GitHub sign-in, returns to `/` also when
-  sign-in is refused, and is disabled after one click so a second click starts no second sign-in.
+  how to revoke it at the provider, the privacy note, a way back, in one panel. The GitHub button
+  (`GitHubMark.tsx`) and, while `gitlab` is on, the GitLab one (`GitLabMark.tsx`) start Better Auth's
+  sign-in; a click disables both, so a second click starts no second sign-in. While `gitlab` is a
+  list, the GitLab button shows only at `/signin?provider=gitlab`, where a refused GitLab sign-in
+  also comes back.
   While `mcp` is on, it lists what an account gives, Depsie in Claude Code included.
 - `src/components/AccountPage.tsx`: the profile (avatar, name, login, email) and Delete account
   in a narrow column, and while `mcp` is on for the user `ApiKeysPanel` in the wide one (from
   960px; without it the two panels share the row). Delete account opens a `ConfirmDialog` that
-  says what is deleted and enables its button only once the user types their GitHub login (any case) and
+  says what is deleted and enables its button only once the user types their login (any case; `Me.providers` says whose it is) and
   while no delete is running; when
   Better Auth asks for a recent sign-in (`SESSION_EXPIRED`) the dialog says to sign in again.
 - `src/components/ConfirmDialog.tsx`: a destructive action's button (outlined in the danger
@@ -220,7 +222,7 @@ label or icon, never color alone.
   expired.
 - `src/components/OlderFormatNote.tsx`: the note over a report saved in an older format.
 - `src/features.ts`: `useFeature(name)` is true only when the server lists the flag for this
-  visitor; `useSignIn()` is true while sign-in exists; `useFeaturesSettled()` once the flags are
+  visitor; `useSignIn()` is true while sign-in exists and `useGitLabSignIn()` while GitLab's does; `useFeaturesSettled()` once the flags are
   known. Fetched once per page load; while loading or after a failure the flags are false, so put
   every flagged piece of UI behind them and it stays hidden until the flag is on.
 - `src/mockReport.ts`: a fixed report used by the tests.

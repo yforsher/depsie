@@ -105,20 +105,20 @@ config files) are not ignored, so every other merge runs the full deploy with it
 `gcloud builds submit` (to try `cloudbuild.yaml` by hand) needs the compute account to read the
 uploaded source: it has `roles/storage.objectViewer` on the `<project id>_cloudbuild` bucket.
 
-| Setting           | Value                                                                                                                                                                                                                        |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Source            | This GitHub repo, branch `master`; build type Dockerfile                                                                                                                                                                     |
-| Region            | A Tier 1 region (for example `europe-west1` or `us-central1`); Tier 2 costs about 1.4 times more                                                                                                                             |
-| Authentication    | Allow public access                                                                                                                                                                                                          |
-| Billing           | Instance-based, so the analytics writes after a response still get CPU (request-based billing gives CPU only during a request)                                                                                               |
-| Minimum instances | 0 scales to zero, with a cold start of a few seconds; 1 keeps an instance warm                                                                                                                                               |
-| Maximum instances | 1, so every request reaches the instance that holds the in-memory rate limit and salt                                                                                                                                        |
-| Startup CPU boost | On, for shorter cold starts                                                                                                                                                                                                  |
-| CPU and memory    | 1 vCPU, 512 MiB                                                                                                                                                                                                              |
-| Request timeout   | Default 300 seconds, above the 90 second report deadline                                                                                                                                                                     |
-| Secrets           | `OPENROUTER_API_KEY`, `GITHUB_TOKEN`, `DATABASE_URL` (Neon `production` branch), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BETTER_AUTH_SECRET`, from Secret Manager; `BETTER_AUTH_URL` (the live URL) as a plain variable |
-| Health check      | Startup probe on HTTP `/api/health`                                                                                                                                                                                          |
-| Budget alert      | Monthly alert in Cloud Billing, since pay-as-you-go has no hard cap                                                                                                                                                          |
+| Setting           | Value                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Source            | This GitHub repo, branch `master`; build type Dockerfile                                                                                                                                                                                                                                                     |
+| Region            | A Tier 1 region (for example `europe-west1` or `us-central1`); Tier 2 costs about 1.4 times more                                                                                                                                                                                                             |
+| Authentication    | Allow public access                                                                                                                                                                                                                                                                                          |
+| Billing           | Instance-based, so the analytics writes after a response still get CPU (request-based billing gives CPU only during a request)                                                                                                                                                                               |
+| Minimum instances | 0 scales to zero, with a cold start of a few seconds; 1 keeps an instance warm                                                                                                                                                                                                                               |
+| Maximum instances | 1, so every request reaches the instance that holds the in-memory rate limit and salt                                                                                                                                                                                                                        |
+| Startup CPU boost | On, for shorter cold starts                                                                                                                                                                                                                                                                                  |
+| CPU and memory    | 1 vCPU, 512 MiB                                                                                                                                                                                                                                                                                              |
+| Request timeout   | Default 300 seconds, above the 90 second report deadline                                                                                                                                                                                                                                                     |
+| Secrets           | `OPENROUTER_API_KEY`, `GITHUB_TOKEN`, `DATABASE_URL` (Neon `production` branch), `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `BETTER_AUTH_SECRET` (and `GITLAB_CLIENT_ID`, `GITLAB_CLIENT_SECRET` before `FEATURE_GITLAB` is set), from Secret Manager; `BETTER_AUTH_URL` (the live URL) as a plain variable |
+| Health check      | Startup probe on HTTP `/api/health`                                                                                                                                                                                                                                                                          |
+| Budget alert      | Monthly alert in Cloud Billing, since pay-as-you-go has no hard cap                                                                                                                                                                                                                                          |
 
 Cost: with minimum instances 0, usage at this traffic stays within Cloud Run's monthly allowance
 (240,000 vCPU-seconds and 450,000 GiB-seconds with instance-based billing). Minimum instances 1
@@ -276,6 +276,24 @@ Sign-in works only on the URL in `BETTER_AUTH_URL` and the production OAuth app'
 `https://depsie.cloud.run`. The service also answers at its Cloud Run address
 (`https://depsie-kud34vyt4q-ew.a.run.app`, the default of the "Smoke live" workflow); there the app
 works, but sign-in fails Better Auth's origin check, so use `depsie.cloud.run` to sign in.
+
+### GitLab
+
+Sign-in with GitLab.com exists while `FEATURE_GITLAB` is `on` or a list of GitLab logins, and
+`FEATURE_ACCOUNTS` is `on`. Two GitLab applications (GitLab, Edit profile, Access, Applications),
+each confidential, with only the scopes `openid`, `profile` and `email`:
+
+| App        | Redirect URI                                        |
+| ---------- | --------------------------------------------------- |
+| Local      | `http://localhost:5173/api/auth/callback/gitlab`    |
+| Production | `https://depsie.cloud.run/api/auth/callback/gitlab` |
+
+The local app's Application ID and Secret go in `.env` as `GITLAB_CLIENT_ID` and
+`GITLAB_CLIENT_SECRET`; the production app's in Secret Manager under the same names, attached to the
+service before the flag is set. To try it on the live URL first, set `FEATURE_GITLAB=<your GitLab
+login>` and open `/signin?provider=gitlab`: the GitLab button is shown only there.
+
+### Trying sign-in on the live URL
 
 To try sign-in on the live URL before it opens to everyone, set `FEATURE_ACCOUNTS=<your login>` on
 the service (as in Releases) and open `/signin`; no sign-in button is shown to anyone else. Set it back to `off` (or empty)

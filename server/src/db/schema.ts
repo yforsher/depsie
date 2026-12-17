@@ -84,6 +84,7 @@ export const user = pgTable('user', {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   githubLogin: text('github_login'),
+  gitlabLogin: text('gitlab_login'),
 });
 
 export const session = pgTable(

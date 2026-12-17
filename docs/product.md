@@ -5,7 +5,7 @@
 A JavaScript or TypeScript developer choosing an npm package for a need in their project.
 
 - Anonymous: no account. Fills in the form, gets a report, can create a share link, and leaves.
-- Signed in (GitHub): the same form, plus private saved reports, history, refresh, share links,
+- Signed in (GitHub or GitLab): the same form, plus private saved reports, history, refresh, share links,
   chat, a watch on saved reports and MCP.
 
 ## Use cases

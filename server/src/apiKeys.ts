@@ -39,14 +39,15 @@ export async function revokeApiKey(id: string, userId: string) {
   return deleted.length > 0;
 }
 
-// The user an MCP request runs as; undefined for an unknown or revoked key.
+// The user an MCP request runs as; undefined for an unknown or revoked key. The login is the GitHub
+// one, which the flag lists hold, so a user who only uses GitLab has none.
 export async function userForKey(key: string) {
   const [row] = await db()
     .select({ id: user.id, login: user.githubLogin })
     .from(apiKeys)
     .innerJoin(user, eq(user.id, apiKeys.user_id))
     .where(eq(apiKeys.hash, hashOf(key)));
-  return row && { id: row.id, login: row.login! };
+  return row && { id: row.id, login: row.login ?? undefined };
 }
 
 function summary(row: typeof apiKeys.$inferSelect): ApiKey {

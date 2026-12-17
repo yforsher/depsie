@@ -44,9 +44,9 @@ framework and status. Unique visitors per day come from a hash of the IP with a
 salt that is replaced daily and never stored. No cookies, no IP addresses (the rate limits hold
 the IP in memory only, up to 24 hours), and never the need text, dependency names or the report.
 To enforce the daily limits and to know what the service costs, the tokens and cost of each AI
-call are stored with the day only, not the time. Signing in with GitHub, where available, stores
-your GitHub name, login, avatar and email and sets a session cookie; no GitHub token and no IP
-address are kept, and deleting the account deletes all of it. See `server/src/db/schema.ts`.
+call are stored with the day only, not the time. Signing in with GitHub or GitLab, where available,
+stores your name, login, avatar and email from there and sets a session cookie; no GitHub or GitLab
+token and no IP address are kept, and deleting the account deletes all of it. See `server/src/db/schema.ts`.
 
 ## Test
 

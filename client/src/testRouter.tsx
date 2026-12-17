@@ -9,6 +9,7 @@ export const alice: Me = {
   id: 'u1',
   name: 'Alice',
   login: 'alice',
+  providers: ['github'],
   image: 'https://avatars.example/a.png',
   email: 'alice@example.com',
 };

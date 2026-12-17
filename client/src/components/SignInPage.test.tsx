@@ -1,5 +1,6 @@
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { FeaturesResponse } from 'shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { calledUrls, renderAt, stubServer } from '../testRouter.tsx';
 
@@ -98,6 +99,88 @@ describe('/signin', () => {
     expect(await screen.findByLabelText('What do you need?')).toBeInTheDocument();
     await waitFor(() => expect(router.state.location.pathname).toBe('/'));
     expect(screen.queryByRole('button', { name: 'Sign in with GitHub' })).not.toBeInTheDocument();
+  });
+});
+
+describe('/signin with GitLab', () => {
+  const on: FeaturesResponse = {
+    enabled: ['accounts', 'gitlab'],
+    signIn: true,
+    gitlabSignIn: true,
+  };
+  // gitlab is a list of logins: possible, but not announced.
+  const listed: FeaturesResponse = { enabled: ['accounts'], signIn: true, gitlabSignIn: true };
+  const off: FeaturesResponse = { enabled: ['accounts'], signIn: true };
+  const gitlabButton = { name: 'Sign in with GitLab' };
+
+  it('offers both providers while gitlab is on, and says what is read from each', async () => {
+    stubServer(on, null);
+    renderAt('/signin');
+
+    expect(await screen.findByRole('button', gitlabButton)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in with GitHub' })).toBeInTheDocument();
+    const page = screen.getByRole('main');
+    expect(page).toHaveTextContent('Depsie reads your GitHub or GitLab name, avatar and email');
+    expect(page).toHaveTextContent('revoke access at any time in your GitHub or GitLab settings');
+  });
+
+  it('shows the button only at the test link while gitlab is a list', async () => {
+    stubServer(listed, null);
+    const { router } = renderAt('/signin');
+    await screen.findByRole('button', { name: 'Sign in with GitHub' });
+    expect(screen.getByRole('main')).not.toHaveTextContent('GitLab');
+
+    await act(() => router.navigate({ to: '/signin', search: { provider: 'gitlab' } }));
+
+    expect(await screen.findByRole('button', gitlabButton)).toBeInTheDocument();
+  });
+
+  it('does not mention GitLab while gitlab is off, also at the test link', async () => {
+    stubServer(off, null);
+    renderAt('/signin?provider=gitlab');
+
+    await screen.findByRole('button', { name: 'Sign in with GitHub' });
+    expect(screen.getByRole('main')).not.toHaveTextContent('GitLab');
+  });
+
+  it('starts the GitLab sign-in, which comes back to the GitLab page when refused', async () => {
+    let sent: unknown;
+    stubServer(on, null, {
+      '/api/auth/sign-in/social': (init) => {
+        sent = JSON.parse(String(init?.body));
+        return Response.json({});
+      },
+    });
+    renderAt('/signin');
+
+    await userEvent.setup().click(await screen.findByRole('button', gitlabButton));
+
+    await waitFor(() =>
+      expect(sent).toMatchObject({
+        provider: 'gitlab',
+        callbackURL: '/',
+        errorCallbackURL: '/signin?provider=gitlab',
+      }),
+    );
+  });
+
+  it('disables both buttons after a click on one', async () => {
+    stubServer(on, null);
+    renderAt('/signin');
+
+    await userEvent.setup().click(await screen.findByRole('button', gitlabButton));
+
+    expect(screen.getByRole('button', { name: 'Redirecting to GitLab...' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Sign in with GitHub' })).toBeDisabled();
+  });
+
+  it('names GitLab when its sign-in did not complete', async () => {
+    stubServer(listed, null);
+    renderAt('/signin?provider=gitlab&error=unable_to_get_user_info');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Sign-in with GitLab did not complete. Depsie needs a verified primary email address on your GitLab account.',
+    );
   });
 });
 
@@ -237,5 +320,26 @@ describe('privacy note', () => {
         'Signing in with GitHub stores your GitHub name, login, avatar and email',
       ),
     );
+  });
+
+  it('says what signing in with GitLab stores while it is possible', async () => {
+    stubServer({ enabled: [], signIn: true, gitlabSignIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () => {
+      const note = await openNote();
+      expect(note).toHaveTextContent(
+        'Signing in with GitHub or GitLab stores your name, login, avatar and email from there',
+      );
+      expect(note).toHaveTextContent('the GitHub or GitLab access token and your IP address');
+    });
+  });
+
+  it('does not mention GitLab while its sign-in is off', async () => {
+    stubServer({ enabled: ['accounts'], signIn: true }, null);
+    renderAt('/');
+
+    await waitFor(async () => expect(await openNote()).toHaveTextContent('Signing in with GitHub'));
+    expect(await openNote()).not.toHaveTextContent('GitLab');
   });
 });

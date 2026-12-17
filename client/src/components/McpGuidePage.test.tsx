@@ -47,6 +47,21 @@ describe('/mcp', () => {
     );
   });
 
+  it.each([
+    ['names GitHub while gitlab is off', mcpOn, 'Sign in to Depsie with GitHub and open Account'],
+    [
+      'names no provider while gitlab is on',
+      { ...mcpOn, enabled: [...mcpOn.enabled, 'gitlab' as const] },
+      'Sign in to Depsie and open Account',
+    ],
+  ])('%s', async (_case, features, text) => {
+    stubServer(features, null);
+    renderAt('/mcp');
+
+    const getKey = (await screen.findByRole('heading', { name: 'Get a key' })).closest('section')!;
+    expect(getKey).toHaveTextContent(text);
+  });
+
   it('sends a signed-in user to the account page to get a key', async () => {
     stubServer(mcpOn, alice, { '/api/keys': () => Response.json([]) });
     renderAt('/mcp');
