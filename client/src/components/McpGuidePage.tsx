@@ -128,16 +128,34 @@ http_headers = { "Authorization" = "Bearer ${KEY}" }`;
       <h2>Codex</h2>
       <ol>
         <li>
-          Add the server to <code>~/.codex/config.toml</code>, which applies to every project
-          (create the file if it does not exist):
-          <Snippet text={config} />
-          Keep it in this file in your home folder, not in a project's config that you commit.
+          Set your API key in the terminal where you’ll start Codex. Replace <code>{KEY}</code>
+          with your key. Your shell may save this command in its history.
+          <p>macOS or Linux (Bash or Zsh)</p>
+          <Snippet text={`export DEPSIE_API_KEY='${KEY}'`} />
+          <p>Windows (PowerShell)</p>
+          <Snippet text={`$env:DEPSIE_API_KEY = '${KEY}'`} />
+          Repeat this step in each new terminal unless you’ve already set the variable there.
+        </li>
+        <li>
+          Add Depsie once for all your projects.
+          <Snippet
+            text={`codex mcp add depsie --url ${mcpUrl()} --bearer-token-env-var DEPSIE_API_KEY`}
+          />
         </li>
         <li>
           Check it: <code>codex mcp list</code> shows <code>depsie</code>.
         </li>
-        <li>Start Codex in a project and ask, for example: "{EXAMPLE}".</li>
+        <li>Start Codex in the same terminal and ask, for example: "{EXAMPLE}".</li>
       </ol>
+      <details>
+        <summary>Alternative setup using config.toml</summary>
+        <p>
+          To skip the CLI setup, add this to <code>~/.codex/config.toml</code> in your home folder.
+          Create the file if needed. This stores your key in plain text for all projects. Keep it
+          out of your repository.
+        </p>
+        <Snippet text={config} />
+      </details>
       <p>
         To remove it: <code>codex mcp remove depsie</code>.
       </p>
