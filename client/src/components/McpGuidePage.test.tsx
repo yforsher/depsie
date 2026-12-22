@@ -36,6 +36,22 @@ describe('/mcp', () => {
     );
   });
 
+  it('shows the Codex CLI command and keeps manual setup collapsed', async () => {
+    stubServer(mcpOn, null);
+    renderAt('/mcp');
+
+    const codex = (await screen.findByRole('heading', { name: 'Codex' })).closest('section')!;
+    expect(codex).toHaveTextContent(
+      `codex mcp add depsie --url ${window.location.origin}/api/mcp --bearer-token-env-var DEPSIE_API_KEY`,
+    );
+    expect(codex).toHaveTextContent('export DEPSIE_API_KEY=');
+    expect(codex).toHaveTextContent('$env:DEPSIE_API_KEY =');
+    const manual = within(codex)
+      .getByText(/\[mcp_servers\.depsie\]/)
+      .closest('details');
+    expect(manual).not.toHaveAttribute('open');
+  });
+
   it('asks a visitor to sign in to get a key', async () => {
     stubServer(mcpOn, null);
     renderAt('/mcp');
